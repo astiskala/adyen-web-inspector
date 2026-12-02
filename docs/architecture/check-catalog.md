@@ -151,9 +151,9 @@ Dropin configuration instead. On a component they are supported and not flagged.
 For Advanced flow, the state.data handling check looks for browser assignments or keys next to a
 `...state.data` spread that should come from the server: `amount`, `merchantAccount`, `reference`,
 `shopperReference`, `returnUrl`, `shopperInteraction`, `recurringProcessingModel`,
-`authenticationData`, `splits`, `additionalData`, `metadata`, `lineItems`, `captureDelayHours`,
-`store`, `channel`, and `countryCode`. Nested SDK keys such as `bankAccount.countryCode` are not
-top-level assignments.
+`authenticationData`, `splits`, `additionalData`, `metadata`, `lineItems`, and `captureDelayHours`.
+`channel`, `countryCode`, and `store` are not flagged, because merchants commonly set them beside
+state.data. Nested SDK keys such as `bankAccount.countryCode` are not top-level assignments.
 
 Forward all SDK-produced payment data to the merchant server. The server should allowlist the fields
 it copies into `/payments`, validate `paymentMethod.type` against the methods it offers, and take

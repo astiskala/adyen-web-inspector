@@ -272,7 +272,7 @@ A parameter that is a plain name, optionally with a default value.
 const PARAMETER_NAME_PATTERN = /^\s*([a-z_$][\w$]*)\s*(?:=|$)/i;
 const NOT_MEMBER_ACCESS = String.raw`(?!\s*(?:\?\.|\.|\[))`;
 const SERVER_FIELD =
-  '(amount|merchantAccount|reference|shopperReference|returnUrl|shopperInteraction|recurringProcessingModel|authenticationData|splits|additionalData|metadata|lineItems|captureDelayHours|store|channel|countryCode)';
+  '(amount|merchantAccount|reference|shopperReference|returnUrl|shopperInteraction|recurringProcessingModel|authenticationData|splits|additionalData|metadata|lineItems|captureDelayHours)';
 const SERVER_FIELD_KEY = new RegExp(String.raw`^\s*(['"]?)${SERVER_FIELD}\1(?=\s*[:,}])`);
 const STRUCTURE_OR_STRING = /(["'`])(?:\\.|(?!\1)[^\\])*\1|[{}()[\],]|\.\.\./g;
 /**

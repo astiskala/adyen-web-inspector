@@ -400,6 +400,11 @@ describe('readOnSubmitSource state.data forwarding', () => {
       '(state) => { const msg = "state.data.authenticationData = {}; { ...state.data, returnUrl }"; /* state.data.countryCode = country */ post(state.data); }',
       [],
     ],
+    [
+      'fields merchants commonly set beside state.data',
+      '(s) => post({ ...s.data, channel: "Web", countryCode: "NL", store: "S1" })',
+      [],
+    ],
   ])('reads server fields from %s', (_label, source, serverFields) => {
     expect(readSource(source)).toMatchObject({ stateData: { serverFields } });
   });
@@ -414,9 +419,6 @@ describe('readOnSubmitSource state.data forwarding', () => {
     'metadata',
     'lineItems',
     'captureDelayHours',
-    'store',
-    'channel',
-    'countryCode',
   ])('detects %s as a server-owned field on state.data or beside its spread', (field) => {
     for (const source of [
       `(s) => { s.data.${field} = value; post(s.data); }`,
