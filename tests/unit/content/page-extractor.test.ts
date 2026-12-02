@@ -329,12 +329,12 @@ describe('page extractor', () => {
 describe('page extractor mounted component configuration', () => {
   it('reads Adyen core options from a mounted Preact tree', async () => {
     mountDropin(
-      coreOptions({ clientKey: 'test_TREE', locale: 'nl-NL', analytics: { enabled: false } })
+      coreOptions({ clientKey: 'test_TREE', countryCode: 'NL', analytics: { enabled: false } })
     );
 
     await expect(extractPage()).resolves.toMatchObject({
       observedConfig: {
-        component: { clientKey: 'test_TREE', locale: 'nl-NL', analyticsEnabled: false },
+        component: { clientKey: 'test_TREE', countryCode: 'NL', analyticsEnabled: false },
       },
       componentMountCount: 1,
     });
@@ -347,13 +347,13 @@ describe('page extractor mounted component configuration', () => {
     const innerHost = document.createElement('div');
     closed.append(innerHost);
     const open = innerHost.attachShadow({ mode: 'open' });
-    mountDropin(coreOptions({ locale: 'pl-PL' }), open);
+    mountDropin(coreOptions({ countryCode: 'PL' }), open);
     const record = createShadowRootRecord();
     recordAttachedShadowRoot(record, closed);
     pageGlobals[PAGE_GLOBALS.shadowRoots] = record;
 
     await expect(extractPage()).resolves.toMatchObject({
-      observedConfig: { component: { locale: 'pl-PL' } },
+      observedConfig: { component: { countryCode: 'PL' } },
       hasDropinDOM: true,
     });
   });
@@ -366,13 +366,13 @@ describe('page extractor mounted component configuration', () => {
     const host = new PaymentPanel();
     document.body.append(host);
     const closed = host.attachShadow({ mode: 'closed' });
-    mountDropin(coreOptions({ locale: 'da-DK' }), closed);
+    mountDropin(coreOptions({ countryCode: 'DK' }), closed);
     const record = createShadowRootRecord();
     recordElementInternals(record, host.internals);
     pageGlobals[PAGE_GLOBALS.shadowRoots] = record;
 
     await expect(extractPage()).resolves.toMatchObject({
-      observedConfig: { component: { locale: 'da-DK' } },
+      observedConfig: { component: { countryCode: 'DK' } },
     });
   });
 
@@ -384,10 +384,10 @@ describe('page extractor mounted component configuration', () => {
       parent = child;
     }
     const shadow = parent.attachShadow({ mode: 'open' });
-    mountDropin(coreOptions({ locale: 'sv-SE' }), shadow);
+    mountDropin(coreOptions({ countryCode: 'SE' }), shadow);
 
     await expect(extractPage()).resolves.toMatchObject({
-      observedConfig: { component: { locale: 'sv-SE' } },
+      observedConfig: { component: { countryCode: 'SE' } },
       hasDropinDOM: true,
     });
   });

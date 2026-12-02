@@ -3,10 +3,24 @@ Mounted checkout — the second capture path into observed configuration:
 checkout options read from the Preact tree Adyen Web mounts, the
 `component` source beside the capture record's `captured` options. Runs in
 the page world inside the page extractor.
+
+Initialised core options are effective configuration, not only the merchant's:
+Adyen Web writes the locale it resolved (en-US when none matched) back into
+them, so the locale is not read, while a Sessions countryCode the SDK filled in
+is kept, because Adyen Web requires one and uses it as configured. Component
+options are read from the elements the core keeps, whose props merge global
+options and component defaults under the merchant's own; only values that
+differ from both by identity count as the merchant's.
 */
 
 import { findCheckoutElements, type ShadowRootLookup } from '../shared/checkout-signals.js';
-import { mergeCheckoutConfigs, readCheckoutOptions } from '../shared/checkout-config-schema.js';
+import {
+  applyCapturedOptions,
+  CALLBACK_KEYS,
+  DEPRECATED_CALLBACK_KEYS,
+  mergeCheckoutConfigs,
+  readCheckoutOptions,
+} from '../shared/checkout-config-schema.js';
 import type { CheckoutConfig } from '../shared/types.js';
 
 interface ElementWithVnode extends Element {
@@ -18,6 +32,10 @@ interface PreactVNode {
     props?: {
       core?: {
         options?: unknown;
+        /**
+        The UIElements created from this core, except Drop-in's payment method elements.
+        */
+        components?: unknown;
       };
       _parentInstance?: {
         options?: unknown;
@@ -38,6 +56,7 @@ interface MountedOptions {
   readonly legacyCheckoutApi: boolean;
   readonly options: unknown;
   readonly paymentMethodsConfiguration: unknown;
+  readonly components: unknown;
 }
 
 /**
@@ -67,6 +86,7 @@ function findMountedOptions(root: unknown, rootDepth: number): MountedOptions | 
       return {
         options,
         paymentMethodsConfiguration: properties.paymentMethodsConfiguration,
+        components: properties.core?.components,
         legacyCheckoutApi: properties._parentInstance !== undefined,
       };
     }
@@ -85,11 +105,77 @@ function findMountedOptions(root: unknown, rootDepth: number): MountedOptions | 
   return null;
 }
 
+type PlainRecord = Record<string, unknown>;
+
+function isPlainRecord(value: unknown): value is PlainRecord {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
+Component options a merchant can set whose merged value still shows who set
+it. Other props, such as booleans and state-data settings, are rewritten by
+defaults, sessions, and formatProps, so they are not read.
+*/
+const MERCHANT_COMPONENT_KEYS = [
+  ...CALLBACK_KEYS,
+  ...DEPRECATED_CALLBACK_KEYS,
+  'installmentOptions',
+] as const;
+
+/**
+Action elements (redirects, 3D Secure, vouchers) receive SDK-made handlers, not merchant options.
+*/
+function isActionElement(element: PlainRecord, properties: PlainRecord): boolean {
+  const type = element['type'];
+  return (
+    properties['originalAction'] !== undefined ||
+    (typeof type === 'string' && type.startsWith('threeDS2'))
+  );
+}
+
+function readMerchantComponentOptions(element: unknown, global: PlainRecord): PlainRecord | null {
+  if (!isPlainRecord(element) || !isPlainRecord(element['props'])) return null;
+  const properties = element['props'];
+  if (isActionElement(element, properties)) return null;
+  const { constructor } = element as { constructor?: { defaultProps?: unknown } };
+  const defaults = isPlainRecord(constructor?.defaultProps) ? constructor.defaultProps : {};
+  const session = isPlainRecord(properties['session']) ? properties['session'] : {};
+  const sessionConfig = isPlainRecord(session['configuration']) ? session['configuration'] : {};
+  const entries = MERCHANT_COMPONENT_KEYS.flatMap((key) => {
+    const value = properties[key];
+    const inherited = [undefined, global[key], defaults[key], sessionConfig[key]];
+    const isInherited = inherited.includes(value);
+    return isInherited ? [] : [[key, value] as const];
+  });
+  return Object.fromEntries(entries);
+}
+
+function readComponentConfigs(global: PlainRecord, components: unknown): CheckoutConfig[] {
+  if (!Array.isArray(components)) return [];
+  return components.flatMap((element: unknown) => {
+    const config = readCheckoutOptions(readMerchantComponentOptions(element, global), 'component');
+    return config === null ? [] : [config];
+  });
+}
+
 function readMountedConfig(mounted: MountedOptions): CheckoutConfig | null {
-  const config = readCheckoutOptions(mounted.options, 'checkout');
-  if (config === null) return null;
+  const resolved = readCheckoutOptions(mounted.options, 'checkout');
+  if (resolved === null) return null;
+  const config = Object.fromEntries(
+    Object.entries(resolved).filter(([key]) => key !== 'locale')
+  ) as CheckoutConfig;
   const { paymentMethodsConfiguration } = mounted;
-  return { ...config, ...readCheckoutOptions({ paymentMethodsConfiguration }, 'component') };
+  let merged: CheckoutConfig = {
+    ...config,
+    ...readCheckoutOptions({ paymentMethodsConfiguration }, 'component'),
+  };
+  for (const component of readComponentConfigs(
+    mounted.options as PlainRecord,
+    mounted.components
+  )) {
+    merged = applyCapturedOptions(merged, component);
+  }
+  return merged;
 }
 
 /**

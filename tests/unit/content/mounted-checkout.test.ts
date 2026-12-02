@@ -41,13 +41,80 @@ beforeEach(() => {
   document.body.replaceChildren();
 });
 
+function cardSubmit(): void {
+  // only identity matters
+}
+function globalSubmit(): void {
+  // only identity matters
+}
+function cardCompleted(): void {
+  // only identity matters
+}
+function defaultError(): void {
+  // only identity matters
+}
+function sdkDetails(): void {
+  // only identity matters
+}
+
+class CardElement {
+  static readonly defaultProps = { onError: defaultError };
+  readonly props: Record<string, unknown>;
+  constructor(properties: Record<string, unknown>) {
+    this.props = properties;
+  }
+}
+
 describe('readMountedCheckout', () => {
+  it('does not read the locale Adyen Web resolved into the core options', () => {
+    mountTree(
+      '<div class="adyen-checkout__dropin"></div>',
+      coreOptions({ locale: 'en-US', countryCode: 'NL' })
+    );
+    expect(readPage().config).toEqual({ countryCode: 'NL' });
+  });
+
+  it("reads the merchant's own component options from the elements the core keeps", () => {
+    const sessionInstallments = { card: { values: [1, 2] } };
+    const options = { countryCode: 'NL', onSubmit: globalSubmit };
+    const inherited = { onSubmit: globalSubmit, onError: defaultError, showPayButton: true };
+    const components = [
+      new CardElement({
+        ...inherited,
+        onSubmit: cardSubmit,
+        onPaymentCompleted: cardCompleted,
+        installmentOptions: { visa: { values: [1, 3] } },
+      }),
+      new CardElement({
+        ...inherited,
+        session: { configuration: { installmentOptions: sessionInstallments } },
+        installmentOptions: sessionInstallments,
+      }),
+      { props: { originalAction: { type: 'redirect' }, onAdditionalDetails: sdkDetails } },
+      { type: 'threeDS2Challenge', props: { onAdditionalDetails: sdkDetails } },
+      { props: { session: { configuration: null }, onPaymentFailed: 'not a function' } },
+      { type: 'ideal' },
+      42,
+    ];
+    mountTree('<div class="adyen-checkout__card-input"></div>', {
+      __c: { props: { core: { options, components } } },
+    });
+
+    expect(readPage().config).toEqual({
+      countryCode: 'NL',
+      onSubmit: 'checkout',
+      onSubmitSources: [globalSubmit.toString(), cardSubmit.toString()],
+      onPaymentCompleted: 'component',
+      stateDataOptions: { installments: true },
+    });
+  });
+
   it('recognises v5 mounts through _parentInstance instead of core', () => {
     mountTree('<div class="adyen-checkout__dropin"></div>', {
-      __c: { props: { _parentInstance: { options: { locale: 'nl-NL' } } } },
+      __c: { props: { _parentInstance: { options: { countryCode: 'NL' } } } },
     });
     expect(readPage()).toEqual({
-      config: { locale: 'nl-NL' },
+      config: { countryCode: 'NL' },
       mountCount: 1,
       legacyCheckoutApi: true,
     });
@@ -63,11 +130,11 @@ describe('readMountedCheckout', () => {
   it('reads Adyen core options from a mounted Preact tree', () => {
     mountTree(
       '<div class="adyen-checkout__dropin"></div>',
-      coreOptions({ clientKey: 'test_TREE', locale: 'nl-NL', analytics: { enabled: false } })
+      coreOptions({ clientKey: 'test_TREE', countryCode: 'NL', analytics: { enabled: false } })
     );
 
     expect(readPage()).toEqual({
-      config: { clientKey: 'test_TREE', locale: 'nl-NL', analyticsEnabled: false },
+      config: { clientKey: 'test_TREE', countryCode: 'NL', analyticsEnabled: false },
       mountCount: 1,
     });
   });
@@ -89,7 +156,7 @@ describe('readMountedCheckout', () => {
   });
 
   it('counts components created from one AdyenCheckout as one instance', () => {
-    const shared = coreOptions({ locale: 'nl-NL' });
+    const shared = coreOptions({ countryCode: 'NL' });
     mountTree('<div class="adyen-checkout__card-input"></div>', shared);
     mountTree('<div class="adyen-checkout__ideal"></div>', shared);
 
@@ -97,18 +164,18 @@ describe('readMountedCheckout', () => {
   });
 
   it('finds mounts inside shadow roots and merges them, earlier mounts winning', () => {
-    mountTree('<div class="adyen-checkout__card-input"></div>', coreOptions({ locale: 'nl-NL' }));
+    mountTree('<div class="adyen-checkout__card-input"></div>', coreOptions({ countryCode: 'NL' }));
     const host = document.createElement('div');
     document.body.append(host);
     const shadow = host.attachShadow({ mode: 'open' });
     mountTree(
       '<div class="adyen-checkout__dropin"></div>',
-      coreOptions({ locale: 'fr-FR', countryCode: 'FR' }),
+      coreOptions({ countryCode: 'FR', clientKey: 'test_FR' }),
       shadow
     );
 
     expect(readPage()).toEqual({
-      config: { locale: 'nl-NL', countryCode: 'FR' },
+      config: { countryCode: 'NL', clientKey: 'test_FR' },
       mountCount: 2,
     });
   });
@@ -119,32 +186,36 @@ describe('readMountedCheckout', () => {
     const closed = host.attachShadow({ mode: 'closed' });
     mountTree(
       '<div class="adyen-checkout__dropin"></div>',
-      coreOptions({ locale: 'pl-PL' }),
+      coreOptions({ countryCode: 'pl-PL' }),
       closed
     );
 
     expect(readPage().config).toBeNull();
     expect(
       readMountedCheckout(document, (element) => (element === host ? closed : null)).config
-    ).toEqual({ locale: 'pl-PL' });
+    ).toEqual({ countryCode: 'pl-PL' });
   });
 
   it.each([
     [
       'nested in a children array',
-      { __k: [{ __k: null }, { __k: [coreOptions({ locale: 'a' })] }] },
+      { __k: [{ __k: null }, { __k: [coreOptions({ countryCode: 'a' })] }] },
     ],
-    ['under a single child', { __k: coreOptions({ locale: 'a' }) }],
+    ['under a single child', { __k: coreOptions({ countryCode: 'a' }) }],
     [
       'after nodes without core options',
       {
-        __k: [{ other: true }, { __c: { props: { notCore: true } } }, coreOptions({ locale: 'a' })],
+        __k: [
+          { other: true },
+          { __c: { props: { notCore: true } } },
+          coreOptions({ countryCode: 'a' }),
+        ],
       },
     ],
   ])('walks the vnode tree to options %s', (_label, tree) => {
     mountTree('<div class="adyen-checkout__dropin"></div>', tree);
 
-    expect(readPage().config).toEqual({ locale: 'a' });
+    expect(readPage().config).toEqual({ countryCode: 'a' });
   });
 
   it.each([
@@ -165,14 +236,16 @@ describe('readMountedCheckout', () => {
 
   it('reads options from a root far above a deeply nested Adyen element', () => {
     const deep = `${'<div>'.repeat(12)}<div class="adyen-checkout__card-input"></div>${'</div>'.repeat(12)}`;
-    mountTree(deep, coreOptions({ locale: 'nl-NL' }));
+    mountTree(deep, coreOptions({ countryCode: 'NL' }));
 
-    expect(readPage()).toEqual({ config: { locale: 'nl-NL' }, mountCount: 1 });
+    expect(readPage()).toEqual({ config: { countryCode: 'NL' }, mountCount: 1 });
   });
 
   it('stops scanning for vnode roots after twenty', () => {
     document.body.innerHTML = '<div class="adyen-checkout__button"></div>';
-    for (let index = 0; index < 25; index += 1) mountTree('<p></p>', coreOptions({ locale: 'a' }));
+    for (let index = 0; index < 25; index += 1) {
+      mountTree('<p></p>', coreOptions({ countryCode: 'a' }));
+    }
 
     expect(readPage().mountCount).toBe(20);
   });
