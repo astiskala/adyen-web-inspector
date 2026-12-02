@@ -119,6 +119,11 @@ function appliedReferrerPolicy(value: string): string | undefined {
     .findLast((token) => REFERRER_POLICY_TOKENS.has(token));
 }
 
+/**
+Chromium reads only the first comma-separated value of X-Content-Type-Options.
+*/
+const NOSNIFF_FIRST_VALUE = /^\s*nosniff\s*(?:,|$)/i;
+
 const DISABLED_XSS_PROTECTION_VALUES: ReadonlySet<string | null> = new Set([null, '', '0']);
 
 interface SriAttributableResource {
@@ -235,7 +240,7 @@ export const SECURITY_CHECKS = createRegistry(CATEGORY)
       if (header.state === 'unavailable') {
         return skip(STRINGS.XCTO_SKIP_TITLE, SKIP_REASONS.HEADERS_UNAVAILABLE);
       }
-      return valueOf(header)?.toLowerCase() === 'nosniff'
+      return NOSNIFF_FIRST_VALUE.test(valueOf(header) ?? '')
         ? pass(STRINGS.XCTO_PASS_TITLE)
         : notice(
             STRINGS.XCTO_NOTICE_TITLE,

@@ -85,13 +85,15 @@ function headerValues(headers: ObservedHeaders, name: string): string[] {
 }
 
 /**
-Reads one response header of the checkout document; the first value wins when repeated.
+Reads one response header of the checkout document. Repeated values are
+joined with `, `, as Fetch combines them, so a header reads the same
+whether it came from the tab's own response or a separate request.
 */
 export function readDocumentHeader(payload: ScanPayload, name: string): DocumentHeaderEvidence {
   const { documentHeaders } = payload;
   if (documentHeaders.status === 'unavailable') return { state: 'unavailable' };
-  const [value] = headerValues(documentHeaders, name);
-  return value === undefined ? { state: 'absent' } : { state: 'present', value };
+  const values = headerValues(documentHeaders, name);
+  return values.length === 0 ? { state: 'absent' } : { state: 'present', value: values.join(', ') };
 }
 
 /**

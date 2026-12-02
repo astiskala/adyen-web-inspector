@@ -163,7 +163,7 @@ In the test environment, add a harmless extra field to `state.data`, make a test
 the Adyen API logs to see whether the field arrived. The Inspector does not inspect merchant servers
 or run this test.
 
-## Content-Security-Policy Reading
+## Header and Content-Security-Policy Reading
 
 The Scan does not reload the page, so the checkout document's headers usually come from a
 separate request for its URL rather than the tab's own response. Nonces change with every
@@ -194,6 +194,13 @@ Following CSP Level 3, a `*` host in a source such as `https://*` matches any ho
 scheme's default port, and `http:` and `http://*` also match HTTPS. `*`, `https:`, `http:`,
 `https://*`, and `http://*` all count as allowing every HTTPS origin, for example for issuer 3DS
 frames under `security-csp-frame-src`.
+
+`readDocumentHeader()` joins a repeated header's values with a comma, as Fetch combines them, so a
+header reads the same from the tab's own response and from a separate request. The checks then
+parse them as Chromium does: `security-x-content-type` reads the first value of
+`X-Content-Type-Options`, `security-csp-frame-ancestors` accepts repeated `X-Frame-Options`
+values only when they all name the same enforced value, and `security-referrer-policy` applies
+the last valid token across every `Referrer-Policy` value.
 
 ## Maintenance Checklist
 

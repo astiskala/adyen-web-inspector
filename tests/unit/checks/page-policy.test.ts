@@ -19,7 +19,7 @@ function policyFor(...csp: string[]): ReturnType<typeof readPagePolicy> {
 }
 
 describe('readDocumentHeader', () => {
-  it('tells an unavailable header from an absent one, reading names case-insensitively', () => {
+  it('tells an unavailable header from an absent one, joining repeats case-insensitively', () => {
     const payload = makeScanPayload({
       documentHeaders: makeDocumentHeaders([
         makeHeader('X-Frame-Options', 'DENY'),
@@ -29,7 +29,7 @@ describe('readDocumentHeader', () => {
 
     expect(readDocumentHeader(payload, 'x-frame-options')).toEqual({
       state: 'present',
-      value: 'DENY',
+      value: 'DENY, SAMEORIGIN',
     });
     expect(readDocumentHeader(payload, 'Referrer-Policy')).toEqual({ state: 'absent' });
     expect(

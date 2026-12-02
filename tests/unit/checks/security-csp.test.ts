@@ -580,6 +580,20 @@ describe('csp-frame-ancestors', () => {
     expect(cspFrameAncestors.run(payload).severity).toBe('pass');
   });
 
+  it.each([
+    [['SAMEORIGIN, SAMEORIGIN'], 'pass'],
+    [['DENY', 'deny'], 'pass'],
+    [['DENY, SAMEORIGIN'], 'warn'],
+    [['SAMEORIGIN', 'DENY'], 'warn'],
+  ])('reads repeated X-Frame-Options %j as Chromium does', (values, severity) => {
+    const payload = makeScanPayload({
+      documentHeaders: makeDocumentHeaders(
+        values.map((value) => makeHeader('x-frame-options', value))
+      ),
+    });
+    expect(cspFrameAncestors.run(payload).severity).toBe(severity);
+  });
+
   it.each(['ALLOW-FROM https://partner.example', 'allowall', ''])(
     'warns when X-Frame-Options is %j, which browsers do not enforce',
     (value) => {

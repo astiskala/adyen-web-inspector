@@ -139,6 +139,15 @@ X-Frame-Options values browsers enforce; ALLOW-FROM and others are ignored.
 const ENFORCED_XFO_VALUES: ReadonlySet<string> = new Set(['deny', 'sameorigin']);
 
 /**
+Chromium enforces repeated X-Frame-Options values only when they all name
+the same enforced value; conflicting values are invalid.
+*/
+function isFramingDeniedByXfo(value: string): boolean {
+  const values = new Set(value.split(',').map((token) => token.trim().toLowerCase()));
+  return values.size === 1 && values.values().some((only) => ENFORCED_XFO_VALUES.has(only));
+}
+
+/**
 Skips a directive check when headers are unavailable or no policy is set.
 */
 function skipUnenforced(
@@ -414,8 +423,7 @@ export const CSP_CHECKS = createRegistry(CATEGORY)
     }
     const hasFrameAncestors = policy.status === 'enforced' && policy.declares('frame-ancestors');
     const xfo = readDocumentHeader(payload, 'x-frame-options');
-    const hasXfo =
-      xfo.state === 'present' && ENFORCED_XFO_VALUES.has(xfo.value.trim().toLowerCase());
+    const hasXfo = xfo.state === 'present' && isFramingDeniedByXfo(xfo.value);
 
     if (hasFrameAncestors || hasXfo) {
       return pass(

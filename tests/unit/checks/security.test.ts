@@ -19,6 +19,12 @@ const sriScript = requireCheck(SECURITY_CHECKS, 'security-sri-script');
 const sriCss = requireCheck(SECURITY_CHECKS, 'security-sri-css');
 const referrerPolicy = requireCheck(SECURITY_CHECKS, 'security-referrer-policy');
 const xContentType = requireCheck(SECURITY_CHECKS, 'security-x-content-type');
+
+function referrerPolicyOf(...values: string[]): string {
+  const headers = values.map((value) => makeHeader('Referrer-Policy', value));
+  return referrerPolicy.run(makeScanPayload({ documentHeaders: makeDocumentHeaders(headers) }))
+    .severity;
+}
 const xssProtection = requireCheck(SECURITY_CHECKS, 'security-xss-protection');
 const hsts = requireCheck(SECURITY_CHECKS, 'security-hsts');
 const iframeReferrerPolicy = requireCheck(SECURITY_CHECKS, 'security-iframe-referrerpolicy');
@@ -207,6 +213,11 @@ describe('Security Checks', () => {
       expect(result.detail).toContain('referrer policy');
     });
 
+    it('applies the last valid token across a Referrer-Policy sent twice', () => {
+      expect(referrerPolicyOf('unsafe-url', 'strict-origin')).toBe('pass');
+      expect(referrerPolicyOf('no-referrer', 'unsafe-url')).toBe('notice');
+    });
+
     it('passes when same-origin is set', () => {
       const payload = makeScanPayload({
         documentHeaders: makeDocumentHeaders([makeHeader('Referrer-Policy', 'same-origin')]),
@@ -219,6 +230,27 @@ describe('Security Checks', () => {
     it('passes when nosniff is set', () => {
       const payload = makeScanPayload({
         documentHeaders: makeDocumentHeaders([makeHeader('x-content-type-options', 'nosniff')]),
+      });
+      expect(xContentType.run(payload).severity).toBe('pass');
+    });
+
+    it.each([
+      ['nosniff, nosniff', 'pass'],
+      ['NoSniff , other', 'pass'],
+      ['other, nosniff', 'notice'],
+    ])('reads only the first value of a repeated %j, as Chromium does', (value, severity) => {
+      const payload = makeScanPayload({
+        documentHeaders: makeDocumentHeaders([makeHeader('x-content-type-options', value)]),
+      });
+      expect(xContentType.run(payload).severity).toBe(severity);
+    });
+
+    it('reads a header sent twice like the combined value', () => {
+      const payload = makeScanPayload({
+        documentHeaders: makeDocumentHeaders([
+          makeHeader('X-Content-Type-Options', 'nosniff'),
+          makeHeader('x-content-type-options', 'nosniff'),
+        ]),
       });
       expect(xContentType.run(payload).severity).toBe('pass');
     });
