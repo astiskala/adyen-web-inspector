@@ -169,6 +169,7 @@ function detectImportMethod(scripts: ScanPayload['page']['scripts']): Attribute<
 
 /**
 A session object, analytics session ID, or Sessions request indicates Sessions; config alone indicates Advanced.
+Adyen Web calls a captured onSubmit before the session, so a session with onSubmit makes payments in Advanced flow.
 */
 function resolveIntegrationFlow(payload: ScanPayload): Attribute<'flow'> {
   // A session object only counts in captured or mounted options: any page JSON can carry one.
@@ -179,8 +180,12 @@ function resolveIntegrationFlow(payload: ScanPayload): Attribute<'flow'> {
     hasAnalyticsSessionId: Boolean(payload.analytics?.sdk.sessionId),
     hasCheckoutConfig: checkoutConfigSources(payload.page).size > 0,
     hasAnalyticsData: payload.analytics !== null,
+    hasOnSubmit:
+      readCheckoutField(payload, 'onSubmit', { includeInferred: false }).state === 'present',
   };
-  if (signals.hasSessionsRequest || signals.hasSessionConfig || signals.hasAnalyticsSessionId) {
+  const hasSessionSignal =
+    signals.hasSessionsRequest || signals.hasSessionConfig || signals.hasAnalyticsSessionId;
+  if (hasSessionSignal && !signals.hasOnSubmit) {
     return { value: 'sessions', signals };
   }
   return { value: signals.hasCheckoutConfig ? 'advanced' : 'unknown', signals };

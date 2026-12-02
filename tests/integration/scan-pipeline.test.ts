@@ -118,8 +118,6 @@ function makeGoodPayload(): ScanPayload {
           environment: 'live',
           locale: 'en-US',
           countryCode: 'US',
-          onSubmit: 'checkout',
-          onAdditionalDetails: 'checkout',
           onPaymentCompleted: 'checkout',
           onPaymentFailed: 'checkout',
           onError: 'checkout',

@@ -689,6 +689,10 @@ interface IntegrationFlowSignals {
   readonly hasAnalyticsSessionId: boolean;
   readonly hasCheckoutConfig: boolean;
   readonly hasAnalyticsData: boolean;
+  /**
+  A captured onSubmit, which Adyen Web calls instead of the session's /payments request.
+  */
+  readonly hasOnSubmit: boolean;
 }
 
 /**

@@ -91,19 +91,27 @@ const SIGNAL_LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 /**
 A known flow always has at least one signal: Advanced flow requires checkout configuration.
 */
+function sessionSignals(signals: ImplementationAttributes['flow']['signals']): string[] {
+  const sources: string[] = [];
+  if (signals.hasSessionsRequest) sources.push('a Sessions API request');
+  if (signals.hasSessionConfig) sources.push('a session object in checkout configuration');
+  if (signals.hasAnalyticsSessionId) sources.push('an analytics sessionId');
+  return sources;
+}
+
 function describeFlow({ value: flow, signals }: ImplementationAttributes['flow']): string {
+  const sessions = sessionSignals(signals);
   if (flow === 'sessions') {
-    const sources: string[] = [];
-    if (signals.hasSessionsRequest) sources.push('a Sessions API request');
-    if (signals.hasSessionConfig) sources.push('a session object in checkout configuration');
-    if (signals.hasAnalyticsSessionId) sources.push('an analytics sessionId');
-    return `Sessions flow inferred from ${SIGNAL_LIST.format(sources)}.`;
+    return `Sessions flow inferred from ${SIGNAL_LIST.format(sessions)}.`;
   }
 
   if (flow === 'advanced') {
     const sources = ['checkout config'];
     if (signals.hasAnalyticsData) sources.push('checkout analytics data');
-    return `Advanced flow inferred from ${SIGNAL_LIST.format(sources)}.`;
+    const advanced = `Advanced flow inferred from ${SIGNAL_LIST.format(sources)}.`;
+    return sessions.length === 0
+      ? advanced
+      : `${advanced} Sessions signals were also found (${SIGNAL_LIST.format(sessions)}), but onSubmit is set, so Adyen Web sends payments through onSubmit instead of the session.`;
   }
 
   return STRINGS.FLOW_UNKNOWN_DETAIL;
@@ -130,6 +138,11 @@ const STRINGS = {
 
   ON_SUBMIT_PASS_TITLE: 'onSubmit callback is present.',
   ON_SUBMIT_FAIL_TITLE: 'onSubmit callback is missing.',
+  ON_SUBMIT_OVERRIDES_SESSION_TITLE: 'onSubmit overrides the Sessions flow.',
+  ON_SUBMIT_OVERRIDES_SESSION_DETAIL:
+    "A session was detected, but Adyen Web calls onSubmit instead of making the session's /payments request whenever onSubmit is set, so payments follow the Advanced flow and the session does not handle them.",
+  ON_SUBMIT_OVERRIDES_SESSION_REMEDIATION:
+    'Choose one flow: remove onSubmit so the session makes payments, or stop creating a session and implement the Advanced flow, including onAdditionalDetails.',
   ON_SUBMIT_FAIL_DETAIL:
     'Advanced flow requires handling onSubmit to call your /payments endpoint.',
   ON_SUBMIT_FAIL_REMEDIATION:
@@ -358,8 +371,17 @@ export const CALLBACK_CHECKS = createRegistry(CATEGORY)
     const { flow } = attributes;
     return info(`Integration flow type: ${flowLabel(flow.value)}.`, describeFlow(flow));
   })
-  .add('callback-on-submit', (payload, context) =>
-    runAdvancedRequiredCallbackCheck(
+  .add('callback-on-submit', (payload, context) => {
+    const { flow } = context.attributes;
+    if (flow.value === 'advanced' && sessionSignals(flow.signals).length > 0) {
+      return context.warn(
+        STRINGS.ON_SUBMIT_OVERRIDES_SESSION_TITLE,
+        STRINGS.ON_SUBMIT_OVERRIDES_SESSION_DETAIL,
+        STRINGS.ON_SUBMIT_OVERRIDES_SESSION_REMEDIATION,
+        getFlowSensitiveCallbackDocumentationUrl(context.attributes, 'sessions')
+      );
+    }
+    return runAdvancedRequiredCallbackCheck(
       payload,
       {
         key: 'onSubmit',
@@ -369,8 +391,8 @@ export const CALLBACK_CHECKS = createRegistry(CATEGORY)
         remediation: STRINGS.ON_SUBMIT_FAIL_REMEDIATION,
       },
       context
-    )
-  )
+    );
+  })
   .add('callback-on-submit-filtering', (payload, { attributes, skip, warn, notice, info }) => {
     const onSubmit = readOnSubmitSource(payload, attributes.flow.value);
     if (onSubmit.status === 'unavailable') {

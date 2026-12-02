@@ -179,6 +179,21 @@ describe('integration flow', () => {
 
     expect(flow).toMatchObject({ value: 'sessions', signals: { hasSessionConfig: true } });
   });
+
+  it('derives Advanced flow from a session with a captured onSubmit', () => {
+    const { flow } = readImplementationAttributes(
+      makeScanPayload({
+        page: makeCheckoutPage({
+          observedConfig: { component: { hasSession: true, onSubmit: 'component' } },
+        }),
+      })
+    );
+
+    expect(flow).toMatchObject({
+      value: 'advanced',
+      signals: { hasSessionConfig: true, hasOnSubmit: true },
+    });
+  });
 });
 
 describe('option-shaped page JSON', () => {

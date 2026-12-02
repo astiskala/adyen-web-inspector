@@ -228,6 +228,21 @@ describe('callback-on-submit', () => {
     const payload = makeAdyenPayload({}, {}, { capturedRequests: sessionsRequests });
     expect(onSubmit.run(payload).severity).toBe('skip');
   });
+
+  it('warns that onSubmit overrides a detected session', () => {
+    const payload = makeAdyenPayload(
+      {},
+      { onSubmit: 'checkout', hasSession: true },
+      { capturedRequests: sessionsRequests }
+    );
+    const result = onSubmit.run(payload);
+    expect(result.severity).toBe('warn');
+    expect(result.title).toBe('onSubmit overrides the Sessions flow.');
+    expect(flowType.run(payload).title).toContain('Advanced flow');
+    expect(flowType.run(payload).detail).toContain(
+      'Sessions signals were also found (a Sessions API request and a session object in checkout configuration), but onSubmit is set'
+    );
+  });
 });
 
 describe('callback-on-submit-filtering', () => {
