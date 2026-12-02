@@ -261,10 +261,6 @@ export interface RenderedComponent {
   The showPayButton value the component rendered with, after inheriting AdyenCheckout's.
   */
   readonly showPayButton: boolean;
-  /**
-  True when the component was rendered with `_disableClickToPay: true`.
-  */
-  readonly clickToPayDisabled?: true;
 }
 
 /**

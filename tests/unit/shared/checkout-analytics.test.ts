@@ -46,7 +46,7 @@ describe('recordAnalyticsBody', () => {
     expect(second).toEqual({
       sdk: {},
       rendered: [
-        { type: 'scheme', showPayButton: true, clickToPayDisabled: true },
+        { type: 'scheme', showPayButton: true },
         { type: 'paypal', showPayButton: true },
       ],
       paymentMethods: ['paypal', 'scheme', 'clicktopay'],
@@ -138,7 +138,7 @@ describe('readCheckoutAnalytics', () => {
       })
     ).toEqual({
       sdk: { flavor: 'dropin' },
-      rendered: [{ type: 'scheme', showPayButton: true, clickToPayDisabled: true }],
+      rendered: [{ type: 'scheme', showPayButton: true }],
       paymentMethods: ['scheme'],
     });
   });

@@ -1308,16 +1308,11 @@ describe('callback-custom-pay-button-compatibility', () => {
     expect(result.severity).not.toBe('fail');
   });
 
-  it('does not flag Click to Pay when it is disabled on Card or was never loaded', () => {
-    const disabled = payButtonPayload({
-      rendered: [{ type: 'scheme', showPayButton: false, clickToPayDisabled: true }],
-      paymentMethods: ['scheme', 'clicktopay'],
-    });
+  it('does not flag Click to Pay when it was never loaded', () => {
     const notLoaded = payButtonPayload({
       rendered: [rendered('scheme', false)],
       paymentMethods: ['scheme'],
     });
-    expect(customPayButtonCompat.run(disabled).severity).toBe('pass');
     expect(customPayButtonCompat.run(notLoaded).severity).toBe('pass');
   });
 });

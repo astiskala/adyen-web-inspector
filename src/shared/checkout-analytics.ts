@@ -50,18 +50,6 @@ function readSdkFields(record: PlainRecord): [keyof AnalyticsData, string][] {
   });
 }
 
-function renderedComponent(
-  type: string,
-  isPayButtonShown: boolean,
-  clickToPayDisabled: unknown
-): RenderedComponent {
-  return {
-    type,
-    showPayButton: isPayButtonShown,
-    ...(clickToPayDisabled === true && { clickToPayDisabled }),
-  };
-}
-
 /**
 Reads a `rendered` event that reported showPayButton; stored payment methods are left out.
 */
@@ -76,9 +64,7 @@ function readRenderedEvent(event: PlainRecord): RenderedComponent | null {
     return null;
   }
   const showPayButton = configData['showPayButton'];
-  return typeof showPayButton === 'boolean'
-    ? renderedComponent(component, showPayButton, configData['_disableClickToPay'])
-    : null;
+  return typeof showPayButton === 'boolean' ? { type: component, showPayButton } : null;
 }
 
 function applyInfoEvent(analytics: CheckoutAnalytics, event: unknown): CheckoutAnalytics {
@@ -155,7 +141,7 @@ function readRendered(value: unknown): RenderedComponent[] {
   if (!isPlainRecord(value)) return [];
   const { type, showPayButton } = value;
   return typeof showPayButton === 'boolean' && isNonEmptyString(type)
-    ? [renderedComponent(type, showPayButton, value['clickToPayDisabled'])]
+    ? [{ type, showPayButton }]
     : [];
 }
 
