@@ -142,6 +142,14 @@ For Advanced flow, the state.data handling check looks for browser assignments o
 `store`, `channel`, and `countryCode`. Nested SDK keys such as `bankAccount.countryCode` are not
 top-level assignments.
 
+Forward all SDK-produced payment data to the merchant server. The server should allowlist the fields
+it copies into `/payments`, validate `paymentMethod.type` against the methods it offers, and take
+`amount`, `reference`, `merchantAccount`, and `returnUrl` from its order record. If
+`clientStateDataIndicator` reaches Adyen, review the allowlist rather than just removing the flag.
+In the test environment, add a harmless extra field to `state.data`, make a test payment, and check
+the Adyen API logs to see whether the field arrived. The Inspector does not inspect merchant servers
+or run this test.
+
 ## Maintenance Checklist
 
 When adding, removing, or renaming a check:

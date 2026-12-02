@@ -166,7 +166,7 @@ const STRINGS = {
     'The captured callback source may be truncated. Regardless of what onSubmit forwards, your server must allowlist fields when it builds /payments. The Inspector cannot inspect your server.',
   STATE_DATA_INFO_TITLE: 'Could not determine how onSubmit passes state.data on.',
   STATE_DATA_REMEDIATION:
-    'Build the /payments request on your server from the state.data fields you expect, such as paymentMethod, browserInfo, origin, and riskData. Set amount, reference, merchantAccount, and shopperReference on your server, and do not copy the whole state.data object or clientStateDataIndicator into /payments.',
+    'On your server, copy only expected state.data fields into /payments and check paymentMethod.type against the methods you offer. Take amount, reference, merchantAccount, and returnUrl from your server’s order record. If clientStateDataIndicator reaches Adyen, review the allowlist; removing the flag alone fixes nothing. In test, add a harmless extra field to state.data, make a test payment, and check the Adyen API logs to see if it arrived.',
 
   STATE_DATA_FIELDS_SKIP_TITLE: 'onSubmit state.data fields check skipped.',
   STATE_DATA_FIELDS_WHOLE_REASON: 'onSubmit appears to forward state.data as a whole object.',
@@ -180,7 +180,7 @@ const STRINGS = {
   // STATE_DATA_FIELDS_DETAIL stays inline (dynamic: lists the read and missing fields)
   STATE_DATA_FIELDS_INFO_TITLE: 'Could not determine which state.data fields onSubmit sends.',
   STATE_DATA_FIELDS_REMEDIATION:
-    'Forward the full state.data to your server so it receives every field the SDK provides. Keep paymentMethod complete, including checkoutAttemptId and sdkData, and apply the allowlist on your server.',
+    'Forward the full state.data to your server. Keep paymentMethod complete, including checkoutAttemptId and sdkData when present. Apply the field allowlist when your server builds /payments, not in the browser.',
 
   ON_ADD_DETAILS_PASS_TITLE: 'onAdditionalDetails callback is present.',
   ON_ADD_DETAILS_FAIL_TITLE: 'onAdditionalDetails callback is missing.',

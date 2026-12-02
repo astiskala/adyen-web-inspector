@@ -434,7 +434,17 @@ describe('callback-on-submit-state-data', () => {
     expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
     expect(result.detail).toContain('Forwarding state.data to your server is expected.');
     expect(result.detail).toContain('Inspector cannot inspect your server');
-    expect(result.remediation).toContain('do not copy the whole state.data object');
+    expect(result.remediation).toContain('copy only expected state.data fields into /payments');
+    expect(result.remediation).toContain('check paymentMethod.type against the methods you offer');
+    expect(result.remediation).toContain(
+      'Take amount, reference, merchantAccount, and returnUrl from your server’s order record.'
+    );
+    expect(result.remediation).toContain(
+      'If clientStateDataIndicator reaches Adyen, review the allowlist; removing the flag alone fixes nothing.'
+    );
+    expect(result.remediation).toContain(
+      'In test, add a harmless extra field to state.data, make a test payment, and check the Adyen API logs to see if it arrived.'
+    );
   });
 
   it('warns when onSubmit combines state.data with fields the server should set', () => {
@@ -538,6 +548,9 @@ describe('callback-on-submit-state-data-fields', () => {
       'reads state.data.browserInfo, state.data.paymentMethod but not state.data.origin and state.data.riskData.'
     );
     expect(result.docsUrl).toContain('integration=Drop-in#make-a-payment');
+    expect(result.remediation).toContain('Forward the full state.data to your server.');
+    expect(result.remediation).toContain('including checkoutAttemptId and sdkData when present');
+    expect(result.remediation).toContain('when your server builds /payments, not in the browser');
   });
 
   it('requests manual review when dropped fields are found in truncated source', () => {
