@@ -249,12 +249,12 @@ const STRINGS = {
   CUSTOM_PAY_BUTTON_COMPAT_NOT_REPORTED_SKIP_REASON:
     'No component reported its pay button in Adyen checkout analytics. Analytics may be disabled, the SDK may be older than v6, or the scan ran within about 10 seconds of checkout rendering; rescan once checkout has been open for a few seconds.',
   CUSTOM_PAY_BUTTON_COMPAT_PASS_TITLE:
-    'PayPal, Klarna, and Click to Pay keep the pay button their component renders.',
+    'PayPal and Klarna keep the pay button their component renders.',
   // CUSTOM_PAY_BUTTON_COMPAT_ISSUE_TITLE stays inline (dynamic: lists the affected payment methods)
   CUSTOM_PAY_BUTTON_COMPAT_ISSUE_DETAIL:
-    'Adyen Web does not support a custom pay button for PayPal, Klarna, or Click to Pay. With showPayButton set to false, PayPal renders no button and rejects submit() calls.',
+    'Adyen Web does not support a custom pay button for PayPal or Klarna. With showPayButton set to false, PayPal renders no button and rejects submit() calls.',
   CUSTOM_PAY_BUTTON_COMPAT_REMEDIATION:
-    'Keep showPayButton enabled for PayPal, Klarna, and Click to Pay, for example by overriding it in their component or paymentMethodsConfiguration entry, so shoppers use the button the component renders.',
+    'Keep showPayButton enabled for PayPal and Klarna, for example by overriding it in their component or paymentMethodsConfiguration entry, so shoppers use the button the component renders.',
   CUSTOM_PAY_BUTTON_COMPAT_URL:
     'https://docs.adyen.com/online-payments/web-best-practices/#unsupported-payment-methods',
 } as const;
@@ -262,7 +262,6 @@ const STRINGS = {
 const BUTTON_REQUIRED_METHOD_LABELS = {
   paypal: 'PayPal',
   klarna: 'Klarna',
-  clicktopay: 'Click to Pay',
 } as const;
 
 const HIDDEN_BY_PHRASES: Record<HiddenBy, string> = {

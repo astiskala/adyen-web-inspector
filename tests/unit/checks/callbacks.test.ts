@@ -1159,7 +1159,7 @@ describe('callback-custom-pay-button-compatibility', () => {
     );
   });
 
-  it('warns when any Klarna variant or a standalone Click to Pay rendered without its button', () => {
+  it('warns for Klarna variants but ignores standalone Click to Pay showPayButton', () => {
     const result = customPayButtonCompat.run(
       payButtonPayload({
         rendered: [
@@ -1170,9 +1170,7 @@ describe('callback-custom-pay-button-compatibility', () => {
       })
     );
     expect(result.severity).toBe('warn');
-    expect(result.title).toBe(
-      'Custom pay button used with unsupported payment methods: Klarna and Click to Pay.'
-    );
+    expect(result.title).toBe('Custom pay button used with unsupported payment methods: Klarna.');
   });
 
   it('fails for Drop-in configuration that hides PayPal before the shopper selects it', () => {
@@ -1215,12 +1213,12 @@ describe('callback-custom-pay-button-compatibility', () => {
   it.each([
     ['the Card component rendered without its button', [rendered('scheme', false)], {}],
     ['Drop-in configuration hides the card button', [], { hiddenPayButtonMethods: ['card'] }],
-  ])('warns for Click to Pay inside Card when %s', (_case, components, config) => {
+  ])('does not flag Click to Pay inside Card when %s', (_case, components, config) => {
     const result = customPayButtonCompat.run(
       payButtonPayload({ rendered: components, paymentMethods: ['scheme', 'clicktopay'] }, config)
     );
-    expect(result.severity).toBe('warn');
-    expect(result.title).toContain('Click to Pay');
+    expect(result.severity).not.toBe('warn');
+    expect(result.severity).not.toBe('fail');
   });
 
   it('does not flag Click to Pay when it is disabled on Card or was never loaded', () => {

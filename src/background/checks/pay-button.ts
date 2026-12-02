@@ -1,13 +1,12 @@
 /**
 Pay button visibility — the Scan's reading of which payment methods that
-need their own button (PayPal, Klarna, Click to Pay) would render without
+need their own button (PayPal, Klarna) would render without
 it, for the custom pay button check. Evidence, strongest first: the
 showPayButton a component reported in its analytics `rendered` event, a
 `paymentMethodsConfiguration` entry, then AdyenCheckout's showPayButton for
 offered methods. Drop-in renders a method only once the shopper selects it,
 so configuration stands in for methods that did not render. Click to Pay
-without its own rendered component runs inside Card and follows Card's pay
-button, unless Card disabled it.
+always renders its own button independently of showPayButton.
 */
 
 import { EMPTY_CHECKOUT_ANALYTICS } from '../../shared/checkout-analytics.js';
@@ -17,7 +16,7 @@ import type { ScanPayload } from '../../shared/types.js';
 /**
 Payment methods that need the pay button their component renders.
 */
-type ButtonRequiredMethod = 'paypal' | 'klarna' | 'clicktopay';
+type ButtonRequiredMethod = 'paypal' | 'klarna';
 
 /**
 What hides a method's pay button.
@@ -43,15 +42,8 @@ interface PayButtonVisibility {
 const CAPTURED_ONLY = { includeInferred: false } as const;
 
 function buttonRequiredMethod(type: string): ButtonRequiredMethod | null {
-  if (type === 'paypal' || type === 'clicktopay') return type;
+  if (type === 'paypal') return type;
   return type.startsWith('klarna') ? 'klarna' : null;
-}
-
-/**
-Drop-in configures the Card component under `card`; it renders as `scheme`.
-*/
-function configKeys(type: string): readonly string[] {
-  return type === 'scheme' ? ['scheme', 'card'] : [type];
 }
 
 /**
@@ -68,10 +60,7 @@ export function readPayButtonVisibility(payload: ScanPayload): PayButtonVisibili
   function hiddenBy(type: string): HiddenBy | null {
     const component = rendered.get(type);
     if (component !== undefined) return component.showPayButton ? null : 'rendered';
-    if (configKeys(type).some((key) => configuredHidden.includes(key))) return 'method-config';
-    if (type === 'clicktopay') {
-      return rendered.get('scheme')?.clickToPayDisabled === true ? null : hiddenBy('scheme');
-    }
+    if (configuredHidden.includes(type)) return 'method-config';
     return isHiddenEverywhere && events.paymentMethods.includes(type) ? 'checkout-config' : null;
   }
 
