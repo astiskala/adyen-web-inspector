@@ -46,10 +46,15 @@ const STRINGS = {
   LOCALE_PARTIAL_NOTICE_DETAIL:
     'Only partial checkout configuration was observed; locale absence cannot be verified.',
   LOCALE_PASS_TITLE: 'locale is set correctly.',
-  LOCALE_MISSING_WARN_TITLE:
-    'locale is not explicitly set. Language will be determined automatically.',
+  LOCALE_MISSING_WARN_TITLE: 'locale is not set, so Adyen Web uses en-US.',
   LOCALE_MISSING_WARN_DETAIL:
-    'Without locale, checkout UI language and number formatting may be incorrect for the shopper, degrading conversion.',
+    'Without locale, Adyen Web shows checkout in en-US and formats amounts and dates for en-US, whatever the shopper or browser language.',
+  LOCALE_SESSIONS_NOTICE_TITLE:
+    'locale is not set in the checkout configuration; confirm the session sets shopperLocale.',
+  LOCALE_SESSIONS_NOTICE_DETAIL:
+    'In the Sessions flow, Adyen Web uses the shopperLocale of the /sessions request when locale is not set, and en-US when neither is. The inspector cannot see that server-side request.',
+  LOCALE_SESSIONS_NOTICE_REMEDIATION:
+    "Confirm that your /sessions request includes the shopper's shopperLocale, or set locale in your AdyenCheckout configuration.",
   LOCALE_MISSING_WARN_REMEDIATION:
     'Set the locale property in your AdyenCheckout configuration to an IETF language tag (such as en-US or nl-NL) that is supported by Adyen Web. This ensures consistent language and number formatting for shoppers regardless of their browser settings.',
   LOCALE_MISSING_WARN_URL: 'https://docs.adyen.com/online-payments/build-your-integration/',
@@ -173,7 +178,7 @@ export const AUTH_CHECKS = createRegistry(CATEGORY)
           STRINGS.COUNTRY_CODE_FAIL_URL
         );
   })
-  .add('auth-locale', (payload, { pass, skip, warn, notice }) => {
+  .add('auth-locale', (payload, { attributes, pass, skip, warn, notice }) => {
     const evidence = readCheckoutField(payload, 'locale');
     if (evidence.state === 'present') {
       const locale = evidence.value;
@@ -213,8 +218,16 @@ export const AUTH_CHECKS = createRegistry(CATEGORY)
     if (evidence.state === 'unobserved' && evidence.reason === 'no-config') {
       return skip(STRINGS.LOCALE_SKIP_TITLE, SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
     }
-    return evidence.state === 'unobserved'
-      ? notice(STRINGS.LOCALE_PARTIAL_NOTICE_TITLE, STRINGS.LOCALE_PARTIAL_NOTICE_DETAIL)
+    if (evidence.state === 'unobserved') {
+      return notice(STRINGS.LOCALE_PARTIAL_NOTICE_TITLE, STRINGS.LOCALE_PARTIAL_NOTICE_DETAIL);
+    }
+    return attributes.flow.value === 'sessions'
+      ? notice(
+          STRINGS.LOCALE_SESSIONS_NOTICE_TITLE,
+          STRINGS.LOCALE_SESSIONS_NOTICE_DETAIL,
+          STRINGS.LOCALE_SESSIONS_NOTICE_REMEDIATION,
+          STRINGS.LOCALE_MISSING_WARN_URL
+        )
       : warn(
           STRINGS.LOCALE_MISSING_WARN_TITLE,
           STRINGS.LOCALE_MISSING_WARN_DETAIL,

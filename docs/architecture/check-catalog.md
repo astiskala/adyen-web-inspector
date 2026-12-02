@@ -70,7 +70,7 @@ Current manual-review notice checks:
 
 - `env-not-iframe` (embedded with `redirectFromTopWhenInIframe`)
 - `auth-country-code` (inferred-only value, or Sessions flow without a client `countryCode`)
-- `auth-locale` (inferred-only value or partial configuration)
+- `auth-locale` (inferred-only value, partial configuration, or Sessions flow without a client `locale`)
 - `callback-on-submit-filtering`
 - `callback-on-submit-state-data` (whole `state.data` or truncated callback source)
 - `callback-on-submit-state-data-fields` (truncated callback source)
@@ -101,7 +101,7 @@ Current manual-review notice checks:
 | `auth`              | `auth-client-key`                          | Detect deprecated origin keys (`pub.v2.`) and enforce client-key usage.                                                                                          | `pass`, `warn`, `skip`                   |
 | `auth`              | `auth-client-key-rejected`                 | Fail when Adyen client-side endpoints return 401 or 403, which indicates an invalid client key or a missing allowed origin.                                      | `pass`, `fail`, `skip`                   |
 | `auth`              | `auth-country-code`                        | Check captured `countryCode`; incomplete or inferred-only config, or a Sessions client config without it (the session may set it), requires manual verification. | `pass`, `fail`, `notice`, `skip`         |
-| `auth`              | `auth-locale`                              | Resolve captured `locale` like Adyen Web, with custom translations; same-language fallback is low impact; inferred-only or partial config needs review.          | `pass`, `warn`, `notice`, `skip`         |
+| `auth`              | `auth-locale`                              | Resolve `locale` like Adyen Web, with custom translations; same-language fallback is low impact; inferred, partial, or Sessions config needs review.             | `pass`, `warn`, `notice`, `skip`         |
 | `callbacks`         | `flow-type`                                | Infer integration flow (`Sessions`, `Advanced`, `Unknown`) from runtime signals; a session with `onSubmit` is Advanced.                                          | `info`                                   |
 | `callbacks`         | `callback-on-submit`                       | Require `onSubmit` for Advanced flow; warn when a session is also detected, because `onSubmit` replaces the session's `/payments` handling.                      | `pass`, `warn`, `fail`, `skip`           |
 | `callbacks`         | `callback-on-submit-filtering`             | Advanced flow: warn on apparent selective `onSubmit` filtering; otherwise indicate uncertainty or request manual review.                                         | `warn`, `notice`, `info`, `skip`         |

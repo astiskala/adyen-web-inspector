@@ -308,6 +308,29 @@ describe('auth-country-code edge cases', () => {
   });
 });
 
+describe('auth-locale without locale', () => {
+  it('warns that Adyen Web falls back to en-US', () => {
+    const result = authLocale.run(makeAdyenPayload({}, { locale: undefined }));
+    expect(result).toMatchObject({
+      severity: 'warn',
+      title: 'locale is not set, so Adyen Web uses en-US.',
+    });
+  });
+
+  it('asks for manual review in the Sessions flow, where the session can set shopperLocale', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({
+        observedConfig: {
+          captured: makeCapturedCheckoutConfig({ locale: undefined, hasSession: true }, true),
+        },
+      }),
+    });
+    const result = authLocale.run(payload);
+    expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
+    expect(result.detail).toContain('shopperLocale');
+  });
+});
+
 describe('SDK locale resolution', () => {
   it.each(['EN_us', 'fr_fr', 'AR'])('passes normalized locale %s', (locale) => {
     expect(authLocale.run(makeAdyenPayload({}, { locale })).severity).toBe('pass');
