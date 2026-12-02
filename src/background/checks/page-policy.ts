@@ -17,6 +17,7 @@ import {
 
 type CspDirective = Parameters<typeof getEffectiveCspSources>[1];
 type GoverningSources = NonNullable<ReturnType<typeof getEffectiveCspSources>>;
+type ParsedCsp = ReturnType<typeof parseCsp>;
 
 /**
 Evidence for one response header of the checkout document.
@@ -34,9 +35,10 @@ interface EnforcedPagePolicy {
   allows: (directive: Exclude<CspDirective, 'script-src'>, url: string) => boolean;
   /**
   Whether an external script loads under every enforced policy: blocked when
-  any blocks it, else needing a trusted insertion when any requires one.
+  any blocks it, else needing a trusted insertion when any requires one, else
+  `unverified-nonce` when a policy allows it only by a nonce that could not be compared.
   */
-  scriptAllowance: (script: ScriptTag) => ScriptAllowance;
+  scriptAllowance: (script: ScriptTag) => PageScriptAllowance;
   /**
   Governing sources per policy, following fallbacks; null where a policy leaves it unrestricted.
   */
@@ -52,19 +54,27 @@ interface EnforcedPagePolicy {
 }
 
 /**
+How a policy treats a script. `unverified-nonce`: the headers came from a
+separate request, whose per-response nonce differs from the one the page
+loaded with, so a script carrying a nonce under a policy that lists nonce
+sources is taken as allowed without comparing the nonce.
+*/
+export type PageScriptAllowance = ScriptAllowance | 'unverified-nonce';
+
+/**
 The checkout document's policy: headers unavailable, no policy, or enforced policies.
 */
 export type PagePolicy =
   EnforcedPagePolicy | { readonly status: 'unavailable' } | { readonly status: 'absent' };
 
+type ObservedHeaders = Extract<ScanPayload['documentHeaders'], { status: 'observed' }>;
+
 /**
-Every value of a header, case-insensitively; null when the headers are unavailable.
+Every value of a header, case-insensitively.
 */
-function headerValues(payload: ScanPayload, name: string): string[] | null {
-  const { documentHeaders } = payload;
-  if (documentHeaders.status === 'unavailable') return null;
+function headerValues(headers: ObservedHeaders, name: string): string[] {
   const lower = name.toLowerCase();
-  return documentHeaders.headers
+  return headers.headers
     .filter((header) => header.name.toLowerCase() === lower)
     .map((header) => header.value);
 }
@@ -73,9 +83,9 @@ function headerValues(payload: ScanPayload, name: string): string[] | null {
 Reads one response header of the checkout document; the first value wins when repeated.
 */
 export function readDocumentHeader(payload: ScanPayload, name: string): DocumentHeaderEvidence {
-  const values = headerValues(payload, name);
-  if (values === null) return { state: 'unavailable' };
-  const [value] = values;
+  const { documentHeaders } = payload;
+  if (documentHeaders.status === 'unavailable') return { state: 'unavailable' };
+  const [value] = headerValues(documentHeaders, name);
   return value === undefined ? { state: 'absent' } : { state: 'present', value };
 }
 
@@ -83,17 +93,31 @@ function isAnySourceAllowed(governing: GoverningSources): boolean {
   return governing.sources.includes('*') || governing.sources.includes('https:');
 }
 
-function combineScriptAllowances(allowances: readonly ScriptAllowance[]): ScriptAllowance {
-  if (allowances.includes('blocked')) return 'blocked';
-  return allowances.includes('needs-trusted-insertion') ? 'needs-trusted-insertion' : 'allowed';
+const ALLOWANCE_PRECEDENCE: readonly PageScriptAllowance[] = [
+  'blocked',
+  'needs-trusted-insertion',
+  'unverified-nonce',
+];
+
+function combineScriptAllowances(allowances: readonly PageScriptAllowance[]): PageScriptAllowance {
+  return ALLOWANCE_PRECEDENCE.find((allowance) => allowances.includes(allowance)) ?? 'allowed';
+}
+
+function hasNonceSource(policy: ParsedCsp): boolean {
+  return (
+    getEffectiveCspSources(policy, 'script-src')?.sources.some((source) =>
+      source.toLowerCase().startsWith("'nonce-")
+    ) === true
+  );
 }
 
 /**
 Reads the enforced Content-Security-Policy from the checkout document headers.
 */
 export function readPagePolicy(payload: ScanPayload): PagePolicy {
-  const values = headerValues(payload, 'content-security-policy');
-  if (values === null) return { status: 'unavailable' };
+  const { documentHeaders } = payload;
+  if (documentHeaders.status === 'unavailable') return { status: 'unavailable' };
+  const values = headerValues(documentHeaders, 'content-security-policy');
 
   const policies = values
     .flatMap((value) => value.split(','))
@@ -104,15 +128,23 @@ export function readPagePolicy(payload: ScanPayload): PagePolicy {
 
   const governing = (directive: CspDirective): (GoverningSources | null)[] =>
     policies.map((policy) => getEffectiveCspSources(policy, directive));
+  const isNonceComparable = documentHeaders.source === 'captured';
+  const scriptAllowanceUnder = (policy: ParsedCsp, script: ScriptTag): PageScriptAllowance => {
+    const allowance = readScriptAllowance(policy, script.src, payload.pageUrl, script);
+    return allowance !== 'allowed' &&
+      !isNonceComparable &&
+      script.nonce !== undefined &&
+      hasNonceSource(policy)
+      ? 'unverified-nonce'
+      : allowance;
+  };
 
   return {
     status: 'enforced',
     allows: (directive, url) =>
       policies.every((policy) => isUrlAllowedByCsp(policy, directive, url, payload.pageUrl)),
     scriptAllowance: (script) =>
-      combineScriptAllowances(
-        policies.map((policy) => readScriptAllowance(policy, script.src, payload.pageUrl, script))
-      ),
+      combineScriptAllowances(policies.map((policy) => scriptAllowanceUnder(policy, script))),
     governing,
     restrictive: (directive) =>
       governing(directive).find(

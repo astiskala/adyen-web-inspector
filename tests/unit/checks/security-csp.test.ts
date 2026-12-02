@@ -162,6 +162,37 @@ describe('csp-script-src', () => {
     });
   });
 
+  it('takes a nonced script as allowed when refetched headers carry a different nonce', () => {
+    const sdk = 'https://checkoutshopper-test.adyen.com/checkoutshopper/sdk/6.31.0/adyen.js';
+    const refetched = (csp: string): ScanPayload['documentHeaders'] => ({
+      status: 'observed',
+      url: 'https://example.com/checkout',
+      source: 'fetched',
+      headers: [makeHeader('content-security-policy', csp)],
+    });
+    const nonced = makeCheckoutPage({ scripts: [{ src: sdk, nonce: 'from-the-tab' }] });
+    const run = (
+      documentHeaders: ScanPayload['documentHeaders'],
+      scriptPage = nonced
+    ): ReturnType<typeof cspScriptSource.run> =>
+      cspScriptSource.run(makeScanPayload({ page: scriptPage, documentHeaders }));
+    const tabResponse = makeDocumentHeaders([
+      makeHeader('content-security-policy', "script-src 'nonce-other'"),
+    ]);
+
+    const assumed = run(refetched("script-src 'nonce-from-the-refetch' 'strict-dynamic'"));
+    expect(assumed.severity).toBe('pass');
+    expect(assumed.title).toContain('assuming their nonce matches');
+    expect(assumed.detail).toContain('could not be compared');
+    // The tab's own response shows the nonce the page loaded with, so it is compared exactly.
+    expect(run(tabResponse).severity).toBe('warn'); // A policy without nonce sources, or a script without a nonce, is read as before.
+    expect(run(refetched("script-src 'self'")).severity).toBe('warn');
+    expect(run(refetched("script-src 'nonce-x'"), page).severity).toBe('warn');
+    expect(run(refetched("script-src 'self' https://checkoutshopper-test.adyen.com")).title).toBe(
+      'CSP allows the observed Adyen checkout scripts.'
+    );
+  });
+
   it('passes an Adyen script allowed by its integrity hash, and blocks one any policy blocks', () => {
     const sdk = 'https://checkoutshopper-test.adyen.com/checkoutshopper/sdk/6.31.0/adyen.js';
     const hashed = makeCheckoutPage({ scripts: [{ src: sdk, integrity: 'sha384-H4sh' }] });

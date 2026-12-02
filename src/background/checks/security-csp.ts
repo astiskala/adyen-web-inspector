@@ -7,7 +7,12 @@ import { isAdyenCheckoutResource, readAdyenWebRequests } from '../../shared/adye
 import { ADYEN_WEB_TRANSLATION_LOCALES } from '../../shared/constants.js';
 import { readCheckoutField } from '../../shared/scan-evidence.js';
 import { COMMON_DETAILS, SKIP_REASONS } from './constants.js';
-import { readDocumentHeader, readPagePolicy, type PagePolicy } from './page-policy.js';
+import {
+  readDocumentHeader,
+  readPagePolicy,
+  type PagePolicy,
+  type PageScriptAllowance,
+} from './page-policy.js';
 import { createRegistry, type CheckContext, type CheckOutcome } from './registry.js';
 
 const CATEGORY = 'security' as const;
@@ -33,6 +38,10 @@ const STRINGS = {
   SCRIPT_SRC_SKIP_TITLE: 'CSP script-src check skipped.',
   SCRIPT_SRC_NO_SCRIPTS_SKIP_REASON: 'No Adyen-hosted checkout scripts detected.',
   SCRIPT_SRC_PASS_TITLE: 'CSP allows the observed Adyen checkout scripts.',
+  SCRIPT_SRC_UNVERIFIED_NONCE_PASS_TITLE:
+    'CSP allows the observed Adyen checkout scripts by nonce, assuming their nonce matches.',
+  SCRIPT_SRC_UNVERIFIED_NONCE_PASS_DETAIL:
+    "The response headers come from a separate request for the page, and nonces change with every response, so the script's nonce could not be compared with the policy the page loaded with. The script carries a nonce and every policy that does not otherwise allow it lists nonce sources, so it is taken as allowed.",
   SCRIPT_SRC_WARN_TITLE: 'CSP may block an observed Adyen checkout script.',
   SCRIPT_SRC_WARN_DETAIL: `If script-src omits Adyen domains, checkout assets can be blocked or require unsafe CSP relaxations. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
   SCRIPT_SRC_WARN_REMEDIATION:
@@ -154,6 +163,18 @@ function areCdnTranslationsFetched(payload: ScanPayload): boolean {
   return language !== 'en' && CDN_TRANSLATION_LANGUAGES.has(language);
 }
 
+function passScriptSource(
+  allowances: ReadonlySet<PageScriptAllowance>,
+  { pass }: CheckContext
+): CheckOutcome {
+  return allowances.has('unverified-nonce')
+    ? pass(
+        STRINGS.SCRIPT_SRC_UNVERIFIED_NONCE_PASS_TITLE,
+        STRINGS.SCRIPT_SRC_UNVERIFIED_NONCE_PASS_DETAIL
+      )
+    : pass(STRINGS.SCRIPT_SRC_PASS_TITLE);
+}
+
 interface RequestCheckStrings {
   readonly skipTitle: string;
   readonly passTitle: string;
@@ -205,7 +226,7 @@ export const CSP_CHECKS = createRegistry(CATEGORY)
         );
   })
   .add('security-csp-script-src', (payload, context) => {
-    const { skip, pass, warn, notice } = context;
+    const { skip, warn, notice } = context;
     const policy = readPagePolicy(payload);
     if (policy.status !== 'enforced') {
       return skipUnenforced(policy, STRINGS.SCRIPT_SRC_SKIP_TITLE, context);
@@ -234,7 +255,7 @@ export const CSP_CHECKS = createRegistry(CATEGORY)
           STRINGS.SCRIPT_SRC_STRICT_DYNAMIC_NOTICE_REMEDIATION,
           STRINGS.SCRIPT_SRC_WARN_URL
         )
-      : pass(STRINGS.SCRIPT_SRC_PASS_TITLE);
+      : passScriptSource(allowances, context);
   })
   .add('security-csp-frame-src', (payload, context) => {
     const { warn, pass } = context;

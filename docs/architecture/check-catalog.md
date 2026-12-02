@@ -159,6 +159,15 @@ In the test environment, add a harmless extra field to `state.data`, make a test
 the Adyen API logs to see whether the field arrived. The Inspector does not inspect merchant servers
 or run this test.
 
+## Content-Security-Policy Reading
+
+The Scan does not reload the page, so the checkout document's headers usually come from a
+separate request for its URL rather than the tab's own response. Nonces change with every
+response, so under refetched headers `security-csp-script-src` cannot compare a script's nonce
+with the policy the page loaded with: a script that carries a nonce counts as allowed when every
+policy that does not otherwise allow it lists nonce sources, and the pass says so. Headers from
+the tab's own response are compared exactly.
+
 ## Maintenance Checklist
 
 When adding, removing, or renaming a check:
