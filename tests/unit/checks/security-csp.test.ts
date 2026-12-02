@@ -566,6 +566,33 @@ describe('csp-frame-ancestors', () => {
     expect(cspFrameAncestors.run(payload).severity).toBe('pass');
   });
 
+  it.each(['*', 'https:', 'http:', 'https://*'])(
+    'warns when frame-ancestors %s lets any site frame checkout, even with X-Frame-Options',
+    (source) => {
+      const payload = makeScanPayload({
+        documentHeaders: makeDocumentHeaders([
+          makeHeader('content-security-policy', `frame-ancestors ${source}`),
+          makeHeader('x-frame-options', 'DENY'),
+        ]),
+      });
+      const result = cspFrameAncestors.run(payload);
+      expect(result.severity).toBe('warn');
+      expect(result.title).toBe('CSP frame-ancestors allows framing by any site.');
+    }
+  );
+
+  it('passes when any enforced policy restricts frame-ancestors', () => {
+    const payload = makeScanPayload({
+      documentHeaders: makeDocumentHeaders([
+        makeHeader(
+          'content-security-policy',
+          'frame-ancestors *, frame-ancestors https://shop.example'
+        ),
+      ]),
+    });
+    expect(cspFrameAncestors.run(payload).title).toBe('CSP frame-ancestors directive is set.');
+  });
+
   it('passes when X-Frame-Options header is set', () => {
     const payload = makeScanPayload({
       documentHeaders: makeDocumentHeaders([makeHeader('x-frame-options', 'SAMEORIGIN')]),

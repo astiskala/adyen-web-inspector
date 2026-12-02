@@ -110,15 +110,17 @@ function isHostSourceMatchingUrl(source: string, resource: URL, page: URL): bool
   );
 }
 
-type CspFetchDirective = 'script-src' | 'frame-src' | 'connect-src' | 'img-src' | 'form-action';
+type CspFetchDirective =
+  'script-src' | 'frame-src' | 'connect-src' | 'img-src' | 'form-action' | 'frame-ancestors';
 
-// form-action is a navigation directive, so it never falls back to default-src.
+// form-action and frame-ancestors are navigation directives, so they never fall back to default-src.
 const CSP_DIRECTIVE_FALLBACKS: Record<CspFetchDirective, readonly string[]> = {
   'script-src': ['script-src-elem', 'script-src', 'default-src'],
   'frame-src': ['frame-src', 'child-src', 'default-src'],
   'connect-src': ['connect-src', 'default-src'],
   'img-src': ['img-src', 'default-src'],
   'form-action': ['form-action'],
+  'frame-ancestors': ['frame-ancestors'],
 };
 
 interface EffectiveCspSources {

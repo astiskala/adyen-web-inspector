@@ -202,6 +202,11 @@ parse them as Chromium does: `security-x-content-type` reads the first value of
 values only when they all name the same enforced value, and `security-referrer-policy` applies
 the last valid token across every `Referrer-Policy` value.
 
+`security-csp-frame-ancestors` counts `frame-ancestors` as protection only when some enforced
+policy restricts it to listed origins: `*` and scheme sources such as `https:` let any site frame
+checkout. Browsers ignore `X-Frame-Options` once a policy declares `frame-ancestors`, so such a
+policy warns even with `X-Frame-Options: DENY`.
+
 ## Maintenance Checklist
 
 When adding, removing, or renaming a check:

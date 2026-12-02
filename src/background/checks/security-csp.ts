@@ -107,12 +107,14 @@ const STRINGS = {
 
   FRAME_ANCESTORS_SKIP_TITLE: 'CSP frame-ancestors check skipped.',
   FRAME_ANCESTORS_CSP_PASS_TITLE: 'CSP frame-ancestors directive is set.',
+  FRAME_ANCESTORS_BROAD_WARN_TITLE: 'CSP frame-ancestors allows framing by any site.',
+  FRAME_ANCESTORS_BROAD_WARN_DETAIL: `frame-ancestors set to *, or to a scheme such as https:, lets any site embed checkout, and browsers then ignore X-Frame-Options, so checkout can be abused in clickjacking attacks. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
   FRAME_ANCESTORS_XFO_PASS_TITLE: 'X-Frame-Options header denies cross-origin framing.',
   FRAME_ANCESTORS_WARN_TITLE:
     'No frame-ancestors CSP directive or enforced X-Frame-Options header found.',
   FRAME_ANCESTORS_WARN_DETAIL: `Without anti-framing protection, checkout can be embedded and abused in clickjacking attacks. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
   FRAME_ANCESTORS_WARN_REMEDIATION:
-    'Add a frame-ancestors directive to your Content-Security-Policy or set an X-Frame-Options: SAMEORIGIN header.',
+    "Add a frame-ancestors directive that lists only the origins allowed to embed checkout (such as 'self' or 'none') to your Content-Security-Policy, or set an X-Frame-Options: SAMEORIGIN header.",
   FRAME_ANCESTORS_WARN_URL: ADYEN_PCI_DSS_SCRIPT_SECURITY_DOC,
 
   REPORTING_SKIP_TITLE: 'CSP reporting check skipped.',
@@ -421,24 +423,26 @@ export const CSP_CHECKS = createRegistry(CATEGORY)
     if (policy.status === 'unavailable') {
       return skip(STRINGS.FRAME_ANCESTORS_SKIP_TITLE, SKIP_REASONS.HEADERS_UNAVAILABLE);
     }
-    const hasFrameAncestors = policy.status === 'enforced' && policy.declares('frame-ancestors');
-    const xfo = readDocumentHeader(payload, 'x-frame-options');
-    const hasXfo = xfo.state === 'present' && isFramingDeniedByXfo(xfo.value);
-
-    if (hasFrameAncestors || hasXfo) {
-      return pass(
-        hasFrameAncestors
-          ? STRINGS.FRAME_ANCESTORS_CSP_PASS_TITLE
-          : STRINGS.FRAME_ANCESTORS_XFO_PASS_TITLE
-      );
+    // Browsers ignore X-Frame-Options once a policy declares frame-ancestors.
+    if (policy.status === 'enforced' && policy.declares('frame-ancestors')) {
+      return policy.restrictive('frame-ancestors') === undefined
+        ? warn(
+            STRINGS.FRAME_ANCESTORS_BROAD_WARN_TITLE,
+            STRINGS.FRAME_ANCESTORS_BROAD_WARN_DETAIL,
+            STRINGS.FRAME_ANCESTORS_WARN_REMEDIATION,
+            STRINGS.FRAME_ANCESTORS_WARN_URL
+          )
+        : pass(STRINGS.FRAME_ANCESTORS_CSP_PASS_TITLE);
     }
-
-    return warn(
-      STRINGS.FRAME_ANCESTORS_WARN_TITLE,
-      STRINGS.FRAME_ANCESTORS_WARN_DETAIL,
-      STRINGS.FRAME_ANCESTORS_WARN_REMEDIATION,
-      STRINGS.FRAME_ANCESTORS_WARN_URL
-    );
+    const xfo = readDocumentHeader(payload, 'x-frame-options');
+    return xfo.state === 'present' && isFramingDeniedByXfo(xfo.value)
+      ? pass(STRINGS.FRAME_ANCESTORS_XFO_PASS_TITLE)
+      : warn(
+          STRINGS.FRAME_ANCESTORS_WARN_TITLE,
+          STRINGS.FRAME_ANCESTORS_WARN_DETAIL,
+          STRINGS.FRAME_ANCESTORS_WARN_REMEDIATION,
+          STRINGS.FRAME_ANCESTORS_WARN_URL
+        );
   })
   .add('security-csp-reporting', (payload, { info, pass, warn, skip }) => {
     const policy = readPagePolicy(payload);
