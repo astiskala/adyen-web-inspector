@@ -5,6 +5,7 @@ the Scan's conclusions are drawn once from the payload and shared by all.
 
 import { readImplementationAttributes } from '../../shared/implementation-attributes.js';
 import { detectSdkPresence } from '../../shared/sdk-presence.js';
+import { hasCapturedCheckoutConfig } from '../../shared/scan-evidence.js';
 import type { Check, CheckResult, ScanConclusions, ScanPayload } from '../../shared/types.js';
 import { SDK_IDENTITY_CHECKS } from './sdk-identity.js';
 import { SDK_VERSION_CHECKS } from './sdk-version.js';
@@ -43,7 +44,7 @@ once, then runs each check with that same record.
 */
 export function runChecks(payload: ScanPayload, checks: readonly Check[]): CheckRun {
   const conclusions: ScanConclusions = {
-    sdkPresence: detectSdkPresence(payload.page),
+    sdkPresence: detectSdkPresence(payload, hasCapturedCheckoutConfig(payload.page)),
     attributes: readImplementationAttributes(payload),
   };
   return { conclusions, results: checks.map((check) => check.run(payload, conclusions)) };

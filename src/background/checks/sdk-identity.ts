@@ -12,9 +12,10 @@ import { createRegistry } from './registry.js';
 const STRINGS = {
   DETECTED_INFO_TITLE: 'Adyen Web SDK detected on this page.',
   DETECTED_FAIL_TITLE: 'Adyen Web SDK was not detected on this page.',
-  DETECTED_FAIL_DETAIL: 'No AdyenWebMetadata or Adyen-hosted checkout script tag was found.',
+  DETECTED_FAIL_DETAIL:
+    'No SDK metadata, Adyen-hosted SDK script, captured or mounted checkout configuration, or checkout analytics SDK fields were found.',
   DETECTED_FAIL_REMEDIATION:
-    'Verify that the Adyen Web SDK is correctly loaded on this page. If using an npm import, enable exposeLibraryMetadata in your AdyenCheckout configuration so the inspector can detect the SDK. If using a CDN script tag, confirm the script URL is from an Adyen-hosted domain.',
+    'Verify that the Adyen Web SDK is loaded and checkout has initialised, then scan again. For npm imports, exposeLibraryMetadata: true can help identify the SDK before checkout is mounted. For CDN imports, confirm that the script URL is from an Adyen-hosted domain.',
   DETECTED_FAIL_URL: 'https://docs.adyen.com/online-payments/build-your-integration/',
 
   FLAVOR_ANALYTICS_DETAIL: 'Detected from Adyen checkout analytics data.',

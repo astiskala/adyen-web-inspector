@@ -5,19 +5,26 @@ mounted or in use.
 */
 
 import { isAdyenCheckoutResource } from './adyen-endpoint.js';
-import type { PageExtractResult, SdkPresence } from './types.js';
-
-type PresenceEvidence = Pick<PageExtractResult, 'adyenMetadata' | 'scripts'>;
+import type { PageExtractResult, ScanPayload, SdkPresence } from './types.js';
 
 const ADYEN_SCRIPT_HINT_PATTERN = /checkoutshopper-|@adyen|adyen/i;
 
 /**
-Detects SDK presence from Adyen Web metadata or an Adyen-hosted checkout script.
+Detects SDK presence from metadata, an Adyen-hosted SDK script, captured or mounted
+configuration, or SDK fields in Adyen checkout analytics. Callers read configuration
+evidence through scan-evidence; inferred options and static DOM alone do not prove presence.
 */
-export function detectSdkPresence(page: PresenceEvidence): SdkPresence {
+export function detectSdkPresence(
+  { page, analytics }: Pick<ScanPayload, 'page' | 'analytics'>,
+  hasCheckoutConfig: boolean
+): SdkPresence {
   if (page.adyenMetadata !== null) return { detected: true, source: 'metadata' };
-  return page.scripts.some((script) => isAdyenCheckoutResource(script.src))
-    ? { detected: true, source: 'adyen-script' }
+  if (page.scripts.some((script) => isAdyenCheckoutResource(script.src))) {
+    return { detected: true, source: 'adyen-script' };
+  }
+  if (hasCheckoutConfig) return { detected: true, source: 'checkout-config' };
+  return analytics !== null && Object.keys(analytics.sdk).length > 0
+    ? { detected: true, source: 'analytics' }
     : { detected: false, source: 'none' };
 }
 

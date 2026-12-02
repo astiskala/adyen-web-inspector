@@ -678,7 +678,7 @@ Whether Adyen Web is loaded on the page; distinct from checkout activity.
 */
 export interface SdkPresence {
   readonly detected: boolean;
-  readonly source: 'metadata' | 'adyen-script' | 'none';
+  readonly source: 'metadata' | 'adyen-script' | 'checkout-config' | 'analytics' | 'none';
 }
 
 /**

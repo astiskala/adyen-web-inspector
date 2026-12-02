@@ -19,6 +19,7 @@ import { hasCheckoutActivity } from './checkout-signals.js';
 import { CLIENT_KEY_LIVE_PREFIX, CLIENT_KEY_TEST_PREFIX } from './constants.js';
 import {
   checkoutConfigSources,
+  hasCapturedCheckoutConfig,
   listCheckoutFieldObservations,
   readCheckoutField,
 } from './scan-evidence.js';
@@ -233,7 +234,8 @@ function resolveIntegrationFlavor(
   return {
     value: 'Unknown',
     source:
-      !isCheckoutActive && detectSdkPresence(payload.page).detected
+      !isCheckoutActive &&
+      detectSdkPresence(payload, hasCapturedCheckoutConfig(payload.page)).detected
         ? 'sdk-loaded-no-checkout'
         : 'unknown',
   };

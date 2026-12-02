@@ -25,6 +25,30 @@ const SESSIONS_DROP_IN_BUNDLE_DOC =
   'https://docs.adyen.com/online-payments/build-your-integration/sessions-flow?platform=Web&integration=Drop-in#import-drop-in-with-individual-payment-methods';
 
 describe('sdk-detected', () => {
+  it.each([
+    { captured: makeCapturedConfig({ clientKey: 'test_X' }) },
+    { component: makeCheckoutConfig({ clientKey: 'test_X' }) },
+  ])('detects a metadata-free npm checkout from captured or mounted options', (observedConfig) => {
+    const payload = makeScanPayload({ page: makeCheckoutPage({ observedConfig }) });
+    expect(sdkDetected.run(payload).severity).toBe('info');
+  });
+
+  it('detects SDK fields from checkout analytics without metadata', () => {
+    const payload = makeScanPayload({ analytics: makeAnalytics({ version: '6.40.1' }) });
+    expect(sdkDetected.run(payload).severity).toBe('info');
+  });
+
+  it('does not treat inferred options or checkout-shaped static markup as SDK presence', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({
+        hasCardDOM: true,
+        observedConfig: {
+          inferred: { 'page-json': { clientKey: 'test_X' }, 'adyen-request': { locale: 'en-US' } },
+        },
+      }),
+    });
+    expect(sdkDetected.run(payload).severity).toBe('fail');
+  });
   it('returns info when AdyenWebMetadata is present', () => {
     const payload = makeAdyenPayload();
     const result = sdkDetected.run(payload);
