@@ -426,7 +426,8 @@ export interface CheckoutPage extends Omit<PageExtractResult, MergedFrameField> 
   */
   readonly adyenMetadata: AdyenWebMetadata | null;
   /**
-  All frames; earlier frames win per field, and captured options are complete when any frame's are.
+  All frames, the selected frame first, earlier frames winning per field; captured options are
+  complete only when the first frame that shows configuration captured them whole.
   */
   readonly observedConfig: ObservedCheckoutConfig;
   /**

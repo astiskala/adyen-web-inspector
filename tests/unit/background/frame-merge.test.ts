@@ -181,10 +181,12 @@ describe('mergeFrames field scope', () => {
     });
   });
 
-  it('merges each configuration slot across frames with earlier frames winning', () => {
+  it("merges each configuration slot across frames with the selected frame's values winning", () => {
     const page = merge(
       makePageExtract({
-        observedConfig: { captured: makeCapturedConfig({ locale: 'nl-NL' }) },
+        observedConfig: {
+          captured: makeCapturedConfig({ locale: 'nl-NL', clientKey: 'test_TOP' }),
+        },
       }),
       makePageExtract({
         observedConfig: {
@@ -196,34 +198,61 @@ describe('mergeFrames field scope', () => {
       })
     );
 
+    expect(page.pageUrl).toBe('https://merchant.example/embedded');
     expect(page).toMatchObject({
       observedConfig: {
-        captured: makeCapturedConfig({ locale: 'nl-NL', countryCode: 'FR' }),
+        captured: makeCapturedConfig({ locale: 'fr-FR', countryCode: 'FR', clientKey: 'test_TOP' }),
         component: { onSubmit: 'checkout' },
         inferred: { 'adyen-request': { environment: 'test' }, 'page-json': { locale: 'de-DE' } },
       },
     });
   });
 
-  it('proves absence when any frame captured AdyenCheckout options whole', () => {
-    const page = merge(
+  it("proves absence only from the selected checkout's own whole capture", () => {
+    const selectedPartial = merge(
       makePageExtract({
-        observedConfig: { captured: makeCapturedConfig({ locale: 'nl-NL' }) },
+        observedConfig: { captured: makeCapturedConfig({ clientKey: 'test_OTHER' }, true) },
+        pageUrl: 'https://merchant.example/other-checkout',
       }),
       makePageExtract({
-        observedConfig: {
-          captured: makeCapturedConfig({ clientKey: 'test_K' }, true),
-        },
+        hasDropinDOM: true,
+        observedConfig: { captured: makeCapturedConfig({ locale: 'nl-NL' }) },
+        pageUrl: 'https://merchant.example/embedded',
+      })
+    );
+    const selectedComplete = merge(
+      makePageExtract({
+        hasDropinDOM: true,
+        observedConfig: { captured: makeCapturedConfig({ locale: 'nl-NL' }, true) },
+      }),
+      makePageExtract({
+        observedConfig: { captured: makeCapturedConfig({ clientKey: 'test_K' }) },
+        pageUrl: 'https://merchant.example/embedded',
+      })
+    );
+    const unconfiguredSelection = merge(
+      makePageExtract({ hasDropinDOM: true, pageUrl: 'https://merchant.example/' }),
+      makePageExtract({
+        observedConfig: { captured: makeCapturedConfig({ clientKey: 'test_K' }, true) },
         pageUrl: 'https://merchant.example/embedded',
       })
     );
 
-    expect(page.observedConfig.captured).toEqual(
+    expect(selectedPartial.pageUrl).toBe('https://merchant.example/embedded');
+    expect(selectedPartial.observedConfig.captured).toEqual(
+      makeCapturedConfig({ locale: 'nl-NL', clientKey: 'test_OTHER' })
+    );
+    expect(readCheckoutField(makeScanPayload({ page: selectedPartial }), 'countryCode')).toEqual({
+      state: 'unobserved',
+      reason: 'partial-config',
+    });
+    expect(selectedComplete.observedConfig.captured).toEqual(
       makeCapturedConfig({ locale: 'nl-NL', clientKey: 'test_K' }, true)
     );
-    expect(readCheckoutField(makeScanPayload({ page }), 'countryCode')).toEqual({
+    expect(readCheckoutField(makeScanPayload({ page: selectedComplete }), 'countryCode')).toEqual({
       state: 'absent',
     });
+    expect(unconfiguredSelection.observedConfig.captured?.complete).toBe(true);
   });
 
   it('combines analytics across frames, earlier frames winning per SDK field and component', () => {

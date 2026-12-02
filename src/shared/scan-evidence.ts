@@ -137,11 +137,15 @@ export function hasCompleteCheckoutConfig({ observedConfig }: ConfiguredPage): b
 const INFERENCE_SIGNALS = SLOTS.flatMap(({ signal }) => signal ?? []);
 
 /**
-Merges the configuration of several frames: earlier frames win per field,
-and captured options are complete when any frame captured them whole.
+Merges the configuration of several frames, the selected checkout frame
+first: earlier frames win per field, and only the first frame that shows
+checkout is configured decides whether captured options are complete, so
+another checkout's whole capture cannot make this checkout's fields absent.
 */
 export function mergeObservedConfigs(pages: readonly ConfiguredPage[]): ObservedCheckoutConfig {
   const configs = pages.map(({ observedConfig }) => observedConfig);
+  const owner = pages.find((page) => checkoutConfigSources(page).size > 0);
+  const isComplete = owner !== undefined && hasCompleteCheckoutConfig(owner);
   const captures = configs.flatMap(({ captured }) => captured ?? []);
   const options = mergeCheckoutConfigs(captures.map((capture) => capture.options));
   const inferred: Partial<Record<InferenceSignal, CheckoutConfig>> = {};
@@ -150,8 +154,7 @@ export function mergeObservedConfigs(pages: readonly ConfiguredPage[]): Observed
     if (merged !== null) inferred[signal] = merged;
   }
   return {
-    captured:
-      options === null ? null : { options, complete: captures.some((capture) => capture.complete) },
+    captured: options === null ? null : { options, complete: isComplete },
     component: mergeCheckoutConfigs(configs.flatMap(({ component }) => component ?? [])),
     inferred,
   };

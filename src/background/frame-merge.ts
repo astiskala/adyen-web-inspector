@@ -110,9 +110,10 @@ function mergeMerchantFlags(
 
 /**
 Merges frame extractions into the Checkout page, or returns null when no
-frame produced a result. Configuration merges across all frames with earlier
-frames winning per field; absence is provable when any frame captured
-AdyenCheckout options whole.
+frame produced a result. Configuration merges across all frames with the
+selected frame first, so its values win and other frames only fill gaps;
+absence is provable only from the selected frame's own whole capture (or, when
+it shows no configuration, the first frame that does).
 */
 export function mergeFrames(frames: readonly FrameExtraction[]): CheckoutPage | null {
   const extracted = frames.filter((frame): frame is ExtractedFrame => frame.result !== null);
@@ -133,7 +134,10 @@ export function mergeFrames(frames: readonly FrameExtraction[]): CheckoutPage | 
       selected.result.adyenMetadata ??
       results.find((result) => result.adyenMetadata !== null)?.adyenMetadata ??
       null,
-    observedConfig: mergeObservedConfigs(results),
+    observedConfig: mergeObservedConfigs([
+      selected.result,
+      ...results.filter((result) => result !== selected.result),
+    ]),
     ...(analytics !== undefined && { analytics }),
     ...mergeMerchantFlags(
       selected.result,
