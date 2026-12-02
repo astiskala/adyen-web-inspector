@@ -315,7 +315,7 @@ test('Advanced Components with v6 actions handles callbacks but drops browser st
     'but not state.data.browserInfo, state.data.origin, state.data.billingAddress, state.data.installments, state.data.storePaymentMethod, and state.data.riskData.'
   );
   expect(requireCheck(result, 'callback-on-submit-filtering').severity).toBe('notice');
-  expect(requireCheck(result, 'callback-multiple-submissions').severity).toBe('notice');
+  expect(requireCheck(result, 'callback-multiple-submissions').severity).toBe('info');
   expect(requireCheck(result, 'sdk-multi-init').severity).toBe('pass');
 });
 
@@ -356,8 +356,8 @@ test('Custom pay button that hides PayPal fails from its rendered analytics even
     { type: 'paypal', showPayButton: false },
   ]);
   expect(requireCheck(result, 'callback-on-submit-filtering').severity).toBe('warn');
-  expect(requireCheck(result, 'callback-before-submit').severity).toBe('pass');
-  expect(requireCheck(result, 'callback-multiple-submissions').severity).toBe('info');
+  expect(requireCheck(result, 'callback-before-submit').severity).toBe('warn');
+  expect(requireCheck(result, 'callback-multiple-submissions').severity).toBe('notice');
   const compatibility = requireCheck(result, 'callback-custom-pay-button-compatibility');
   expect(compatibility.severity).toBe('fail');
   expect(compatibility.title).toContain('PayPal');
@@ -418,7 +418,7 @@ test('Synthetic client-side API key pattern is reported as exposed', async ({
   expect(result.health.tier).toBe('critical');
 });
 
-test('Checkout analytics POST during a scan supplies flavor and Sessions flow evidence', async ({
+test('Checkout analytics POST during a scan supplies flavor, and onSubmit overrides the session', async ({
   context,
   extensionId,
 }) => {
@@ -451,8 +451,8 @@ test('Checkout analytics POST during a scan supplies flavor and Sessions flow ev
     sessionId: 'dummy-session',
   });
   expect(requireCheck(result, 'sdk-flavor').title).toBe('Integration flavor: Custom.');
-  expect(requireCheck(result, 'flow-type').title).toContain('Sessions');
-  expect(requireCheck(result, 'callback-on-submit').severity).toBe('skip');
+  expect(requireCheck(result, 'flow-type').title).toContain('Advanced');
+  expect(requireCheck(result, 'callback-on-submit').severity).toBe('warn');
   expect(requireCheck(result, 'auth-client-key-rejected').severity).toBe('pass');
 });
 
@@ -497,7 +497,7 @@ test('CDN URL identifies the SDK without exposed metadata and flags legacy auth 
   expect(requireCheck(result, 'sdk-import-method').title).toBe('Import method: CDN.');
   expect(requireCheck(result, 'version-detected').severity).toBe('info');
   expect(requireCheck(result, 'auth-client-key').severity).toBe('warn');
-  expect(requireCheck(result, 'auth-locale').title).toContain('not in the supported');
+  expect(requireCheck(result, 'auth-locale').title).toContain('"xx-ZZ" falls back to en-US');
 });
 
 test('Server-created session mounts v6 Drop-in with checkout-level outcome handlers', async ({
