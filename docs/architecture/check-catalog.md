@@ -185,6 +185,11 @@ Pay by Bank passkey SDK. A blocked script element stays in the page, so these ar
 page's script tags, for npm installs too. Adyen Web inserts them itself and runs as a trusted
 script, so under `'strict-dynamic'` they count as allowed.
 
+`security-csp-connect-src` compares the policy with each Checkout API path Adyen Web calls:
+`v1/` (Sessions and other v1 calls), `v3/bin/binLookup`, `services/PaymentInitiation/v1/status`,
+and `utility/v1/`, so a path-restricted source that allows only `v1/` still warns about BIN
+lookups.
+
 ## Maintenance Checklist
 
 When adding, removing, or renaming a check:

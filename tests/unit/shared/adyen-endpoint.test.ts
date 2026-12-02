@@ -135,6 +135,18 @@ describe('Adyen Web environment options', () => {
           purpose: 'checkout API',
         },
         {
+          url: 'https://checkoutshopper-live-us.adyen.com/checkoutshopper/v3/bin/binLookup',
+          purpose: 'card BIN lookups',
+        },
+        {
+          url: 'https://checkoutshopper-live-us.adyen.com/checkoutshopper/services/PaymentInitiation/v1/status',
+          purpose: 'payment status',
+        },
+        {
+          url: 'https://checkoutshopper-live-us.adyen.com/checkoutshopper/utility/v1/',
+          purpose: 'utility API',
+        },
+        {
           url: 'https://checkoutanalytics-live-us.adyen.com/checkoutanalytics/v3/analytics',
           purpose: 'checkout analytics',
         },

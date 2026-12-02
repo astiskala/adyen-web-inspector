@@ -235,7 +235,9 @@ interface AdyenWebRequest {
 
 /**
 The requests Adyen Web makes for an `environment` option, by the CSP
-directive that governs them: the Checkout API and analytics, translations
+directive that governs them: the Checkout API paths (v1 calls such as
+Sessions, v3 BIN lookups, payment status polling, and utility calls such as
+Pix Pay by Bank) and analytics, translations
 when they come from the CDN rather than the bundled en-US, and payment
 method logos.
 */
@@ -247,6 +249,9 @@ export function readAdyenWebRequests(
   return {
     'connect-src': [
       { url: `${origins.api}v1/`, purpose: 'checkout API' },
+      { url: `${origins.api}v3/bin/binLookup`, purpose: 'card BIN lookups' },
+      { url: `${origins.api}services/PaymentInitiation/v1/status`, purpose: 'payment status' },
+      { url: `${origins.api}utility/v1/`, purpose: 'utility API' },
       { url: `${origins.analytics}v3/analytics`, purpose: 'checkout analytics' },
       ...(areTranslationsFromCdn ? [{ url: `${origins.cdn}sdk/`, purpose: 'translations' }] : []),
     ],

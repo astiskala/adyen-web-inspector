@@ -404,6 +404,18 @@ describe('csp-connect-src', () => {
     expect(result.detail).not.toContain('translations');
   });
 
+  it('warns when a path-restricted source allows only part of the Checkout API', () => {
+    const result = cspConnectSource.run(
+      withCsp(
+        'connect-src https://checkoutshopper-test.adyen.com/checkoutshopper/v1/ https://checkoutanalytics-test.adyen.com'
+      )
+    );
+    expect(result.severity).toBe('warn');
+    expect(result.detail).toContain('https://checkoutshopper-test.adyen.com (card BIN lookups)');
+    expect(result.detail).toContain('https://checkoutshopper-test.adyen.com (payment status)');
+    expect(result.detail).not.toContain('(checkout API)');
+  });
+
   it('requires the regional analytics origin for regional live environments', () => {
     const result = cspConnectSource.run(
       withCsp('connect-src https://checkoutshopper-live-us.adyen.com', { environment: 'live-us' })
