@@ -168,7 +168,7 @@ describe('resolveVersionInfo bundle text', () => {
     const fetchScriptText = serveScripts({
       'https://merchant.example/vendor.js': 'adyen-web 6.invalid.0',
       'https://merchant.example/bundle.js': '',
-      'https://merchant.example/chunk.js': 'checkoutshopper build 6.11.0',
+      'https://merchant.example/chunk.js': 'adyen-web build 6.11.0',
     });
     const evidence = evidenceWith({
       scripts: [
@@ -189,6 +189,17 @@ describe('resolveVersionInfo bundle text', () => {
       'https://merchant.example/chunk.js',
     ]);
   });
+
+  it.each(['5.2.1', '5.5.3', '6.2.1'])(
+    'ignores secured-fields checkoutshopper version %s',
+    async (version) => {
+      const url = 'https://merchant.example/main.js';
+      const fetchScriptText = serveScripts({ [url]: `checkoutshopper SF_VERSION = '${version}'` });
+      await expect(
+        resolveVersionInfo(evidenceWith({ scripts: [{ src: url }] }), fetchScriptText)
+      ).resolves.toEqual({ detected: null, latest: '6.40.0' });
+    }
+  );
 
   it('fetches at most four bundles', async () => {
     const fetchScriptText = serveScripts({ 'https://merchant.example/e.js': 'adyen-web 6.1.0' });

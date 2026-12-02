@@ -37,7 +37,6 @@ Patterns that read a version from bundled Adyen Web source, most specific first.
 const BUNDLE_VERSION_PATTERNS = [
   /@adyen\/adyen-web\D{0,80}["'`]?(\d+\.\d+\.\d+)["'`]?/i,
   /adyen-web\D{0,80}["'`]?(\d+\.\d+\.\d+)["'`]?/i,
-  /checkoutshopper\D{0,80}["'`]?(\d+\.\d+\.\d+)["'`]?/i,
 ] as const;
 
 /**
