@@ -214,8 +214,7 @@ function detectUnhandledOnSubmitFilters(source: string, handoff: RegExp): Unhand
 interface StateDataForwarding {
   /**
   `whole`: state.data is passed on as one object, spread, or destructured
-  with a rest element; `selected`: only named fields, including
-  `paymentMethod`, are read.
+  with a rest element; `selected`: only named fields are read.
   */
   readonly kind: 'whole' | 'selected' | 'unknown';
   /**
@@ -405,7 +404,7 @@ function detectStateDataForwarding(signature: CallbackSignature): StateDataForwa
     ...patterns.flatMap(destructuredKeys),
     ...remainder.matchAll(fieldAccess).map((match) => match[1] ?? match[2]),
   ]);
-  return fields.includes('paymentMethod')
+  return fields.length > 0
     ? { kind: 'selected', fields, serverFields }
     : { kind: 'unknown', fields: [], serverFields };
 }

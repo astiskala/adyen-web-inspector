@@ -453,6 +453,25 @@ Where a callback was registered:
 */
 export type CallbackSource = 'checkout' | 'component';
 
+/**
+Configuration evidence for conditional fields in Advanced-flow state.data.
+*/
+export interface StateDataOptions {
+  readonly billingAddressRequired?: boolean;
+  readonly shippingAddressRequired?: boolean;
+  readonly personalDetailsRequired?: boolean;
+  readonly showEmailAddress?: boolean;
+  readonly enableStoreDetails?: boolean;
+  readonly storePaymentMethod?: boolean;
+  readonly socialSecurityNumber?: boolean;
+  readonly installments?: boolean;
+  readonly bankAccount?: boolean;
+  readonly company?: boolean;
+  readonly personalDetails?: boolean;
+  readonly invoiceBillingAddress?: boolean;
+  readonly invoiceDeliveryAddress?: boolean;
+}
+
 export interface CheckoutConfig {
   readonly clientKey?: string;
   readonly environment?: string;
@@ -493,6 +512,9 @@ export interface CheckoutConfig {
   Payment method types whose `paymentMethodsConfiguration` entry sets `showPayButton: false`.
   */
   readonly hiddenPayButtonMethods?: readonly string[];
+  readonly stateDataOptions?: StateDataOptions;
+  readonly stateDataOptionsByMethod?: Readonly<Record<string, StateDataOptions>>;
+  readonly hasPaymentOrder?: true;
   // ─── v6 Deprecated Properties ───────────────────────────────────────────────
   /**
   Deprecated in v6: use disableFinalAnimation instead.

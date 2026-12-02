@@ -261,7 +261,7 @@ describe('readOnSubmitSource state.data forwarding', () => {
     ['a destructured parameter', '({ data }) => post(data)', 'unknown'],
     ['a source without a parameter list', 'handleSubmit', 'unknown'],
     ['an unterminated parameter list', 'function (state', 'unknown'],
-    ['fields that exclude paymentMethod', '(state) => post(state.data.riskData)', 'unknown'],
+    ['fields that exclude paymentMethod', '(state) => post(state.data.riskData)', 'selected'],
     ['a nested field read', '(state) => track(state.data.paymentMethod.type)', 'unknown'],
   ])('classifies %s as %s', (_label, source, kind) => {
     expect(readSource(source)).toMatchObject({ stateData: { kind } });

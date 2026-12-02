@@ -130,6 +130,75 @@ describe('readCheckoutOptions', () => {
     expect(config?.beforeSubmitSources).toEqual([expect.stringContaining('return data')]);
   });
 
+  it('captures conditional payment field settings without retaining the underlying data', () => {
+    expect(
+      readCheckoutOptions(
+        {
+          order: { orderData: 'test-order', pspReference: 'test-reference' },
+          enableStoreDetails: true,
+          configuration: { socialSecurityNumberMode: 'show' },
+          installmentOptions: { card: { values: [1, 3] } },
+          paymentMethodsConfiguration: {
+            applepay: {
+              requiredBillingContactFields: ['postalAddress'],
+              requiredShippingContactFields: ['email'],
+            },
+            card: { installmentOptions: { visa: { plans: ['regular', 'bonus'] } } },
+            ratepay: {
+              visibility: {
+                billingAddress: 'hidden',
+                deliveryAddress: 'editable',
+                bankAccount: 'editable',
+                companyDetails: 'hidden',
+                personalDetails: 'editable',
+              },
+              data: { personalDetails: { firstName: 'Not retained' } },
+            },
+            pix: { personalDetailsRequired: false },
+            ignored: null,
+          },
+        },
+        'component'
+      )
+    ).toEqual({
+      hasPaymentOrder: true,
+      installmentOptions: true,
+      stateDataOptions: {
+        enableStoreDetails: true,
+        installments: true,
+        socialSecurityNumber: true,
+      },
+      stateDataOptionsByMethod: {
+        applepay: { billingAddressRequired: true, shippingAddressRequired: false },
+        card: { installments: true },
+        ratepay: {
+          invoiceBillingAddress: false,
+          invoiceDeliveryAddress: true,
+          bankAccount: true,
+          company: false,
+          personalDetails: true,
+        },
+        pix: { personalDetailsRequired: false },
+      },
+    });
+  });
+
+  it('does not assume ineligible installments or an incomplete partial-payment order', () => {
+    expect(
+      readCheckoutOptions(
+        {
+          order: { orderData: 'test-order' },
+          installmentOptions: { card: null, visa: { plans: ['regular'], values: ['3', 1] } },
+        },
+        'component'
+      )
+    ).toEqual({ installmentOptions: true, stateDataOptions: { installments: false } });
+    expect(readCheckoutOptions({ order: { pspReference: 'test-reference' } }, 'checkout')).toEqual(
+      {}
+    );
+    expect(readCheckoutOptions({ enableStoreDetails: true }, 'checkout')).toEqual({});
+  });
+
   it('truncates callback source to the shared limit', () => {
     const config = readCheckoutOptions({ onSubmit: longOnSubmitHandler }, 'checkout');
     expect(config?.onSubmitSources?.[0]).toHaveLength(CALLBACK_SOURCE_LIMIT);

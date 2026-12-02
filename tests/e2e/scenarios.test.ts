@@ -310,7 +310,7 @@ test('Advanced Components with v6 actions handles callbacks but drops browser st
   expect(requireCheck(result, 'callback-on-submit-state-data').severity).toBe('info');
   expect(requireCheck(result, 'callback-on-submit-state-data-fields').severity).toBe('warn');
   expect(requireCheck(result, 'callback-on-submit-state-data-fields').detail).toContain(
-    'reads state.data.paymentMethod but not state.data.browserInfo'
+    'but not state.data.browserInfo, state.data.origin, state.data.billingAddress, state.data.installments, state.data.storePaymentMethod, and state.data.riskData.'
   );
   expect(requireCheck(result, 'callback-on-submit-filtering').severity).toBe('notice');
   expect(requireCheck(result, 'callback-multiple-submissions').severity).toBe('notice');
@@ -582,7 +582,7 @@ test('Advanced Card uses merchant payment methods and checkout-level v6 callback
   expect(requireCheck(result, 'flow-type').title).toContain('Advanced');
   expect(requireCheck(result, 'callback-on-submit').severity).toBe('pass');
   expect(requireCheck(result, 'callback-on-submit-state-data').severity).toBe('notice');
-  expect(requireCheck(result, 'callback-on-submit-state-data-fields').severity).toBe('pass');
+  expect(requireCheck(result, 'callback-on-submit-state-data-fields').severity).toBe('skip');
   expect(requireCheck(result, 'callback-on-additional-details').severity).toBe('pass');
   expect(requireCheck(result, 'callback-actions-pattern').severity).toBe('pass');
   expect(requireCheck(result, 'risk-df-iframe').severity).toBe('pass');

@@ -21,6 +21,7 @@ import { readOnSubmitSource, readSubmissionGuard, type OnSubmitSource } from './
 import { documentationIntegration, SKIP_REASONS } from './constants.js';
 import { readPayButtonVisibility, type HiddenBy } from './pay-button.js';
 import { createRegistry, type CheckContext, type CheckOutcome } from './registry.js';
+import { expectedStateDataFields } from './state-data-fields.js';
 
 const CATEGORY = 'callbacks' as const;
 const FLOW_DOCS = {
@@ -168,15 +169,18 @@ const STRINGS = {
     'Build the /payments request on your server from the state.data fields you expect, such as paymentMethod, browserInfo, origin, and riskData. Set amount, reference, merchantAccount, and shopperReference on your server, and do not copy the whole state.data object or clientStateDataIndicator into /payments.',
 
   STATE_DATA_FIELDS_SKIP_TITLE: 'onSubmit state.data fields check skipped.',
-  STATE_DATA_FIELDS_PASS_TITLE: 'onSubmit sends browserInfo, origin, and riskData from state.data.',
+  STATE_DATA_FIELDS_WHOLE_REASON: 'onSubmit appears to forward state.data as a whole object.',
+  STATE_DATA_FIELDS_PASS_TITLE: 'onSubmit reads the expected state.data fields.',
   STATE_DATA_FIELDS_WARN_TITLE:
-    'onSubmit appears to drop state.data fields that 3D Secure 2 and risk checks need.',
+    'onSubmit appears to drop state.data fields that payments may need.',
   STATE_DATA_FIELDS_NOTICE_TITLE:
-    'Verify that onSubmit sends browserInfo, origin, and riskData from state.data.',
+    'Verify that onSubmit forwards every state.data field needed for payment.',
+  STATE_DATA_FIELDS_TRUNCATED_DETAIL:
+    'The captured callback source may be truncated, so the Inspector could not check the full handler.',
   // STATE_DATA_FIELDS_DETAIL stays inline (dynamic: lists the read and missing fields)
   STATE_DATA_FIELDS_INFO_TITLE: 'Could not determine which state.data fields onSubmit sends.',
   STATE_DATA_FIELDS_REMEDIATION:
-    'Include browserInfo, origin, and riskData from state.data in what onSubmit sends to your server, and pass them in the /payments request.',
+    'Forward the full state.data to your server so it receives every field the SDK provides. Keep paymentMethod complete, including checkoutAttemptId and sdkData, and apply the allowlist on your server.',
 
   ON_ADD_DETAILS_PASS_TITLE: 'onAdditionalDetails callback is present.',
   ON_ADD_DETAILS_FAIL_TITLE: 'onAdditionalDetails callback is missing.',
@@ -257,11 +261,6 @@ const STRINGS = {
   CUSTOM_PAY_BUTTON_COMPAT_URL:
     'https://docs.adyen.com/online-payments/web-best-practices/#unsupported-payment-methods',
 } as const;
-
-/**
-Fields Adyen Web adds to state.data for native 3D Secure 2 and risk checks.
-*/
-const BROWSER_STATE_FIELDS = ['browserInfo', 'origin', 'riskData'] as const;
 
 const BUTTON_REQUIRED_METHOD_LABELS = {
   paypal: 'PayPal',
@@ -457,27 +456,29 @@ export const CALLBACK_CHECKS = createRegistry(CATEGORY)
       }
 
       const { kind, fields } = onSubmit.stateData;
+      if (kind === 'whole') {
+        return skip(STRINGS.STATE_DATA_FIELDS_SKIP_TITLE, STRINGS.STATE_DATA_FIELDS_WHOLE_REASON);
+      }
+      if (onSubmit.truncated) {
+        return notice(
+          STRINGS.STATE_DATA_FIELDS_NOTICE_TITLE,
+          STRINGS.STATE_DATA_FIELDS_TRUNCATED_DETAIL,
+          STRINGS.STATE_DATA_FIELDS_REMEDIATION,
+          getMakePaymentDocumentationUrl(attributes)
+        );
+      }
       if (kind === 'unknown') return info(STRINGS.STATE_DATA_FIELDS_INFO_TITLE);
-      const missing =
-        kind === 'selected' ? BROWSER_STATE_FIELDS.filter((field) => !fields.includes(field)) : [];
+      const missing = expectedStateDataFields(payload).filter((field) => !fields.includes(field));
       if (missing.length === 0) return pass(STRINGS.STATE_DATA_FIELDS_PASS_TITLE);
 
       const read = fields.map((field) => `state.data.${field}`).join(', ');
       const dropped = SIGNAL_LIST.format(missing.map((field) => `state.data.${field}`));
-      const detail = `onSubmit reads ${read} but not ${dropped}. Adyen Web adds these fields to state.data depending on the payment method; without them, native 3D Secure 2 can fail and risk checks get less data.`;
-      return onSubmit.truncated
-        ? notice(
-            STRINGS.STATE_DATA_FIELDS_NOTICE_TITLE,
-            `${detail} The captured callback source may be truncated, so later code could still read them.`,
-            STRINGS.STATE_DATA_FIELDS_REMEDIATION,
-            getMakePaymentDocumentationUrl(attributes)
-          )
-        : warn(
-            STRINGS.STATE_DATA_FIELDS_WARN_TITLE,
-            detail,
-            STRINGS.STATE_DATA_FIELDS_REMEDIATION,
-            getMakePaymentDocumentationUrl(attributes)
-          );
+      return warn(
+        STRINGS.STATE_DATA_FIELDS_WARN_TITLE,
+        `onSubmit reads ${read} but not ${dropped}. Adyen Web can provide these fields for the applicable payment methods or checkout settings.`,
+        STRINGS.STATE_DATA_FIELDS_REMEDIATION,
+        getMakePaymentDocumentationUrl(attributes)
+      );
     }
   )
   .add('callback-on-additional-details', (payload, context) =>

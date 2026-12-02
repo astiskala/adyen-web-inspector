@@ -258,20 +258,24 @@ async function runScenario() {
   } else if (scenario === 'inferred-only') {
     globalThis.JSON.parse('{"environment":"test","countryCode":"NL"}');
   } else if (scenario === 'advanced-actions') {
-    await mountCheckout(
-      {
-        ...baseConfig,
-        async onSubmit(state, _component, actions) {
-          const response = await globalThis.fetch('/api/payments', {
-            method: 'POST',
-            body: globalThis.JSON.stringify({ paymentMethod: state.data.paymentMethod }),
-          });
-          actions.resolve(await response.json());
-        },
-        onAdditionalDetails() {},
+    const checkout = await globalThis.AdyenWeb.AdyenCheckout({
+      ...baseConfig,
+      risk: { enabled: true },
+      analytics: { enabled: true },
+      async onSubmit(state, _component, actions) {
+        const response = await globalThis.fetch('/api/payments', {
+          method: 'POST',
+          body: globalThis.JSON.stringify({ paymentMethod: state.data.paymentMethod }),
+        });
+        actions.resolve(await response.json());
       },
-      'card'
-    );
+      onAdditionalDetails() {},
+    });
+    new globalThis.AdyenWeb.Card(checkout, {
+      billingAddressRequired: true,
+      installmentOptions: { card: { values: [1, 3] } },
+      enableStoreDetails: true,
+    }).mount('#checkout');
   } else if (scenario === 'client-key-rejected') {
     await mountCheckout(
       { ...baseConfig, session: { id: 'dummy-session', sessionData: 'dummy' } },

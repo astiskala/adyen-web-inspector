@@ -6,7 +6,7 @@ Content scripts bundle this module inline, so it must not depend on
 anything but types.
 */
 
-import type { CallbackSource, CheckoutConfig } from './types.js';
+import type { CallbackSource, CheckoutConfig, StateDataOptions } from './types.js';
 
 /**
 Callback registrations evaluated by the callback checks.
@@ -94,6 +94,84 @@ function readHiddenPayButtonMethods(value: unknown): string[] {
     : [];
 }
 
+const STATE_DATA_BOOLEAN_OPTIONS = [
+  'billingAddressRequired',
+  'shippingAddressRequired',
+  'personalDetailsRequired',
+  'showEmailAddress',
+  'enableStoreDetails',
+  'storePaymentMethod',
+] as const;
+
+function includesPostalAddress(value: unknown): boolean | undefined {
+  return Array.isArray(value) ? value.includes('postalAddress') : undefined;
+}
+
+function readInstallments(value: unknown): boolean | undefined {
+  return isPlainRecord(value)
+    ? Object.values(value).some(
+        (option) =>
+          isPlainRecord(option) &&
+          ((Array.isArray(option['plans']) &&
+            option['plans'].some((plan) => plan === 'revolving' || plan === 'bonus')) ||
+            (Array.isArray(option['values']) &&
+              option['values'].some((count) => typeof count === 'number' && count > 1)))
+      )
+    : undefined;
+}
+
+function readStateDataOptions(value: unknown): StateDataOptions | undefined {
+  if (!isPlainRecord(value)) return undefined;
+  const visibility = isPlainRecord(value['visibility']) ? value['visibility'] : {};
+  const config = isPlainRecord(value['configuration']) ? value['configuration'] : {};
+  const candidates: (readonly [keyof StateDataOptions, boolean | undefined])[] = [
+    ...STATE_DATA_BOOLEAN_OPTIONS.map((key) => [key, readBoolean(value[key])] as const),
+    ['billingAddressRequired', includesPostalAddress(value['requiredBillingContactFields'])],
+    ['shippingAddressRequired', includesPostalAddress(value['requiredShippingContactFields'])],
+    ['installments', readInstallments(value['installmentOptions'])],
+    ['socialSecurityNumber', readVisibility(config['socialSecurityNumberMode'], 'show')],
+    ['bankAccount', readVisibility(visibility['bankAccount'], 'editable')],
+    ['company', readVisibility(visibility['companyDetails'], 'editable')],
+    ['personalDetails', readVisibility(visibility['personalDetails'], 'editable')],
+    ['invoiceBillingAddress', readVisibility(visibility['billingAddress'], 'editable')],
+    ['invoiceDeliveryAddress', readVisibility(visibility['deliveryAddress'], 'editable')],
+  ];
+  const entries = candidates.filter(
+    (entry): entry is readonly [keyof StateDataOptions, boolean] => entry[1] !== undefined
+  );
+  return entries.length === 0 ? undefined : Object.fromEntries(entries);
+}
+
+function readVisibility(value: unknown, shown: string): boolean | undefined {
+  return typeof value === 'string' ? value === shown : undefined;
+}
+
+function copyStateDataOptions(
+  options: PlainRecord,
+  placement: CallbackSource,
+  target: MutableConfig
+): void {
+  const order = options['order'];
+  if (
+    isPlainRecord(order) &&
+    typeof order['orderData'] === 'string' &&
+    typeof order['pspReference'] === 'string'
+  ) {
+    target.hasPaymentOrder = true;
+  }
+  if (placement === 'component') {
+    const direct = readStateDataOptions(options);
+    if (direct !== undefined) target.stateDataOptions = direct;
+  }
+  const methodOptions = options['paymentMethodsConfiguration'];
+  if (!isPlainRecord(methodOptions)) return;
+  const entries = Object.entries(methodOptions).flatMap(([method, value]) => {
+    const config = readStateDataOptions(value);
+    return config === undefined ? [] : [[method, config] as const];
+  });
+  if (entries.length > 0) target.stateDataOptionsByMethod = Object.fromEntries(entries);
+}
+
 function readCallbackSource(callback: unknown): string | undefined {
   if (typeof callback !== 'function') return undefined;
   try {
@@ -150,6 +228,7 @@ export function readCheckoutOptions(
   const hiddenPayButtonMethods = readHiddenPayButtonMethods(raw['paymentMethodsConfiguration']);
   if (hiddenPayButtonMethods.length > 0) config.hiddenPayButtonMethods = hiddenPayButtonMethods;
 
+  copyStateDataOptions(raw, placement, config);
   copyCallbacks(raw, placement, config);
   return config;
 }
