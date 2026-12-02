@@ -446,6 +446,9 @@ describe('sdk-analytics', () => {
     const result = sdkAnalytics.run(payload);
     expect(result.severity).toBe('warn');
     expect(result.title).toContain('disabled');
+    expect(result.detail).toContain('still sends initial setup data');
+    expect(result.detail).toContain('log, and error events');
+    expect(result.remediation).toContain('does not stop the initial setup');
   });
 
   it('returns skip when SDK is not loaded', () => {

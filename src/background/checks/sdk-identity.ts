@@ -57,9 +57,9 @@ const STRINGS = {
   ANALYTICS_INFERRED_SKIP_REASON: 'Analytics setting was only inferred.',
   ANALYTICS_WARN_TITLE: 'Checkout analytics appear to be disabled.',
   ANALYTICS_WARN_DETAIL:
-    'Checkout config sets analytics.enabled to false. When analytics is disabled, Adyen cannot optimise payment performance and the inspector must rely on fallback detection for flavor, version, and build type.',
+    'Checkout config sets analytics.enabled to false, suppressing component interaction, log, and error events used to understand checkout behavior and diagnose payment issues. Adyen Web v6 still sends initial setup data (including version and build type) and integration flavor.',
   ANALYTICS_WARN_REMEDIATION:
-    'Remove the analytics.enabled: false setting from your AdyenCheckout configuration. Checkout analytics are enabled by default and allow Adyen to optimise payment performance. Disabling analytics also prevents the inspector from reliably detecting integration flavor, version, and bundle type.',
+    'Unless intentionally disabled under your data-collection policy, remove analytics.enabled: false to restore checkout interaction and diagnostic events. Analytics are enabled by default; disabling them does not stop the initial setup and integration-flavor requests.',
   ANALYTICS_WARN_URL: 'https://docs.adyen.com/online-payments/analytics-and-data-tracking/',
   ANALYTICS_PASS_TITLE: 'Checkout analytics are not explicitly disabled.',
   ANALYTICS_PASS_DETAIL: 'analytics.enabled is not set to false in checkout config.',
