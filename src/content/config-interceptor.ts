@@ -260,9 +260,10 @@ import type { CallbackSource, CheckoutCapture } from '../shared/types.js';
   /**
   Which argument of an AdyenWeb namespace function carries component options:
   `createComponent(type, checkout, options)`, else `new Component(checkout, options)`.
+  `new Core(options)`, exported since 6.17.0, initialises checkout like AdyenCheckout.
   */
   function wrapNamespaceFunction(key: string, original: Callable): Callable {
-    if (key === 'AdyenCheckout') return wrapCheckoutFactory(original);
+    if (key === 'AdyenCheckout' || key === 'Core') return wrapCheckoutFactory(original);
     const optionsIndex = key === 'createComponent' ? 2 : 1;
     return observeCalls(original, {
       before: (arguments_) => {

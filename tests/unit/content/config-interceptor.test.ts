@@ -583,6 +583,32 @@ describe('config-interceptor with SDK-shaped classes', () => {
     expect(getCapturedConfig()).toEqual({ locale: 'nl-NL' });
   });
 
+  it('captures new AdyenWeb.Core options as AdyenCheckout options', () => {
+    class SdkCore {
+      readonly options: Record<string, unknown>;
+      constructor(options: Record<string, unknown>) {
+        this.options = options;
+      }
+    }
+    const namespace = installNamespace({ Core: SdkCore, Card: SdkCard });
+    const WrappedCore = namespace['Core'] as typeof SdkCore;
+    const WrappedCard = namespace['Card'] as typeof SdkCard;
+
+    const core = new WrappedCore({ clientKey: 'test_CORE', showPayButton: false });
+    const card = new WrappedCard(core, { locale: 'nl-NL' });
+
+    expect(card).toBeInstanceOf(SdkCard);
+    expect(core).toBeInstanceOf(SdkCore);
+    expect(getCapture()?.initCount).toBe(1);
+    expect(getCapture()?.legacyCheckoutApi).toBeUndefined();
+    expect(getCapturedConfig()).toEqual({
+      clientKey: 'test_CORE',
+      showPayButton: false,
+      locale: 'nl-NL',
+    });
+    expect(isCaptureComplete()).toBe(true);
+  });
+
   it('captures the options passed to createComponent', () => {
     const namespace = installNamespace({
       createComponent: (type: string, checkout: unknown, options: Record<string, unknown>) =>
