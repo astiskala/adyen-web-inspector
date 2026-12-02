@@ -12,6 +12,7 @@ import { PAGE_GLOBALS, type PageGlobalValues } from '../shared/constants.js';
 import { readObservedRequest } from '../shared/observed-requests.js';
 import { readShadowRootRecord } from '../shared/shadow-root-record.js';
 import { readMountedCheckout } from './mounted-checkout.js';
+import { readWalletBrowser } from './wallet-browser.js';
 import type {
   AdyenStyleInfo,
   AdyenWebMetadata,
@@ -248,6 +249,15 @@ function isParentSameOrigin(): boolean {
   }
 }
 
+function extractWalletEvidence({
+  walletComponents,
+}: CheckoutCapture): Pick<PageExtractResult, 'walletBrowser' | 'walletComponents'> {
+  return {
+    walletBrowser: readWalletBrowser(),
+    ...(walletComponents !== undefined && { walletComponents }),
+  };
+}
+
 function extract(): PageExtractResult {
   const g = globalThis as GlobalWithAdyen;
 
@@ -284,6 +294,7 @@ function extract(): PageExtractResult {
     ...(capture.initCount > 0 && { checkoutInitCount: capture.initCount }),
     ...(mountCount > 0 && { componentMountCount: mountCount }),
     ...(analytics !== undefined && { analytics }),
+    ...extractWalletEvidence(capture),
     ...(dom.dropin && { hasDropinDOM: true }),
     ...(dom.card && { hasCardDOM: true }),
     ...(dom.newCardForm && { hasNewCardFormDOM: true }),

@@ -347,6 +347,7 @@ describe('scan views', () => {
       ['Skipped checks', 'No third-party scripts.'],
       ['Network', 'No Adyen requests captured.'],
       ['Extracted config', 'No inferred config captured.'],
+      ['Wallets', 'Check Apple Pay domain'],
       ['Overview', 'Implementation attributes'],
     ] as const;
     for (const [tab, text] of tabs) {
@@ -368,11 +369,11 @@ describe('scan views', () => {
       selected()?.id
     );
     await press('ArrowLeft');
-    expect(selected()?.textContent).toBe('Extracted config');
+    expect(selected()?.textContent).toBe('Wallets');
     expect(document.activeElement).toBe(selected());
     await press('ArrowRight');
     await press('End');
-    expect(selected()?.textContent).toBe('Extracted config');
+    expect(selected()?.textContent).toBe('Wallets');
     await press('Home');
     await press('Enter');
     expect(selected()?.textContent).toBe('Overview');
@@ -381,6 +382,49 @@ describe('scan views', () => {
         (tab) => tab.tabIndex === 0
       )
     ).toHaveLength(1);
+  });
+
+  it('runs the domain probe only after a hostname and certificate are submitted, before any scan', async () => {
+    const pending = Promise.withResolvers<Response>();
+    const fetch = vi.fn().mockReturnValue(pending.promise);
+    vi.stubGlobal('fetch', fetch);
+    await mount(Panel);
+    await clickButton('Wallets');
+    expect(fetch).not.toHaveBeenCalled();
+
+    const form = harness.host.querySelector('form');
+    if (form === null) throw new Error('Missing wallet form');
+    const input = form.querySelector('input');
+    const select = form.querySelector('select');
+    if (input === null || select === null) throw new Error('Missing wallet form fields');
+    const submit = (): void => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    };
+    input.remove();
+    submit();
+    form.append(input);
+    input.value = 'shop.example.com';
+    submit();
+    expect(fetch).not.toHaveBeenCalled();
+
+    select.value = 'own';
+    await act(() => {
+      submit();
+    });
+    expect(harness.host.textContent).toContain('Checking the association file');
+    expect(form.querySelector('fieldset')?.disabled).toBe(true);
+
+    await act(async () => {
+      pending.resolve(new Response('merchant file'));
+      await pending.promise;
+    });
+    await vi.waitFor(() => {
+      expect(harness.host.querySelector('[role="status"]')?.textContent).toContain(
+        'File check passed'
+      );
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(form.querySelector('fieldset')?.disabled).toBe(false);
   });
 
   it('preserves DevTools context-invalidation wording after a rejected scan request', async () => {

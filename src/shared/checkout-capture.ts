@@ -23,6 +23,7 @@ import type {
   CheckoutCapture,
   CheckoutConfig,
   InferenceSignal,
+  WalletMethod,
 } from './types.js';
 
 /**
@@ -114,6 +115,26 @@ export function recordLegacyCheckoutApi(capture: CheckoutCapture): CheckoutCaptu
   return { ...capture, legacyCheckoutApi: true };
 }
 
+function walletMethod(component: unknown): WalletMethod | undefined {
+  if (typeof component !== 'string') return undefined;
+  if (component === 'ApplePay' || component === 'applepay') return 'applepay';
+  return ['GooglePay', 'googlepay', 'paywithgoogle'].includes(component) ? 'googlepay' : undefined;
+}
+
+/**
+Records a wallet component the merchant attempts to create through the exposed SDK.
+*/
+export function recordWalletComponent(
+  capture: CheckoutCapture,
+  component: unknown
+): CheckoutCapture {
+  const method = walletMethod(component);
+  const observed = capture.walletComponents ?? [];
+  return method === undefined || observed.includes(method)
+    ? capture
+    : { ...capture, walletComponents: [...observed, method] };
+}
+
 /**
 Reads option values from an Adyen request URL: the environment its host
 names, clientKey, locale, and countryCode parameters, and the locale of a
@@ -165,11 +186,15 @@ export function readCheckoutCapture(value: unknown): CheckoutCapture {
     const config = isPlainRecord(inferredValue) ? readConfig(inferredValue[signal]) : undefined;
     if (config !== undefined && !isEmpty(config)) inferred[signal] = config;
   }
-  const initCount = value['initCount'];
+  const { initCount, walletComponents } = value;
+  const wallets = Array.isArray(walletComponents)
+    ? (['applepay', 'googlepay'] as const).filter((method) => walletComponents.includes(method))
+    : [];
   return {
     captured: readCaptured(value['captured']),
     ...(value['deviceFingerprintObserved'] === true && { deviceFingerprintObserved: true }),
     ...(value['legacyCheckoutApi'] === true && { legacyCheckoutApi: true }),
+    ...(wallets.length > 0 && { walletComponents: wallets }),
     inferred,
     initCount: typeof initCount === 'number' && initCount > 0 ? initCount : 0,
     analytics: readCheckoutAnalytics(value['analytics']),

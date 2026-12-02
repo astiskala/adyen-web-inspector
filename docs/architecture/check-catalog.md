@@ -1,6 +1,6 @@
 # Check Catalog
 
-Last validated: 2026-11-24
+Last validated: 2026-12-03
 
 This catalog documents the checks registered in:
 
@@ -19,17 +19,17 @@ gate inspection. Unknown support still runs checks; unsupported results contain 
 and offer no report exports. Deprecation and actions checks therefore apply v6 semantics,
 including when a bundle hint names an older version.
 
-| Category            | Check count | Source modules                         |
-| ------------------- | ----------: | -------------------------------------- |
-| `sdk-identity`      |           7 | `sdk-identity.ts`, `styling.ts`        |
-| `version-lifecycle` |           5 | `sdk-version.ts`, `v6-deprecations.ts` |
-| `environment`       |           5 | `environment.ts`                       |
-| `auth`              |           4 | `auth.ts`                              |
-| `callbacks`         |          13 | `callbacks.ts`                         |
-| `risk`              |           3 | `risk-module.ts`                       |
-| `security`          |          17 | `security.ts`, `security-csp.ts`       |
-| `third-party`       |           5 | `third-party-scripts.ts`               |
-| **Total**           |      **59** | `ALL_CHECKS`                           |
+| Category            | Check count | Source modules                                 |
+| ------------------- | ----------: | ---------------------------------------------- |
+| `sdk-identity`      |           7 | `sdk-identity.ts`, `styling.ts`                |
+| `version-lifecycle` |           5 | `sdk-version.ts`, `v6-deprecations.ts`         |
+| `environment`       |           5 | `environment.ts`                               |
+| `auth`              |           4 | `auth.ts`                                      |
+| `callbacks`         |          13 | `callbacks.ts`                                 |
+| `risk`              |           3 | `risk-module.ts`                               |
+| `security`          |          20 | `security.ts`, `security-csp.ts`, `wallets.ts` |
+| `third-party`       |           5 | `third-party-scripts.ts`                       |
+| **Total**           |      **62** | `ALL_CHECKS`                                   |
 
 ## Adyen Uplift Scope
 
@@ -40,6 +40,13 @@ configuration, payment method ordering, or Customer Area settings.
 Automated browser signals cover the co-badged card SDK minimum
 (`uplift-cobadged-version`) and fraud data collection activity
 (`risk-df-iframe`, `risk-module-not-disabled`).
+
+## Wallet Scope
+
+Wallet checks join browser evidence with observed SDK component creation or wallet-specific
+Adyen analytics in the same frame. A method listed only in the Checkout API response or a
+standalone wallet script does not make the check applicable. The manual Apple Pay domain
+checker runs separately from the scan and never changes the health score.
 
 ## Severity Model
 
@@ -76,6 +83,9 @@ Current manual-review notice checks:
 - `callback-on-submit-state-data-fields` (truncated callback source)
 - `callback-multiple-submissions` (no guard in callback source, unless every rendered component shows its own pay button)
 - `security-csp-script-src` (`'strict-dynamic'` without a listed nonce or hash)
+- `wallet-apple-pay-context` (unconfirmed browser context or iframe payment permission to verify in Safari)
+- `wallet-google-pay-context` (unconfirmed browser context or payment permission)
+- `wallet-google-pay-script` (Chrome reported a load error without an identified CSP block)
 - `risk-card-holder-name`
 - `3p-tag-manager`
 - `3p-no-sri`
@@ -135,6 +145,9 @@ Current manual-review notice checks:
 | `security`          | `security-csp-form-action`                 | Ensure an explicit CSP `form-action` allows HTTPS destinations for 3DS and POST redirect form submissions.                                                       | `pass`, `warn`, `skip`                   |
 | `security`          | `security-csp-frame-ancestors`             | Require anti-framing protection (`frame-ancestors`, or `X-Frame-Options` set to `DENY` or `SAMEORIGIN`).                                                         | `pass`, `warn`, `skip`                   |
 | `security`          | `security-csp-reporting`                   | Validate CSP violation reporting configuration (`report-to`, `Reporting-Endpoints`, `report-uri`).                                                               | `pass`, `warn`, `info`, `skip`           |
+| `security`          | `wallet-apple-pay-context`                 | Check for a secure context where Apple Pay is observed; flag embedded payment restrictions in Chrome for verification in Safari.                                 | `pass`, `fail`, `notice`, `skip`         |
+| `security`          | `wallet-google-pay-context`                | Check the secure context and effective payment permission where Google Pay is observed.                                                                          | `pass`, `fail`, `notice`, `skip`         |
+| `security`          | `wallet-google-pay-script`                 | Report the observed result of loading Google Pay's `pay.js` in the wallet's frame; do not assume an unobserved attempt failed.                                   | `pass`, `fail`, `notice`, `skip`         |
 | `third-party`       | `3p-tag-manager`                           | Detect tag managers and the Google tag by vendor host and loader path for PCI script inventory review.                                                           | `pass`, `notice`                         |
 | `third-party`       | `3p-session-replay`                        | Detect session replay/screen recording tools on checkout pages.                                                                                                  | `pass`, `warn`                           |
 | `third-party`       | `3p-ad-pixels`                             | Detect advertising/conversion pixels on checkout pages.                                                                                                          | `pass`, `warn`                           |

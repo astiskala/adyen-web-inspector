@@ -3,7 +3,12 @@ Shared constants used across all extension components.
 */
 
 import type { ShadowRootRecord } from './shadow-root-record.js';
-import type { CheckoutCapture, HealthScore, IntegrationFlow } from './types.js';
+import type {
+  CheckoutCapture,
+  GooglePayScriptState,
+  HealthScore,
+  IntegrationFlow,
+} from './types.js';
 
 // ─── Client Key Prefixes ──────────────────────────────────────────────────────
 
@@ -124,6 +129,7 @@ export const PAGE_GLOBALS = {
   pageExtractResultJson: '__adyenWebInspectorPageExtractResultJson',
   shadowRoots: '__adyenWebInspectorShadowRoots',
   observedResources: '__adyenWebInspectorObservedResources',
+  googlePayScript: '__adyenWebInspectorGooglePayScript',
 } as const;
 
 /**
@@ -150,6 +156,7 @@ export interface PageGlobalValues {
   Checkout-related Resource Timing entries recorded from the start of the page, past the browser's buffer limit.
   */
   [PAGE_GLOBALS.observedResources]?: PerformanceEntry[];
+  [PAGE_GLOBALS.googlePayScript]?: GooglePayScriptState;
 }
 
 // ─── Version Gates ────────────────────────────────────────────────────────────

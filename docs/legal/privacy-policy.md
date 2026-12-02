@@ -14,6 +14,7 @@ When you run a scan, the extension may process:
 - Response headers and HTTP status codes for the inspected page and captured Adyen-related requests
 - Selected Adyen checkout analytics POST fields used for SDK identification (for example `flavor`, `version`, `buildType`, `locale`, `sessionId`), read in the page as requests are sent and from requests observed during a scan; the rest of the request body is not stored
 - Component events from Adyen checkout analytics requests the page sends, read in the page as they are sent: the component type, the `showPayButton` value it rendered with, whether Click to Pay was disabled on Card, and the payment method types Drop-in listed; the rest of each request body is not stored
+- Wallet component types and the browser's secure-context, payment-permission, and Google Pay script-load signals for frames where a wallet was observed. Wallet diagnostics do not collect wallet credentials, payment tokens, or shopper account data.
 
 ## How data is used
 
@@ -25,6 +26,7 @@ The extension can make network requests to:
 
 - The currently scanned page URL (`GET` for response-header probing, with page credentials and the body cancelled once headers arrive; only a successful, non-redirected response is used) and script URLs the page loads from the merchant's own site, including subdomains such as a static-asset host (SDK version fallback, at most four per scan, without credentials)
 - `https://registry.npmjs.org/@adyen/adyen-web` to check the latest SDK version and SDK release dates
+- The hostname you enter in the DevTools Apple Pay domain checker, and Adyen's fixed public reference file if you select Adyen's certificate. These file requests are made only when you submit the check, without credentials or referrers. Adyen is not sent your hostname, and the file contents are not stored.
 
 During a scan, the inspected tab's response headers and its Adyen checkout analytics POST bodies are passively observed in memory via `chrome.webRequest`. The scan keeps only the response headers of the inspected page and Adyen-related requests, and the selected analytics fields listed above; the extension does not replay those page requests.
 

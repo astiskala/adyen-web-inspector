@@ -23,6 +23,7 @@ import {
   RawConfigTab,
   SkippedChecksTab,
 } from './tabs.js';
+import { WalletsTab } from './WalletsTab.js';
 import styles from './panel.module.css';
 import { cssModule } from '../../popup/components/css-module.js';
 
@@ -35,8 +36,10 @@ const TABS = [
   'Skipped checks',
   'Network',
   'Extracted config',
+  'Wallets',
 ] as const;
 type TabName = (typeof TABS)[number];
+type ScanTabName = Exclude<TabName, 'Wallets'>;
 const CONTEXT_INVALIDATED_ERROR_TEXT = 'Extension context invalidated';
 const CONTEXT_INVALIDATED_UI_MESSAGE =
   'Extension context is invalidated. Reload the extension and reopen the Adyen Inspector panel.';
@@ -86,7 +89,7 @@ function tabForKey(activeTab: TabName, key: string): TabName | undefined {
   return move === undefined ? undefined : TABS[move(TABS.indexOf(activeTab))];
 }
 
-function renderTab(activeTab: TabName, result: ScanResult): JSX.Element {
+function renderTab(activeTab: ScanTabName, result: ScanResult): JSX.Element {
   if (activeTab === 'Overview') return <OverviewTab result={result} />;
   if (activeTab === 'Best practices') return <BestPracticesTab result={result} />;
   if (activeTab === 'Security') return <SecurityTab result={result} />;
@@ -264,11 +267,13 @@ export function Panel(): JSX.Element {
         tabIndex={0}
         aria-labelledby={tabId(activeTab)}
       >
-        {isAvailable ? (
-          renderTab(activeTab, result)
-        ) : (
-          <PanelState session={session} message={getPanelErrorMessage(error)} />
-        )}
+        {activeTab === 'Wallets' && <WalletsTab />}
+        {activeTab !== 'Wallets' &&
+          (isAvailable ? (
+            renderTab(activeTab, result)
+          ) : (
+            <PanelState session={session} message={getPanelErrorMessage(error)} />
+          ))}
       </div>
     </main>
   );

@@ -127,6 +127,7 @@ describe('page extractor', () => {
       iframes: [],
       observedRequests: [],
       adyenStyles: { classOverrideCount: 0, classOverrideSelectors: [], customPropertyCount: 0 },
+      walletBrowser: {},
       isInsideIframe: false,
       pageUrl: globalThis.location.href,
       pageProtocol: globalThis.location.protocol,
@@ -210,6 +211,13 @@ describe('page extractor', () => {
       observedConfig: { captured: null, inferred: {} },
     });
     expect(page).not.toHaveProperty('checkoutInitCount');
+  });
+
+  it('publishes the wallet components created in this frame', async () => {
+    pageGlobals[PAGE_GLOBALS.checkoutCapture] = { walletComponents: ['applepay', 'googlepay'] };
+    await expect(extractPage()).resolves.toMatchObject({
+      walletComponents: ['applepay', 'googlepay'],
+    });
   });
 
   it('collects script, stylesheet and iframe tags with their security attributes', async () => {

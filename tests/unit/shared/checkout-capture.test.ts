@@ -8,9 +8,21 @@ import {
   recordCheckoutOptions,
   recordInference,
   recordLegacyCheckoutApi,
+  recordWalletComponent,
 } from '../../../src/shared/checkout-capture';
 
 const BASE = 'https://merchant.example/checkout';
+
+it('records actual wallet component attempts once and normalizes SDK names and aliases', () => {
+  const apple = recordWalletComponent(EMPTY_CHECKOUT_CAPTURE, 'ApplePay');
+  const both = recordWalletComponent(apple, 'paywithgoogle');
+  expect(both.walletComponents).toEqual(['applepay', 'googlepay']);
+  for (const component of ['applepay', 'GooglePay', 'googlepay', 'Card', undefined]) {
+    expect(recordWalletComponent(both, component)).toBe(both);
+  }
+  expect(readCheckoutCapture(both).walletComponents).toEqual(['applepay', 'googlepay']);
+  expect(readCheckoutCapture({ walletComponents: ['other'] }).walletComponents).toBeUndefined();
+});
 
 describe('recordCheckoutOptions', () => {
   it('records AdyenCheckout options as a complete capture', () => {

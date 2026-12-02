@@ -25,6 +25,7 @@ import {
   recordCheckoutOptions,
   recordInference,
   recordLegacyCheckoutApi,
+  recordWalletComponent,
 } from '../shared/checkout-capture.js';
 import { readCheckoutOptions } from '../shared/checkout-config-schema.js';
 import { readObservedRequest } from '../shared/observed-requests.js';
@@ -40,6 +41,7 @@ import {
   recordElementInternals,
 } from '../shared/shadow-root-record.js';
 import type { CallbackSource, CheckoutCapture } from '../shared/types.js';
+import { observeGooglePayScript } from './wallet-browser.js';
 
 (function configInterceptor(): void {
   type PlainRecord = Record<string, unknown>;
@@ -65,6 +67,8 @@ import type { CallbackSource, CheckoutCapture } from '../shared/types.js';
       */
     }
   }
+
+  attempt(observeGooglePayScript);
 
   // ---------------------------------------------------------------------------
   // Capture record
@@ -268,6 +272,7 @@ import type { CallbackSource, CheckoutCapture } from '../shared/types.js';
     return observeCalls(original, {
       before: (arguments_) => {
         captureConfig(arguments_[optionsIndex], 'component');
+        commit(recordWalletComponent(capture, key === 'createComponent' ? arguments_[0] : key));
       },
     });
   }

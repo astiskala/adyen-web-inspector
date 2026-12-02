@@ -18,6 +18,7 @@ import { CSP_CHECKS } from './security-csp.js';
 import { THIRD_PARTY_CHECKS } from './third-party-scripts.js';
 import { STYLING_CHECKS } from './styling.js';
 import { V6_DEPRECATION_CHECKS } from './v6-deprecations.js';
+import { WALLET_CHECKS } from './wallets.js';
 
 export const ALL_CHECKS: Check[] = [
   ...SDK_IDENTITY_CHECKS,
@@ -28,6 +29,7 @@ export const ALL_CHECKS: Check[] = [
   ...RISK_CHECKS,
   ...SECURITY_CHECKS,
   ...CSP_CHECKS,
+  ...WALLET_CHECKS,
   ...THIRD_PARTY_CHECKS,
   ...STYLING_CHECKS,
   ...V6_DEPRECATION_CHECKS,

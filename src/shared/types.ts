@@ -80,6 +80,9 @@ export type CheckId =
   | 'security-xss-protection'
   | 'security-hsts'
   | 'security-iframe-referrerpolicy'
+  | 'wallet-apple-pay-context'
+  | 'wallet-google-pay-context'
+  | 'wallet-google-pay-script'
   // Third-party Scripts
   | '3p-tag-manager'
   | '3p-session-replay'
@@ -295,6 +298,10 @@ export interface CheckoutCapture {
   True when an observed checkout instance exposes the pre-v6 create API.
   */
   readonly legacyCheckoutApi?: true;
+  /**
+  Wallet components the merchant attempted to create through the exposed Adyen Web SDK.
+  */
+  readonly walletComponents?: readonly WalletMethod[];
   readonly captured: CapturedCheckoutOptions | null;
   /**
   Values inferred from partial signals, per signal; newer values win within a signal.
@@ -331,6 +338,21 @@ export interface ObservedCheckoutConfig {
   readonly inferred: Readonly<Partial<Record<InferenceSignal, CheckoutConfig>>>;
 }
 
+export type WalletMethod = 'applepay' | 'googlepay';
+export type GooglePayScriptState = 'loaded' | 'blocked' | 'failed';
+
+export interface WalletBrowserEvidence {
+  readonly secureContext?: boolean;
+  readonly paymentAllowed?: boolean;
+  readonly googlePayScript?: GooglePayScriptState;
+}
+
+export interface WalletFrameEvidence extends WalletBrowserEvidence {
+  readonly methods: readonly WalletMethod[];
+  readonly hostname: string;
+  readonly embedded: boolean;
+}
+
 /**
 One frame's page extraction, produced by the page extractor in each accessible frame.
 */
@@ -354,6 +376,8 @@ export interface PageExtractResult {
   What the frame's Adyen checkout analytics requests reported; absent when none reported anything.
   */
   readonly analytics?: CheckoutAnalytics;
+  readonly walletBrowser?: WalletBrowserEvidence;
+  readonly walletComponents?: readonly WalletMethod[];
   /**
   True when a `.adyen-checkout__dropin` element is present in the DOM.
   */
@@ -417,6 +441,8 @@ type MergedFrameField =
   | 'adyenMetadata'
   | 'observedConfig'
   | 'analytics'
+  | 'walletBrowser'
+  | 'walletComponents'
   | 'hasDropinDOM'
   | 'hasCardDOM'
   | 'hasNewCardFormDOM'
@@ -444,6 +470,10 @@ export interface CheckoutPage extends Omit<PageExtractResult, MergedFrameField> 
   are combined. The page's evidence only: checks read the Scan's reading, `ScanPayload.analytics`.
   */
   readonly analytics?: CheckoutAnalytics;
+  /**
+  Browser observations from the same frames where a wallet component was observed.
+  */
+  readonly walletFrames?: readonly WalletFrameEvidence[];
   /**
   Selected frame or any merchant frame: a `.adyen-checkout__dropin` element is present.
   */

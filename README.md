@@ -53,6 +53,10 @@ pnpm build
 
 The inspector supports Adyen Web v6+. The Scan itself refuses inspection in both the popup and DevTools panel when a trusted version (metadata, analytics, script URL, or request URL) is below v6, or when the legacy checkout `create()` API or v5-shaped mounted tree is observed without a trusted v6+ version. Bundle-text versions are hints only and never gate inspection; unknown versions can still be scanned. Unsupported pages show an upgrade message instead of findings or export actions. Scans are snapshots of browser-visible signals, not proof of server-side settings or payment success. Findings marked for manual review require independent verification. Treat exported results as sensitive if the inspected page exposes sensitive URLs or configuration.
 
+**Wallet diagnostics.** The scan checks for browser blockers only where it observes Apple Pay or Google Pay component creation or a wallet-specific Adyen analytics event in the same frame. An unused wallet in the API payment methods response does not count. If no wallet is observed, those checks do not affect the health score. Missing buttons, shopper eligibility, and merchant registration are not automatically graded.
+
+Open **Wallets** in the DevTools panel to check an Apple Pay association file without running a scan. Enter the exact registered hostname (which may be the checkout iframe's hostname) and choose the certificate setup. The check makes a credential-free HTTPS request without following redirects; for Adyen's live certificate it also compares bytes with Adyen's reference. This does not test reachability from Apple, TLS cipher support, registration, or payment success. No merchant hostname is sent to a TLS testing service.
+
 ### Known limitations
 
 - The page extraction runs in the page's own JavaScript context, so a page can make its scan report anything; a scan describes what the page shows, not a verified integration.

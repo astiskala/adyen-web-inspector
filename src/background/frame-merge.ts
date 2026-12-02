@@ -11,7 +11,7 @@ import {
 } from '../shared/checkout-signals.js';
 import { mergeCheckoutAnalytics } from '../shared/checkout-analytics.js';
 import { mergeObservedConfigs } from '../shared/scan-evidence.js';
-import type { CheckoutPage, PageExtractResult } from '../shared/types.js';
+import type { CheckoutPage, PageExtractResult, WalletFrameEvidence } from '../shared/types.js';
 import type { FrameExtraction } from './scan-browser.js';
 
 const TOP_FRAME_ID = 0;
@@ -27,6 +27,8 @@ const FIELD_SCOPE = {
   adyenMetadata: 'selected-or-first',
   observedConfig: 'all-frames',
   analytics: 'all-frames',
+  walletBrowser: 'all-frames',
+  walletComponents: 'all-frames',
   componentMountCount: 'selected',
   deviceFingerprintObserved: 'selected',
   hasDropinDOM: 'selected-or-merchant',
@@ -111,6 +113,26 @@ function mergeMerchantFlags(
   return flags;
 }
 
+function readWalletFrames(frames: readonly ExtractedFrame[]): WalletFrameEvidence[] {
+  return frames.flatMap(({ frameId, result }) => {
+    const types = new Set([
+      ...(result.walletComponents ?? []),
+      ...(result.analytics?.paymentMethods ?? []),
+    ]);
+    const methods = (['applepay', 'googlepay'] as const).filter(
+      (type) => types.has(type) || (type === 'googlepay' && types.has('paywithgoogle'))
+    );
+    return methods.length === 0
+      ? []
+      : {
+          ...result.walletBrowser,
+          methods,
+          hostname: URL.parse(result.pageUrl)?.hostname ?? '',
+          embedded: frameId !== TOP_FRAME_ID,
+        };
+  });
+}
+
 /**
 Merges frame extractions into the Checkout page, or returns null when no
 frame produced a result. Configuration merges across all frames with the
@@ -127,6 +149,7 @@ export function mergeFrames(frames: readonly FrameExtraction[]): CheckoutPage | 
   const results = extracted.map((frame) => frame.result);
   const merchantFrames = extracted.filter(isMerchantFrame);
   const analytics = mergeCheckoutAnalytics(results.map((result) => result.analytics));
+  const walletFrames = readWalletFrames(extracted);
   const isCheckoutInChildFrame = merchantFrames.some(
     (frame) => frame.frameId !== TOP_FRAME_ID && isRenderingCheckout(frame.result)
   );
@@ -142,6 +165,7 @@ export function mergeFrames(frames: readonly FrameExtraction[]): CheckoutPage | 
       ...results.filter((result) => result !== selected.result),
     ]),
     ...(analytics !== undefined && { analytics }),
+    ...(walletFrames.length > 0 && { walletFrames }),
     ...mergeMerchantFlags(
       selected.result,
       merchantFrames.map((frame) => frame.result)
