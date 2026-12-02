@@ -439,16 +439,19 @@ describe('readSubmissionGuard', () => {
     'this.isSubmitting = true',
     'r.isProcessing=!0',
   ])('recognises the guard %s in beforeSubmit source', (source) => {
-    expect(readSubmissionGuard(capturedWith({ beforeSubmitSources: [source] }))).toEqual({
-      status: 'read',
-      guarded: true,
+    const payload = capturedWith({ beforeSubmitSources: [source] });
+    expect(readSubmissionGuard(payload, 'sessions')).toEqual({ status: 'read', guarded: true });
+    expect(readSubmissionGuard(payload, 'advanced')).toEqual({
+      status: 'unavailable',
+      reason: 'no-source',
     });
   });
 
   it('reads onSubmit source without a guard pattern', () => {
     expect(
       readSubmissionGuard(
-        capturedWith({ onSubmitSources: ['actions.resolve(await pay(state.data))'] })
+        capturedWith({ onSubmitSources: ['actions.resolve(await pay(state.data))'] }),
+        'advanced'
       )
     ).toEqual({ status: 'read', guarded: false });
   });
@@ -459,16 +462,22 @@ describe('readSubmissionGuard', () => {
     });
     const commentedOut = capturedWith({ onSubmitSources: ['() => { /* setLoading(true) */ }'] });
 
-    expect(readSubmissionGuard(guardedComponent)).toEqual({ status: 'read', guarded: true });
-    expect(readSubmissionGuard(commentedOut)).toEqual({ status: 'read', guarded: false });
+    expect(readSubmissionGuard(guardedComponent, 'advanced')).toEqual({
+      status: 'read',
+      guarded: true,
+    });
+    expect(readSubmissionGuard(commentedOut, 'advanced')).toEqual({
+      status: 'read',
+      guarded: false,
+    });
   });
 
   it('is unavailable without configuration or callback source', () => {
-    expect(readSubmissionGuard(makeScanPayload())).toEqual({
+    expect(readSubmissionGuard(makeScanPayload(), 'advanced')).toEqual({
       status: 'unavailable',
       reason: 'no-config',
     });
-    expect(readSubmissionGuard(capturedWith({}))).toEqual({
+    expect(readSubmissionGuard(capturedWith({}), 'advanced')).toEqual({
       status: 'unavailable',
       reason: 'no-source',
     });

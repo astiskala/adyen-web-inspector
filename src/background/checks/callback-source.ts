@@ -661,15 +661,17 @@ export function readOnSubmitSource(payload: ScanPayload, flow: IntegrationFlow):
 }
 
 /**
-Looks for a duplicate-submission guard in every captured onSubmit and beforeSubmit source.
+Looks for a duplicate-submission guard in every captured onSubmit source,
+and in beforeSubmit source in Sessions flow, the only flow where Adyen Web
+calls beforeSubmit.
 */
-export function readSubmissionGuard(payload: ScanPayload): SubmissionGuard {
+export function readSubmissionGuard(payload: ScanPayload, flow: IntegrationFlow): SubmissionGuard {
   if (!hasCapturedCheckoutConfig(payload.page)) {
     return { status: 'unavailable', reason: 'no-config' };
   }
   const combined = [
     ...readSources(payload, 'onSubmitSources'),
-    ...readSources(payload, 'beforeSubmitSources'),
+    ...(flow === 'sessions' ? readSources(payload, 'beforeSubmitSources') : []),
   ]
     .map(withoutComments)
     .join('\n');

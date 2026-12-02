@@ -234,6 +234,11 @@ const STRINGS = {
   BEFORE_SUBMIT_SKIP_TITLE: 'beforeSubmit check skipped.',
   BEFORE_SUBMIT_PASS_TITLE: 'beforeSubmit callback is present.',
   BEFORE_SUBMIT_INFO_TITLE: 'beforeSubmit is not configured.',
+  BEFORE_SUBMIT_ADVANCED_WARN_TITLE: 'beforeSubmit has no effect in the Advanced flow.',
+  BEFORE_SUBMIT_ADVANCED_WARN_DETAIL:
+    'Adyen Web calls beforeSubmit only in the Sessions flow when onSubmit is not set. In the Advanced flow, payments go through onSubmit and beforeSubmit is never called.',
+  BEFORE_SUBMIT_ADVANCED_WARN_REMEDIATION:
+    'Move the logic from beforeSubmit into onSubmit, before you call your /payments endpoint, and remove beforeSubmit.',
 
   ACTIONS_PATTERN_SKIP_TITLE: 'Actions pattern check skipped.',
   ACTIONS_PATTERN_PASS_TITLE: 'onSubmit uses the v6 actions.resolve() / actions.reject() pattern.',
@@ -564,11 +569,19 @@ export const CALLBACK_CHECKS = createRegistry(CATEGORY)
         );
   })
   .add('callback-before-submit', (payload, context) => {
-    const { attributes, pass, info, skip } = context;
+    const { attributes, pass, info, skip, warn } = context;
     const evidence = readCallback(payload, 'beforeSubmit');
 
     if (isConfigMissing(evidence)) {
       return skip(STRINGS.BEFORE_SUBMIT_SKIP_TITLE, SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+    }
+    if (evidence.state === 'present' && attributes.flow.value === 'advanced') {
+      return warn(
+        STRINGS.BEFORE_SUBMIT_ADVANCED_WARN_TITLE,
+        STRINGS.BEFORE_SUBMIT_ADVANCED_WARN_DETAIL,
+        STRINGS.BEFORE_SUBMIT_ADVANCED_WARN_REMEDIATION,
+        getMakePaymentDocumentationUrl(attributes)
+      );
     }
     if (evidence.state === 'present') {
       return evidence.value === 'component'
@@ -601,8 +614,8 @@ export const CALLBACK_CHECKS = createRegistry(CATEGORY)
         )
       : info(STRINGS.ACTIONS_PATTERN_INFO_TITLE);
   })
-  .add('callback-multiple-submissions', (payload, { skip, info, notice }) => {
-    const guard = readSubmissionGuard(payload);
+  .add('callback-multiple-submissions', (payload, { attributes, skip, info, notice }) => {
+    const guard = readSubmissionGuard(payload, attributes.flow.value);
     if (guard.status === 'unavailable') {
       return skip(
         STRINGS.MULTIPLE_SUBMISSIONS_SKIP_TITLE,

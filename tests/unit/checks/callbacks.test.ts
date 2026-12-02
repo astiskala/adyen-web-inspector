@@ -1004,16 +1004,32 @@ describe('callback-before-submit', () => {
     expect(beforeSubmit.run(payload).severity).toBe('skip');
   });
 
-  it('passes when callback is present at checkout level', () => {
-    const payload = makeAdyenPayload({}, { beforeSubmit: 'checkout' });
+  it('passes when callback is present at checkout level in Sessions flow', () => {
+    const payload = makeAdyenPayload({}, { beforeSubmit: 'checkout', hasSession: true });
     expect(beforeSubmit.run(payload).severity).toBe('pass');
   });
 
+  it('warns that beforeSubmit is never called in Advanced flow', () => {
+    const payload = makeAdyenPayload(
+      {},
+      { beforeSubmit: 'checkout', onSubmit: 'checkout', hasSession: true }
+    );
+    const result = beforeSubmit.run(payload);
+    expect(result.severity).toBe('warn');
+    expect(result.title).toBe('beforeSubmit has no effect in the Advanced flow.');
+  });
+
   it('warns when callback is present at component level only', () => {
-    const payload = makeAdyenPayload({}, { beforeSubmit: 'component' });
+    const payload = makeAdyenPayload({}, { beforeSubmit: 'component', hasSession: true });
     const result = beforeSubmit.run(payload);
     expect(result.severity).toBe('warn');
     expect(result.title).toContain('component level');
+  });
+
+  it('skips when partial configuration cannot show beforeSubmit is absent', () => {
+    const result = beforeSubmit.run(makePartialCheckoutConfigPayload());
+    expect(result.severity).toBe('skip');
+    expect(result.detail).toBe('Callback absence could not be verified in partial config.');
   });
 
   it('returns info when callback is absent', () => {
@@ -1091,14 +1107,14 @@ describe('callback-multiple-submissions', () => {
     expect(multipleSubmissions.run(payload).severity).toBe('info');
   });
 
-  it('reports a possible beforeSubmit guard without asserting it works at runtime', () => {
-    const payload = makeAdyenPayload(
-      {},
-      {
-        beforeSubmitSources: ['beforeSubmit: (state, component, actions) => { setLoading(true); }'],
-      }
-    );
-    expect(multipleSubmissions.run(payload).severity).toBe('info');
+  it('reports a possible beforeSubmit guard in Sessions flow only', () => {
+    const beforeSubmitSources = [
+      'beforeSubmit: (state, component, actions) => { setLoading(true); }',
+    ];
+    const sessions = makeAdyenPayload({}, { beforeSubmitSources, hasSession: true });
+    const advanced = makeAdyenPayload({}, { beforeSubmitSources });
+    expect(multipleSubmissions.run(sessions).severity).toBe('info');
+    expect(multipleSubmissions.run(advanced).severity).toBe('skip');
   });
 
   it('skips when combined source is empty', () => {
