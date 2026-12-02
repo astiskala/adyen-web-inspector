@@ -7,6 +7,7 @@ import {
   recordCheckoutInit,
   recordCheckoutOptions,
   recordInference,
+  recordLegacyCheckoutApi,
 } from '../../../src/shared/checkout-capture';
 
 const BASE = 'https://merchant.example/checkout';
@@ -124,6 +125,15 @@ describe('readRequestInference', () => {
 });
 
 describe('readCheckoutCapture', () => {
+  it('records and reads only a true legacy checkout API flag', () => {
+    const capture = recordLegacyCheckoutApi(EMPTY_CHECKOUT_CAPTURE);
+    expect(readCheckoutCapture(capture)).toEqual({
+      ...EMPTY_CHECKOUT_CAPTURE,
+      legacyCheckoutApi: true,
+    });
+    expect(readCheckoutCapture({ legacyCheckoutApi: 'true' })).toEqual(EMPTY_CHECKOUT_CAPTURE);
+  });
+
   it('reads a well-formed record', () => {
     const record = {
       captured: { options: { clientKey: 'test_K' }, complete: true },

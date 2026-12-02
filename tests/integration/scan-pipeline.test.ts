@@ -199,7 +199,7 @@ describe('Misconfigured integration', () => {
         }),
         capturedRequests: [
           makeRequest(
-            'https://checkoutshopper-live.adyen.com/checkoutshopper/sdk/5.67.0/adyen.js',
+            'https://checkoutshopper-live.adyen.com/checkoutshopper/sdk/6.31.0/adyen.js',
             {
               type: 'script',
               statusCode: 200,
@@ -220,8 +220,8 @@ describe('Misconfigured integration', () => {
       { variants: ['card'] },
       { onSubmit: 'checkout', hasSession: false },
       {
-        versionInfo: makeVersionInfo({ detected: '5.0.0', latest: '6.5.0' }),
-        analytics: makeAnalytics({ flavor: 'components', version: '5.0.0' }),
+        versionInfo: makeVersionInfo({ detected: '6.0.0', latest: '6.5.0' }),
+        analytics: makeAnalytics({ flavor: 'components', version: '6.0.0' }),
       }
     );
 
@@ -268,7 +268,9 @@ describe('Health score tiers from check results', () => {
         pageUrl: 'http://insecure.test',
         pageProtocol: 'http:',
         adyenMetadata: makeAdyenMetadata(),
-        observedConfig: { captured: makeCapturedCheckoutConfig() },
+        observedConfig: {
+          captured: makeCapturedCheckoutConfig({ environment: 'live', clientKey: 'live_KEY' }),
+        },
       }),
     });
 
@@ -293,15 +295,21 @@ describe('Health score tiers from check results', () => {
 describe('Version detection cascade', () => {
   it('reports detected version as info when available', async () => {
     const payload = makeAdyenPayload(
-      { version: '5.50.0' },
+      { version: '6.1.0' },
       {},
-      { versionInfo: makeVersionInfo({ detected: '5.50.0', latest: '6.5.0' }) }
+      { versionInfo: makeVersionInfo({ detected: '6.1.0', latest: '6.5.0' }) }
     );
 
     const { checks } = await runPipeline(payload);
     const versionDetected = checks.find((c) => c.id === 'version-detected');
     expect(versionDetected?.severity).toBe('info');
-    expect(versionDetected?.title).toContain('5.50.0');
+    expect(versionDetected?.title).toContain('6.1.0');
+  });
+
+  it('runs no checks for a page whose SDK metadata reports v5', async () => {
+    const { checks, health } = await runPipeline(makeAdyenPayload({ version: '5.72.0' }));
+    expect(checks).toEqual([]);
+    expect(health.total).toBe(0);
   });
 
   it('reports missing version when none detected', async () => {

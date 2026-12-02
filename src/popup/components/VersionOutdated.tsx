@@ -8,7 +8,10 @@ const UPGRADE_LINK = {
 } as const;
 
 interface VersionOutdatedProperties {
-  readonly version: string;
+  /**
+  The detected version, or null when only the pre-v6 checkout API showed it.
+  */
+  readonly version: string | null;
 }
 
 /**
@@ -17,9 +20,12 @@ Warning state shown when the detected SDK major version is below support policy.
 export function VersionOutdated({ version }: VersionOutdatedProperties): JSX.Element {
   return (
     <EmptyState icon="warn" title="Adyen Web version outdated" tone="warn" link={UPGRADE_LINK}>
-      This page uses Adyen Web <strong>v{version}</strong>, which is no longer actively supported.
-      Version {MIN_SUPPORTED_MAJOR_VERSION}+ is required for new features, security updates, and
-      compliance.
+      This page uses{' '}
+      <strong>
+        {version === null ? 'an Adyen Web version below v6' : `Adyen Web v${version}`}
+      </strong>
+      , which Adyen Web Inspector does not inspect. Version {MIN_SUPPORTED_MAJOR_VERSION}+ is
+      required for new features, security updates, and compliance.
     </EmptyState>
   );
 }

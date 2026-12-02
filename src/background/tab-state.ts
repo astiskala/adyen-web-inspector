@@ -136,6 +136,7 @@ A running Scan decides the badge, then a stored result, then checkout activity.
 function badgeFor({ result, checkoutActivity, scan }: TabSnapshot): TabBadge | null {
   if (scan.state === 'running') return SCANNING_BADGE;
   if (result !== null) {
+    if (result.sdkSupport.status === 'unsupported') return { text: '!', color: STATUS_COLORS.warn };
     return result.sdkPresence.detected
       ? { text: result.health.score.toString(), color: HEALTH_TIER_COLORS[result.health.tier] }
       : null;

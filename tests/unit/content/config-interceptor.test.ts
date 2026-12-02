@@ -130,6 +130,12 @@ describe('config-interceptor', () => {
   });
 
   describe('SDK globals', () => {
+    it('does not label a v6 Core without create as a legacy checkout', async () => {
+      installAdyenCheckoutFactory(async () => ({ options: {}, createFromAction: (): void => {} }));
+      await callAdyenCheckout({});
+      expect(getCapture()?.legacyCheckoutApi).toBeUndefined();
+    });
+
     it('captures full config from a resolved Adyen Core instance', async () => {
       const fakeCheckout = {
         create: (): void => {},
@@ -146,6 +152,7 @@ describe('config-interceptor', () => {
 
       const config = getCapturedConfig();
       expect(getCapture()?.initCount).toBe(1);
+      expect(getCapture()?.legacyCheckoutApi).toBe(true);
       expect(config).toBeDefined();
       expect(config?.['clientKey']).toBe('test_PROMISE123');
       expect(config?.['environment']).toBe('test');

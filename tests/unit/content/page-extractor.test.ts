@@ -67,6 +67,16 @@ afterEach(() => {
 });
 
 describe('page extractor', () => {
+  it('publishes legacy API evidence from the capture record', async () => {
+    pageGlobals[PAGE_GLOBALS.checkoutCapture] = { legacyCheckoutApi: true };
+    await expect(extractPage()).resolves.toMatchObject({ legacyCheckoutApi: true });
+  });
+
+  it('publishes legacy API evidence from an unwrapped v5 mounted tree', async () => {
+    mountDropin({ __c: { props: { _parentInstance: { options: {} } } } });
+    await expect(extractPage()).resolves.toMatchObject({ legacyCheckoutApi: true });
+  });
+
   it('reports an empty top-level page', async () => {
     await expect(extractPage()).resolves.toEqual({
       adyenMetadata: null,

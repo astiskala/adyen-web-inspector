@@ -24,6 +24,7 @@ import {
   recordCheckoutInit,
   recordCheckoutOptions,
   recordInference,
+  recordLegacyCheckoutApi,
 } from '../shared/checkout-capture.js';
 import { readCheckoutOptions } from '../shared/checkout-config-schema.js';
 import { readObservedRequest } from '../shared/observed-requests.js';
@@ -195,6 +196,7 @@ import type { CallbackSource, CheckoutCapture } from '../shared/types.js';
     if (typeof create !== 'function' || options === null || typeof options !== 'object') return;
 
     seenInstances.add(instance);
+    commit(recordLegacyCheckoutApi(capture));
     captureConfig(options, 'checkout');
     record['create'] = observeCalls(create, {
       before: (arguments_) => {

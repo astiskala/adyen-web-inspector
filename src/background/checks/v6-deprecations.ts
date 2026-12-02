@@ -11,7 +11,6 @@ import {
   STRING_OPTION_KEYS,
 } from '../../shared/checkout-config-schema.js';
 import { readCheckoutField } from '../../shared/scan-evidence.js';
-import { meetsMinimumVersion } from '../../shared/version-utilities.js';
 import { SKIP_REASONS } from './constants.js';
 import { createRegistry, type CheckContext, type CheckOutcome } from './registry.js';
 
@@ -19,9 +18,7 @@ const CATEGORY = 'version-lifecycle' as const;
 const UPGRADE_DOCS_URL =
   'https://docs.adyen.com/online-payments/upgrade-your-integration/upgrade-to-web-v6';
 
-const V6 = '6.0.0';
 const STRINGS = {
-  PRE_V6_SKIP_REASON: 'SDK is running a pre-v6 version.',
   // WARN_TITLE stays inline (dynamic: lists the deprecated items found)
   PROPERTIES_SKIP_TITLE: 'v6 deprecated properties check skipped.',
   PROPERTIES_PASS_TITLE: 'No deprecated configuration properties detected.',
@@ -123,10 +120,6 @@ function buildDetail(found: readonly DeprecatedItem[]): string {
   return found.map((item) => `${item.label}: ${item.remediation}`).join('\n');
 }
 
-function isPreV6(payload: ScanPayload): boolean {
-  return meetsMinimumVersion(payload.versionInfo.detected, V6) === 'unmet';
-}
-
 interface DeprecationCheck {
   readonly items: readonly DeprecatedItem[];
   readonly skipTitle: string;
@@ -141,9 +134,6 @@ function runDeprecationCheck(
   check: DeprecationCheck,
   { warn, skip, pass }: CheckContext
 ): CheckOutcome {
-  if (isPreV6(payload)) {
-    return skip(check.skipTitle, STRINGS.PRE_V6_SKIP_REASON);
-  }
   const found = check.items.filter((item) => isCaptured(payload, item.key));
   if (found.length === 0) {
     return canVerifyAbsence(payload, check.items)

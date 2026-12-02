@@ -124,6 +124,7 @@ describe('report page', () => {
       pageUrl: 'https://merchant.example/',
       scannedAt: '2026-09-29T00:00:00.000Z',
       sdkPresence: {},
+      sdkSupport: {},
       attributes: {},
       checks: [],
       health: {},

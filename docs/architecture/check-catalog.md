@@ -11,6 +11,14 @@ Each check implementation owns its outcomes and exceptional impact policy. Check
 
 ## Totals
 
+The Scan supports Adyen Web v6+. Before running checks, it stores an SDK support verdict:
+metadata, analytics, script URLs, and request URLs below v6 refuse inspection in both popup
+and panel. The legacy checkout `create()` API or a v5 `_parentInstance` mount also refuses
+inspection unless a trusted version is v6+. Bundle-text versions are hints only and never
+gate inspection. Unknown support still runs checks; unsupported results contain no checks
+and offer no report exports. Deprecation and actions checks therefore apply v6 semantics,
+including when a bundle hint names an older version.
+
 | Category            | Check count | Source modules                         |
 | ------------------- | ----------: | -------------------------------------- |
 | `sdk-identity`      |           7 | `sdk-identity.ts`, `styling.ts`        |
@@ -103,7 +111,7 @@ Current manual-review notice checks:
 | `callbacks`         | `callback-on-payment-failed`               | Verify payment-failure outcome handling; stricter for Sessions flow.                                                                                             | `pass`, `fail`, `warn`, `skip`           |
 | `callbacks`         | `callback-on-error`                        | Verify technical error handler is present.                                                                                                                       | `pass`, `fail`, `skip`                   |
 | `callbacks`         | `callback-before-submit`                   | Detect optional `beforeSubmit` callback presence for custom pay-button setups.                                                                                   | `pass`, `info`, `skip`                   |
-| `callbacks`         | `callback-actions-pattern`                 | Detect v6 `actions.resolve/reject` vs legacy v5 callback style in `onSubmit`; skip below v6, where component callbacks are correct.                              | `pass`, `warn`, `info`, `skip`           |
+| `callbacks`         | `callback-actions-pattern`                 | Detect v6 `actions.resolve/reject` vs legacy v5 callback style in `onSubmit`.                                                                                    | `pass`, `warn`, `info`, `skip`           |
 | `callbacks`         | `callback-multiple-submissions`            | Report a possible duplicate-submission guard from callback source, or request manual review; do not verify runtime behavior.                                     | `info`, `notice`, `skip`                 |
 | `callbacks`         | `callback-custom-pay-button-compatibility` | Detect PayPal (fail), Klarna, or Click to Pay (warn) rendered or configured with `showPayButton: false`, which custom pay buttons do not support.                | `pass`, `warn`, `fail`, `skip`           |
 | `risk`              | `risk-df-iframe`                           | Detect Adyen risk device-fingerprint iframe/activity when checkout is active; skip when captured config disables risk data collection.                           | `pass`, `warn`, `skip`                   |
@@ -132,8 +140,8 @@ Current manual-review notice checks:
 | `third-party`       | `3p-no-sri`                                | Detect known third-party scripts missing SRI for PCI integrity review.                                                                                           | `pass`, `notice`                         |
 | `third-party`       | `3p-cookiebot-auto-blocking`               | Warn when Cookiebot auto-blocking could prevent Card or Drop-in card fields from loading.                                                                        | `pass`, `warn`, `skip`                   |
 | `sdk-identity`      | `styling-css-custom-props`                 | Detect CSS class overrides and recommend CSS custom properties for Adyen Web v6+ styling as a low-impact improvement.                                            | `pass`, `notice`, `skip`                 |
-| `version-lifecycle` | `v6-deprecated-properties`                 | On v6, detect deprecated config properties (`setStatusAutomatically`, `installmentOptions`, `showBrandsUnderCardNumber`, `showFormInstruction`).                 | `pass`, `warn`, `skip`                   |
-| `version-lifecycle` | `v6-deprecated-callbacks`                  | On v6, detect deprecated event handlers (`onValid`, `onOrderCreated`, `onShippingChange`, `onShopperDetails`).                                                   | `pass`, `warn`, `skip`                   |
+| `version-lifecycle` | `v6-deprecated-properties`                 | Detect deprecated config properties (`setStatusAutomatically`, `installmentOptions`, `showBrandsUnderCardNumber`, `showFormInstruction`).                        | `pass`, `warn`, `skip`                   |
+| `version-lifecycle` | `v6-deprecated-callbacks`                  | Detect deprecated event handlers (`onValid`, `onOrderCreated`, `onShippingChange`, `onShopperDetails`).                                                          | `pass`, `warn`, `skip`                   |
 
 For Advanced flow, the state.data handling check looks for browser assignments or keys next to a
 `...state.data` spread that should come from the server: `amount`, `merchantAccount`, `reference`,

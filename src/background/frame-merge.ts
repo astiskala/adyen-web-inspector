@@ -38,6 +38,7 @@ const FIELD_SCOPE = {
   observedRequests: 'selected',
   checkoutInitCount: 'selected',
   apiKeyDetected: 'all-frames',
+  legacyCheckoutApi: 'all-frames',
   adyenStyles: 'selected',
   isInsideIframe: 'merchant-frames',
   pageUrl: 'selected',
@@ -138,6 +139,7 @@ export function mergeFrames(frames: readonly FrameExtraction[]): CheckoutPage | 
       merchantFrames.map((frame) => frame.result)
     ),
     ...(results.some((result) => result.apiKeyDetected === true) && { apiKeyDetected: true }),
+    ...(results.some((result) => result.legacyCheckoutApi === true) && { legacyCheckoutApi: true }),
     checkoutInIframe:
       (selected.frameId !== TOP_FRAME_ID && merchantFrames.includes(selected)) ||
       isCheckoutInChildFrame,

@@ -98,6 +98,28 @@ afterEach(async () => {
 });
 
 describe('scan views', () => {
+  it.each([Popup, Panel])(
+    'hides findings and exports for unsupported results in %s',
+    async (View) => {
+      for (const version of ['5.72.0', null]) {
+        const result = makeScanResult({ tabId: 3, sdkSupport: { status: 'unsupported', version } });
+        harness.sendMessage.mockResolvedValue(snapshot(result, { detected: true }));
+        await mount(View);
+        await publish(snapshot(result, { detected: true }));
+        expect(harness.host.textContent).toContain('Adyen Web version outdated');
+        expect(harness.host.textContent).toContain(
+          version === null ? 'an Adyen Web version below v6' : 'Adyen Web v5.72.0'
+        );
+        expect(harness.host.textContent).not.toContain('Integration health');
+        expect(findButton('Open full report')).toBeUndefined();
+        const exports = [...harness.host.querySelectorAll('button')].filter((button) =>
+          button.textContent.trim().startsWith('Export ')
+        );
+        expect(exports.every((button) => button.disabled)).toBe(true);
+      }
+    }
+  );
+
   it('stores detail and theme changes and restores focus after settings', async () => {
     await mount(Popup);
     const select = async (input: HTMLInputElement | null): Promise<void> => {

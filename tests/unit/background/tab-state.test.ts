@@ -117,6 +117,16 @@ describe('tab state checkout activity', () => {
 });
 
 describe('tab state Scan lifecycle', () => {
+  it('shows an unsupported warning badge instead of a health score', async () => {
+    const scan = harness.tabState.requestScan(TAB);
+    await settle();
+    const result = makeScanResult({ sdkSupport: { status: 'unsupported', version: null } });
+    harness.pending[0]?.resolve(result);
+    await scan;
+    expect(lastPublished()?.result).toEqual(result);
+    expect(harness.browser.badges.get(TAB)).toEqual({ text: '!', color: STATUS_COLORS.warn });
+  });
+
   it('publishes the running Scan, then stores the result and shows its health score', async () => {
     const scan = harness.tabState.requestScan(TAB);
     await settle();

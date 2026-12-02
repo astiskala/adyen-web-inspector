@@ -2,6 +2,7 @@ import type { CheckoutPage, ScanPayload, ScanResult } from '../shared/types.js';
 import { calculateHealthScore } from '../shared/health.js';
 import { withRequestDerivedLocale } from '../shared/scan-evidence.js';
 import { resolveVersionInfo } from '../shared/sdk-version.js';
+import { readSdkSupport } from '../shared/sdk-support.js';
 import { computeStandardCompliance } from '../shared/standard-compliance.js';
 import type { CapturedTraffic } from './captured-traffic.js';
 import { ALL_CHECKS, runChecks } from './checks/index.js';
@@ -49,13 +50,18 @@ export async function assessScan(
     analytics,
     scannedAt,
   };
-  const { conclusions, results: checks } = runChecks(payload, ALL_CHECKS);
+  const sdkSupport = readSdkSupport(versionInfo, page);
+  const { conclusions, results: checks } = runChecks(
+    payload,
+    sdkSupport.status === 'unsupported' ? [] : ALL_CHECKS
+  );
 
   return {
     tabId,
     pageUrl: payload.pageUrl,
     scannedAt: payload.scannedAt,
     ...conclusions,
+    sdkSupport,
     checks,
     health: calculateHealthScore(checks),
     standardCompliance: computeStandardCompliance(versionInfo.detected, conclusions.attributes),

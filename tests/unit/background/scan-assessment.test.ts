@@ -3,6 +3,7 @@ import { assessScan } from '../../../src/background/scan-assessment';
 import { ALL_CHECKS } from '../../../src/background/checks/index';
 import {
   makeAdyenMetadata,
+  makeAnalytics,
   makeCapturedCheckoutConfig,
   makeCheckoutPage,
   makeDocumentHeaders,
@@ -29,6 +30,77 @@ function makeEvidence(overrides: Partial<Evidence> = {}): Evidence {
 }
 
 describe('assessScan', () => {
+  it.each([
+    {
+      name: 'metadata',
+      page: makeCheckoutPage({ adyenMetadata: makeAdyenMetadata({ version: '5.72.0' }) }),
+    },
+    {
+      name: 'analytics',
+      page: makeCheckoutPage(),
+      analytics: makeAnalytics({ version: '5.72.0' }),
+    },
+    {
+      name: 'self-hosted script URL',
+      page: makeCheckoutPage({ scripts: [{ src: 'https://example.com/sdk/5.72.0/adyen.js' }] }),
+    },
+    {
+      name: 'request URL',
+      page: makeCheckoutPage(),
+      capturedRequests: [
+        makeRequest('https://checkoutshopper-test.adyen.com/checkoutshopper/sdk/5.72.0/adyen.css'),
+      ],
+    },
+  ])('refuses checks for a trusted v5 $name', async ({ page, ...signals }) => {
+    const runs = ALL_CHECKS.map((check) => vi.spyOn(check, 'run'));
+    try {
+      const result = await assessScan(
+        makeEvidence({
+          page,
+          traffic: { ...makeEvidence().traffic, ...signals },
+        }),
+        vi.fn()
+      );
+      expect(result.sdkSupport).toEqual({ status: 'unsupported', version: '5.72.0' });
+      expect(result.checks).toEqual([]);
+      expect(result.health.total).toBe(0);
+      expect(result.attributes).toBeDefined();
+      expect(result.sdkPresence).toBeDefined();
+      expect(result.standardCompliance.compliant).toBe(false);
+      for (const run of runs) expect(run).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('refuses unversioned legacy API evidence but trusts a v6 version over it', async () => {
+    const page = makeCheckoutPage({ legacyCheckoutApi: true });
+    const legacy = await assessScan(makeEvidence({ page }), vi.fn());
+    expect(legacy.sdkSupport).toEqual({ status: 'unsupported', version: null });
+    expect(legacy.checks).toEqual([]);
+    const supported = await assessScan(
+      makeEvidence({
+        page: { ...page, adyenMetadata: makeAdyenMetadata({ version: '6.0.0' }) },
+      }),
+      vi.fn()
+    );
+    expect(supported.sdkSupport).toEqual({ status: 'supported', version: '6.0.0' });
+    expect(supported.checks).toHaveLength(ALL_CHECKS.length);
+  });
+
+  it('runs checks for bundle-only v5 hints and unknown versions', async () => {
+    const page = makeCheckoutPage({ scripts: [{ src: 'https://example.com/main.js' }] });
+    const bundle = await assessScan(
+      makeEvidence({ page }),
+      vi.fn().mockResolvedValue('adyen-web 5.72.0')
+    );
+    expect(bundle.sdkSupport).toEqual({ status: 'unknown' });
+    expect(bundle.checks).toHaveLength(ALL_CHECKS.length);
+    const unknown = await assessScan(makeEvidence(), vi.fn());
+    expect(unknown.sdkSupport).toEqual({ status: 'unknown' });
+    expect(unknown.checks).toHaveLength(ALL_CHECKS.length);
+  });
+
   it('resolves the SDK version with its source and npm release date', async () => {
     const fetchScriptText = vi.fn();
     const page = makeCheckoutPage({ adyenMetadata: makeAdyenMetadata({ version: '6.30.0' }) });

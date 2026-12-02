@@ -100,6 +100,16 @@ describe('mergeFrames frame selection', () => {
 });
 
 describe('mergeFrames field scope', () => {
+  it('keeps legacy checkout API evidence from any frame, not just the selected one', () => {
+    const page = merge(
+      makePageExtract({ adyenMetadata: makeAdyenMetadata({ version: '6.30.0' }) }),
+      makePageExtract({ legacyCheckoutApi: true })
+    );
+    expect(page.legacyCheckoutApi).toBe(true);
+    expect(page.adyenMetadata?.version).toBe('6.30.0');
+    expect(merge(makePageExtract())).not.toHaveProperty('legacyCheckoutApi');
+  });
+
   it('reports an embedded checkout even when the top frame scores higher', () => {
     const page = merge(
       makePageExtract({

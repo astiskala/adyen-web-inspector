@@ -83,17 +83,6 @@ describe('v6 Deprecation Checks', () => {
       expect(check.run(payload).severity).toBe('warn');
     });
 
-    it('skips v6 deprecations for an integration still running v5', () => {
-      const payload = makeAdyenPayload(
-        {},
-        { setStatusAutomatically: true },
-        {
-          versionInfo: makeVersionInfo({ detected: '5.67.0' }),
-        }
-      );
-      expect(check.run(payload).severity).toBe('skip');
-    });
-
     it('warns when setStatusAutomatically is present', () => {
       const result = check.run(makeV6AdyenPayload({}, { setStatusAutomatically: true }));
       expect(result.severity).toBe('warn');

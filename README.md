@@ -51,7 +51,7 @@ pnpm build
 3. Choose **Open full report** in the popup to see all findings, successful and skipped checks, network requests, and extracted config. Use **Export JSON** to download the data or **Export PDF** to open the browser's print dialog with the A4 layout.
 4. You can also run a scan, view the same results, and export directly from the **Adyen Inspector** panel in Chrome DevTools.
 
-The popup hides scan controls when it detects an SDK version below v6; the DevTools panel can still run scans for inspection. Scans are snapshots of browser-visible signals, not proof of server-side settings or payment success. Findings marked for manual review require independent verification. Treat exported results as sensitive if the inspected page exposes sensitive URLs or configuration.
+The inspector supports Adyen Web v6+. The Scan itself refuses inspection in both the popup and DevTools panel when a trusted version (metadata, analytics, script URL, or request URL) is below v6, or when the legacy checkout `create()` API or v5-shaped mounted tree is observed without a trusted v6+ version. Bundle-text versions are hints only and never gate inspection; unknown versions can still be scanned. Unsupported pages show an upgrade message instead of findings or export actions. Scans are snapshots of browser-visible signals, not proof of server-side settings or payment success. Findings marked for manual review require independent verification. Treat exported results as sensitive if the inspected page exposes sensitive URLs or configuration.
 
 ### Known limitations
 

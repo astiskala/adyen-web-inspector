@@ -19,6 +19,9 @@ interface PreactVNode {
       core?: {
         options?: unknown;
       };
+      _parentInstance?: {
+        options?: unknown;
+      };
       /**
       Drop-in passes its own props, including per-method configuration, beside the core.
       */
@@ -32,6 +35,7 @@ interface PreactVNode {
 A mounted checkout: AdyenCheckout options and the per-method configuration beside them.
 */
 interface MountedOptions {
+  readonly legacyCheckoutApi: boolean;
   readonly options: unknown;
   readonly paymentMethodsConfiguration: unknown;
 }
@@ -41,6 +45,7 @@ What the mounted trees show: their merged configuration, earlier mounts
 winning per field, and how many checkout instances exposed options.
 */
 interface MountedCheckout {
+  readonly legacyCheckoutApi?: true;
   readonly config: CheckoutConfig | null;
   readonly mountCount: number;
 }
@@ -57,9 +62,13 @@ function findMountedOptions(root: unknown, rootDepth: number): MountedOptions | 
   while (typeof node === 'object' && node !== null && depth <= MAX_TREE_DEPTH) {
     const vnode = node as PreactVNode;
     const properties = vnode.__c?.props ?? {};
-    const options = properties.core?.options;
+    const options = properties.core?.options ?? properties._parentInstance?.options;
     if (options !== undefined && options !== null) {
-      return { options, paymentMethodsConfiguration: properties.paymentMethodsConfiguration };
+      return {
+        options,
+        paymentMethodsConfiguration: properties.paymentMethodsConfiguration,
+        legacyCheckoutApi: properties._parentInstance !== undefined,
+      };
     }
 
     const children = vnode.__k;
@@ -179,9 +188,11 @@ export function readMountedCheckout(
 ): MountedCheckout {
   const configs: CheckoutConfig[] = [];
   const instances = new Set<unknown>();
+  let hasLegacyMount = false;
 
   for (const mount of collectMountPoints(document, shadowRootOf)) {
     const mounted = findMountedOptions(mount.__k, 0);
+    if (mounted?.legacyCheckoutApi === true) hasLegacyMount = true;
     const config = mounted === null ? null : readMountedConfig(mounted);
     if (mounted === null || config === null) {
       continue;
@@ -191,5 +202,9 @@ export function readMountedCheckout(
     configs.push(config);
   }
 
-  return { config: mergeCheckoutConfigs(configs), mountCount: instances.size };
+  return {
+    config: mergeCheckoutConfigs(configs),
+    mountCount: instances.size,
+    ...(hasLegacyMount && { legacyCheckoutApi: true }),
+  };
 }

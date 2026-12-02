@@ -108,6 +108,13 @@ export function recordCheckoutInit(capture: CheckoutCapture): CheckoutCapture {
 }
 
 /**
+Records a checkout instance exposing the pre-v6 create API.
+*/
+export function recordLegacyCheckoutApi(capture: CheckoutCapture): CheckoutCapture {
+  return { ...capture, legacyCheckoutApi: true };
+}
+
+/**
 Reads option values from an Adyen request URL: the environment its host
 names, clientKey, locale, and countryCode parameters, and the locale of a
 translation file. Returns null for URLs that are not Adyen requests.
@@ -161,6 +168,7 @@ export function readCheckoutCapture(value: unknown): CheckoutCapture {
   const initCount = value['initCount'];
   return {
     captured: readCaptured(value['captured']),
+    ...(value['legacyCheckoutApi'] === true && { legacyCheckoutApi: true }),
     inferred,
     initCount: typeof initCount === 'number' && initCount > 0 ? initCount : 0,
     analytics: readCheckoutAnalytics(value['analytics']),

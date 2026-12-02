@@ -42,6 +42,24 @@ beforeEach(() => {
 });
 
 describe('readMountedCheckout', () => {
+  it('recognises v5 mounts through _parentInstance instead of core', () => {
+    mountTree('<div class="adyen-checkout__dropin"></div>', {
+      __c: { props: { _parentInstance: { options: { locale: 'nl-NL' } } } },
+    });
+    expect(readPage()).toEqual({
+      config: { locale: 'nl-NL' },
+      mountCount: 1,
+      legacyCheckoutApi: true,
+    });
+  });
+
+  it('keeps the v5 mount signal even when its options cannot be read', () => {
+    mountTree('<div class="adyen-checkout__dropin"></div>', {
+      __c: { props: { _parentInstance: { options: 42 } } },
+    });
+    expect(readPage()).toEqual({ config: null, mountCount: 0, legacyCheckoutApi: true });
+  });
+
   it('reads Adyen core options from a mounted Preact tree', () => {
     mountTree(
       '<div class="adyen-checkout__dropin"></div>',

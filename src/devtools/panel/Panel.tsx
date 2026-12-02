@@ -8,6 +8,7 @@ import {
 } from '../../popup/components/useScanLifecycle.js';
 import { chromeReportBrowser } from '../../popup/components/chrome-report-browser.js';
 import { EmptyState } from '../../popup/components/EmptyState.js';
+import { VersionOutdated } from '../../popup/components/VersionOutdated.js';
 import { InspectorIcon } from '../../popup/components/InspectorIcon.js';
 import { HealthTier } from '../../popup/components/HealthScore.js';
 import { useTheme } from '../../popup/components/useTheme.js';
@@ -125,6 +126,9 @@ function PanelState({
       </EmptyState>
     );
   }
+  if (result?.sdkSupport.status === 'unsupported') {
+    return <VersionOutdated version={result.sdkSupport.version} />;
+  }
   if (result === null && checkoutActivity.detected) {
     return (
       <EmptyState
@@ -158,7 +162,11 @@ export function Panel(): JSX.Element {
   useTheme();
   const session = useScanLifecycle(inspectedTab, chromeTabStateClient);
   const { result, scanning, error, scan } = session;
-  const isAvailable = result?.sdkPresence.detected === true && !scanning && error === null;
+  const isAvailable =
+    result?.sdkPresence.detected === true &&
+    result.sdkSupport.status !== 'unsupported' &&
+    !scanning &&
+    error === null;
   const scanIcon = isAvailable ? 'retry' : 'scan';
 
   function selectTabByKey(event: TargetedKeyboardEvent<HTMLDivElement>): void {

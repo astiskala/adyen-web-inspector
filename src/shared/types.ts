@@ -291,6 +291,10 @@ The capture record: everything the config interceptor observed in one
 frame, published on a page global for the page extractor.
 */
 export interface CheckoutCapture {
+  /**
+  True when an observed checkout instance exposes the pre-v6 create API.
+  */
+  readonly legacyCheckoutApi?: true;
   readonly captured: CapturedCheckoutOptions | null;
   /**
   Values inferred from partial signals, per signal; newer values win within a signal.
@@ -331,6 +335,10 @@ export interface ObservedCheckoutConfig {
 One frame's page extraction, produced by the page extractor in each accessible frame.
 */
 export interface PageExtractResult {
+  /**
+  True when the frame exposes the pre-v6 checkout API or mounted tree shape.
+  */
+  readonly legacyCheckoutApi?: true;
   readonly adyenMetadata: AdyenWebMetadata | null;
   readonly observedConfig: ObservedCheckoutConfig;
   /**
@@ -643,6 +651,15 @@ export interface SdkPresence {
   readonly source: 'metadata' | 'adyen-script' | 'none';
 }
 
+/**
+Whether reliable SDK evidence permits inspection under the v6+ support policy.
+Bundle-text versions are hints only and cannot establish support.
+*/
+export type SdkSupport =
+  | { readonly status: 'supported'; readonly version: string }
+  | { readonly status: 'unsupported'; readonly version: string | null }
+  | { readonly status: 'unknown' };
+
 // ─── Implementation Attributes ───────────────────────────────────────────────
 
 export type AdyenEnvironment = 'test' | 'live' | 'live-in';
@@ -724,6 +741,7 @@ export interface ScanResult {
   readonly pageUrl: string;
   readonly scannedAt: string;
   readonly sdkPresence: SdkPresence;
+  readonly sdkSupport: SdkSupport;
   readonly attributes: ImplementationAttributes;
   readonly checks: CheckResult[];
   readonly health: HealthScore;

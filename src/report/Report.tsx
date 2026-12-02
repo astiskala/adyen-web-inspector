@@ -15,6 +15,7 @@ import { InspectorIcon } from '../popup/components/InspectorIcon.js';
 import { HealthScore } from '../popup/components/HealthScore.js';
 import { StandardComplianceBadge } from '../popup/components/StandardComplianceBadge.js';
 import { IdentityCard } from '../popup/components/IdentityCard.js';
+import { VersionOutdated } from '../popup/components/VersionOutdated.js';
 import { CodeSection } from '../popup/components/CodeSection.js';
 import {
   FindingGrid,
@@ -183,6 +184,13 @@ The complete report for one scan, with export actions outside the printed conten
 */
 export function Report({ result, metadata, onExportJson, onExportPdf }: Properties): JSX.Element {
   useTheme();
+  if (result.sdkSupport.status === 'unsupported') {
+    return (
+      <main>
+        <VersionOutdated version={result.sdkSupport.version} />
+      </main>
+    );
+  }
   const projection = buildFindingProjection(result);
   const issues = groupIssuesByImpact(result.checks).flatMap((group) => group.issues);
   const totals = countBySeverity(issues);

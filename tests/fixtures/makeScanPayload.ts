@@ -1,5 +1,6 @@
 import { runChecks } from '../../src/background/checks/index';
 import { calculateHealthScore } from '../../src/shared/health';
+import { readSdkSupport } from '../../src/shared/sdk-support';
 import { computeStandardCompliance } from '../../src/shared/standard-compliance';
 import type {
   ScanPayload,
@@ -80,7 +81,7 @@ Creates default Adyen metadata with optional field overrides.
 */
 export function makeAdyenMetadata(overrides: Partial<AdyenWebMetadata> = {}): AdyenWebMetadata {
   return {
-    version: '5.67.0',
+    version: '6.31.0',
     bundleType: 'esm',
     variants: ['dropin'],
     ...overrides,
@@ -136,8 +137,8 @@ Creates detected/latest version info for scan fixtures.
 */
 export function makeVersionInfo(overrides: Partial<VersionInfo> = {}): VersionInfo {
   return {
-    detected: '5.67.0',
-    latest: '5.68.0',
+    detected: '6.31.0',
+    latest: '6.40.0',
     ...overrides,
   };
 }
@@ -150,7 +151,7 @@ export function makeAnalytics(
   events: Partial<Omit<CheckoutAnalytics, 'sdk'>> = {}
 ): CheckoutAnalytics {
   return {
-    sdk: { flavor: 'dropin', version: '5.67.0', buildType: 'esm', locale: 'en-US', ...sdk },
+    sdk: { flavor: 'dropin', version: '6.31.0', buildType: 'esm', locale: 'en-US', ...sdk },
     rendered: [],
     paymentMethods: [],
     ...events,
@@ -205,6 +206,7 @@ export function makeScanResult(overrides: Partial<ScanResult> = {}): ScanResult 
     pageUrl: payload.pageUrl,
     scannedAt: payload.scannedAt,
     ...conclusions,
+    sdkSupport: readSdkSupport(payload.versionInfo, payload.page),
     checks,
     health: calculateHealthScore(checks),
     standardCompliance: computeStandardCompliance(

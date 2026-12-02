@@ -229,7 +229,11 @@ function extract(): PageExtractResult {
 
   const metadata = extractMetadata(g);
   const shadowRootOf = readShadowRootRecord(g[PAGE_GLOBALS.shadowRoots]);
-  const { config: componentConfig, mountCount } = readMountedCheckout(document, shadowRootOf);
+  const {
+    config: componentConfig,
+    mountCount,
+    legacyCheckoutApi,
+  } = readMountedCheckout(document, shadowRootOf);
   const capture = readCheckoutCapture(g[PAGE_GLOBALS.checkoutCapture]);
   const isApiKeyDetected = isApiKeyExposed(capture);
   const dom = readCheckoutDom(document, shadowRootOf);
@@ -237,6 +241,9 @@ function extract(): PageExtractResult {
 
   return {
     adyenMetadata: metadata,
+    ...((legacyCheckoutApi === true || capture.legacyCheckoutApi === true) && {
+      legacyCheckoutApi: true,
+    }),
     observedConfig: {
       captured: capture.captured,
       component: componentConfig,

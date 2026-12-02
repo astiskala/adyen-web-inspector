@@ -29,6 +29,7 @@ export function isScanResult(value: unknown): value is ScanResult {
     typeof value['pageUrl'] === 'string' &&
     typeof value['scannedAt'] === 'string' &&
     isRecord(value['sdkPresence']) &&
+    isRecord(value['sdkSupport']) &&
     isRecord(value['attributes']) &&
     Array.isArray(value['checks']) &&
     isRecord(value['health']) &&

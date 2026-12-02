@@ -65,6 +65,9 @@ function ScanState({
       </EmptyState>
     );
   }
+  if (session.result?.sdkSupport.status === 'unsupported') {
+    return <VersionOutdated version={session.result.sdkSupport.version} />;
+  }
   if (!detected || session.result !== null) {
     return (
       <EmptyState
@@ -148,7 +151,11 @@ Popup root for the scan and settings views.
 export function Popup(): JSX.Element {
   const session = useScanLifecycle(activeTab, chromeTabStateClient);
   const { result, scan, scanning, error } = session;
-  const hasResult = result?.sdkPresence.detected === true && !scanning && error === null;
+  const hasResult =
+    result?.sdkPresence.detected === true &&
+    result.sdkSupport.status !== 'unsupported' &&
+    !scanning &&
+    error === null;
   const { theme, setTheme } = useTheme();
   const [detailed, updateDetail] = useState(
     () => globalThis.localStorage.getItem(DETAIL_KEY) === 'detailed'

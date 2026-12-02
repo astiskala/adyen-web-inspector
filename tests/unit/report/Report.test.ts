@@ -55,6 +55,14 @@ function makeCheck(overrides: Partial<CheckResult>): CheckResult {
 }
 
 describe('Report', () => {
+  it('renders an upgrade message without export controls for an unsupported handoff', () => {
+    const host = renderReport(makeResult({ sdkSupport: { status: 'unsupported', version: null } }));
+    expect(host.textContent).toContain('Adyen Web version outdated');
+    expect(host.textContent).toContain('an Adyen Web version below v6');
+    expect(host.querySelectorAll('button')).toHaveLength(0);
+    expect(host.textContent).not.toContain('Integration health report');
+  });
+
   it('filters findings without deleting the rows needed for the PDF', async () => {
     const host = renderReport(
       makeResult({
