@@ -112,15 +112,21 @@ describe('check catalog documentation', () => {
       .filter((entry) => entry.possibleSeverities.includes('notice'))
       .map((entry) => entry.id);
 
-    expect(new Set(listed).size).toBe(listed.length);
-    expect(listed.toSorted(byText)).toEqual(noticeIds.toSorted(byText));
+    expect(listIds(lowSection)).toHaveLength(new Set(listIds(lowSection)).size);
+    expect(listIds(manualSection)).toHaveLength(new Set(listIds(manualSection)).size);
+    expect([...new Set(listed)].toSorted(byText)).toEqual(noticeIds.toSorted(byText));
 
     const lowIds = new Set(listIds(lowSection));
     for (const payload of [makeScanPayload(), makeAdyenPayload()]) {
       for (const check of ALL_CHECKS) {
         const outcome = runCheck(check, payload);
         if (outcome.severity === 'notice') {
-          expect(lowIds.has(check.id), check.id).toBe(outcome.impact === 'low');
+          expect(
+            outcome.impact === 'low'
+              ? lowIds.has(check.id)
+              : listIds(manualSection).includes(check.id),
+            check.id
+          ).toBe(true);
         }
       }
     }

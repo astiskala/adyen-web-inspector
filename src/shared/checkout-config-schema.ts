@@ -172,6 +172,20 @@ function copyStateDataOptions(
   if (entries.length > 0) target.stateDataOptionsByMethod = Object.fromEntries(entries);
 }
 
+/**
+Keeps the locale keys of AdyenCheckout's custom translations, never their text.
+*/
+function copyTranslationLocales(
+  options: PlainRecord,
+  placement: CallbackSource,
+  target: MutableConfig
+): void {
+  const translations = options['translations'];
+  if (placement === 'checkout' && isPlainRecord(translations)) {
+    target.customTranslationLocales = Object.keys(translations);
+  }
+}
+
 function readCallbackSource(callback: unknown): string | undefined {
   if (typeof callback !== 'function') return undefined;
   try {
@@ -216,6 +230,7 @@ export function readCheckoutOptions(
     if (value !== undefined) config[key] = value;
   }
 
+  copyTranslationLocales(raw, placement, config);
   const riskEnabled = readRiskEnabled(raw);
   if (riskEnabled !== undefined) config.riskEnabled = riskEnabled;
   const analyticsEnabled = readModuleToggle(raw['analytics']);

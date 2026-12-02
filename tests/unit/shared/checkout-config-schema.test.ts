@@ -295,3 +295,20 @@ describe('readCheckoutOptions callback source', () => {
     expect(config).not.toHaveProperty('onSubmitSources');
   });
 });
+
+describe('custom translation capture', () => {
+  it('captures only locale keys from AdyenCheckout translations', () => {
+    expect(
+      readCheckoutOptions(
+        { translations: { en_GB: { pay: 'Private text' }, 'fr-CH': {} } },
+        'checkout'
+      )
+    ).toEqual({ customTranslationLocales: ['en_GB', 'fr-CH'] });
+    expect(readCheckoutOptions({ translations: {} }, 'checkout')).toEqual({
+      customTranslationLocales: [],
+    });
+    expect(readCheckoutOptions({ translations: { en_GB: {} } }, 'component')).toEqual({});
+    expect(readCheckoutOptions({ translations: null }, 'checkout')).toEqual({});
+    expect(readCheckoutOptions({ translations: [] }, 'checkout')).toEqual({});
+  });
+});

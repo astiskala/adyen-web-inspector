@@ -126,11 +126,11 @@ describe('auth-locale', () => {
     expect(authLocale.run(payload).severity).toBe('pass');
   });
 
-  it('warns when locale is unsupported by Adyen Web translations', () => {
+  it('notices same-language fallback in Adyen Web translations', () => {
     const payload = makeAdyenPayload({}, { locale: 'en-GB' });
     const result = authLocale.run(payload);
-    expect(result.severity).toBe('warn');
-    expect(result.title).toContain('not in the supported Adyen Web translations list');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
+    expect(result.title).toContain('en-US');
   });
 
   it('warns when locale is missing from verified config', () => {
@@ -305,5 +305,40 @@ describe('auth-country-code edge cases', () => {
     const result = authCountryCode.run(payload);
     expect(result.severity).toBe('notice');
     expect(result.detail).toContain('in JSON the page parsed');
+  });
+});
+
+describe('SDK locale resolution', () => {
+  it.each(['EN_us', 'fr_fr', 'AR'])('passes normalized locale %s', (locale) => {
+    expect(authLocale.run(makeAdyenPayload({}, { locale })).severity).toBe('pass');
+  });
+  it.each([
+    ['fr-CH', 'fr-FR'],
+    ['de-AT', 'de-DE'],
+    ['en-GB', 'en-US'],
+  ])('reports %s fallback to %s', (locale, fallback) => {
+    const result = authLocale.run(makeAdyenPayload({}, { locale }));
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
+    expect(result.detail).toContain(fallback);
+    expect(result.detail).toContain('amounts and dates');
+  });
+  it('passes a custom locale after normalization', () => {
+    const payload = makeAdyenPayload({}, { locale: 'en-GB', customTranslationLocales: ['en_GB'] });
+    expect(authLocale.run(payload).severity).toBe('pass');
+  });
+  it('does not trust inferred translation keys', () => {
+    const page = makeCheckoutPage({
+      observedConfig: {
+        captured: makeCapturedCheckoutConfig({ locale: 'en-GB' }),
+        inferred: { 'page-json': { customTranslationLocales: ['en-GB'] } },
+      },
+    });
+    const result = authLocale.run(makeScanPayload({ page }));
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
+  });
+  it.each(['xx-XX', 'en-US-extra'])('warns when %s defaults to en-US', (locale) => {
+    const result = authLocale.run(makeAdyenPayload({}, { locale }));
+    expect(result.severity).toBe('warn');
+    expect(result.title).toContain('falls back to en-US');
   });
 });

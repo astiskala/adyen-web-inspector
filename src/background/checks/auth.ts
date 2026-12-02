@@ -4,7 +4,8 @@ and locale.
 */
 
 import { readAdyenEndpoint } from '../../shared/adyen-endpoint.js';
-import { ADYEN_WEB_TRANSLATION_LOCALES, ORIGIN_KEY_PREFIX } from '../../shared/constants.js';
+import { ORIGIN_KEY_PREFIX } from '../../shared/constants.js';
+import { resolveCheckoutLocale } from '../../shared/checkout-locale.js';
 import { readCheckoutField } from '../../shared/scan-evidence.js';
 import type { InferenceSignal } from '../../shared/types.js';
 import { SKIP_REASONS } from './constants.js';
@@ -52,9 +53,12 @@ const STRINGS = {
   LOCALE_MISSING_WARN_REMEDIATION:
     'Set the locale property in your AdyenCheckout configuration to an IETF language tag (such as en-US or nl-NL) that is supported by Adyen Web. This ensures consistent language and number formatting for shoppers regardless of their browser settings.',
   LOCALE_MISSING_WARN_URL: 'https://docs.adyen.com/online-payments/build-your-integration/',
+  LOCALE_FALLBACK_REMEDIATION:
+    'Use a supported locale for the intended market, or add custom translations keyed by that locale to preserve its amount and date formatting.',
+  // LOCALE_FALLBACK_TITLE and DETAIL stay inline (dynamic: requested and resolved locales).
   // LOCALE_UNSUPPORTED_WARN_TITLE stays inline (dynamic: uses config.locale)
   LOCALE_UNSUPPORTED_WARN_DETAIL:
-    'Use a locale that exists in Adyen Web server translations to avoid unexpected language fallback.',
+    'No supported translation locale shares the requested language. Adyen Web falls back to en-US for language, amounts, and dates.',
   LOCALE_UNSUPPORTED_WARN_REMEDIATION:
     'Update the locale property in your AdyenCheckout configuration to a locale string included in the Adyen Web server translations list. Using an unsupported locale may result in an unexpected language fallback for shoppers.',
   LOCALE_UNSUPPORTED_WARN_URL:
@@ -71,9 +75,6 @@ const STRINGS = {
 } as const;
 
 const CATEGORY = 'auth' as const;
-const SUPPORTED_LOCALES = new Set<string>(
-  ADYEN_WEB_TRANSLATION_LOCALES.map((l) => l.toLowerCase())
-);
 const REJECTED_STATUS_CODES = new Set([401, 403]);
 
 /**
@@ -182,14 +183,31 @@ export const AUTH_CHECKS = createRegistry(CATEGORY)
           `locale "${locale}" was observed ${inferredFrom(evidence.signal)}, but its presence in checkout configuration could not be verified.`
         );
       }
-      return SUPPORTED_LOCALES.has(locale.toLowerCase())
-        ? pass(STRINGS.LOCALE_PASS_TITLE)
-        : warn(
-            `locale "${locale}" is not in the supported Adyen Web translations list.`,
-            STRINGS.LOCALE_UNSUPPORTED_WARN_DETAIL,
-            STRINGS.LOCALE_UNSUPPORTED_WARN_REMEDIATION,
-            STRINGS.LOCALE_UNSUPPORTED_WARN_URL
-          );
+      const translations = readCheckoutField(payload, 'customTranslationLocales', {
+        includeInferred: false,
+      });
+      const resolved = resolveCheckoutLocale(
+        locale,
+        translations.state === 'present' ? translations.value : []
+      );
+      if (resolved.match === 'exact') return pass(STRINGS.LOCALE_PASS_TITLE);
+      if (resolved.match === 'language') {
+        return {
+          ...notice(
+            `locale "${locale}" falls back to "${resolved.locale}".`,
+            `Adyen Web uses the requested language, but formats amounts and dates for ${resolved.locale}.`,
+            STRINGS.LOCALE_FALLBACK_REMEDIATION,
+            STRINGS.LOCALE_MISSING_WARN_URL
+          ),
+          impact: 'low',
+        };
+      }
+      return warn(
+        `locale "${locale}" falls back to en-US.`,
+        STRINGS.LOCALE_UNSUPPORTED_WARN_DETAIL,
+        STRINGS.LOCALE_UNSUPPORTED_WARN_REMEDIATION,
+        STRINGS.LOCALE_UNSUPPORTED_WARN_URL
+      );
     }
 
     if (evidence.state === 'unobserved' && evidence.reason === 'no-config') {

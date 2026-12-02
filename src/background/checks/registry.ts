@@ -17,6 +17,7 @@ import { getDefaultImpact } from '../../shared/results.js';
 Result of a check runner before ID and Category are injected.
 */
 export interface CheckOutcome {
+  readonly impact?: CheckImpact;
   readonly severity: Severity;
   readonly title: string;
   readonly detail?: string;
@@ -101,7 +102,7 @@ class CheckRegistry {
       category,
       run: (payload, conclusions) => {
         const outcome = run(payload, { ...helpers, ...conclusions });
-        const impact = outcomeImpact(outcome.severity, policy);
+        const impact = outcome.impact ?? outcomeImpact(outcome.severity, policy);
         return {
           ...outcome,
           id,

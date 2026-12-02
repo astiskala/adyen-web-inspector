@@ -481,6 +481,10 @@ export interface StateDataOptions {
 }
 
 export interface CheckoutConfig {
+  /**
+  Locale keys in merchant translations, without retaining translation content.
+  */
+  readonly customTranslationLocales?: readonly string[];
   readonly clientKey?: string;
   readonly environment?: string;
   readonly locale?: string;
