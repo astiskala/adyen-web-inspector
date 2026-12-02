@@ -276,6 +276,16 @@ describe('isUrlAllowedByCsp wildcard sources', () => {
     expect(isUrlAllowedByCsp(policy, 'img-src', 'http://cdn.example/a.png', page)).toBe(true);
     expect(isUrlAllowedByCsp(policy, 'img-src', 'data:image/png;base64,AAAA', page)).toBe(false);
   });
+  it('lets a * host match any host, on the scheme and port the source allows', () => {
+    const page = 'https://merchant.example/checkout';
+    const isAllowed = (csp: string, url: string): boolean =>
+      isUrlAllowedByCsp(parseCsp(csp), 'img-src', url, page);
+
+    expect(isAllowed('img-src https://*', 'https://cdn.example/a.png')).toBe(true);
+    expect(isAllowed('img-src http://*', 'https://cdn.example/a.png')).toBe(true);
+    expect(isAllowed('img-src https://*', 'http://cdn.example/a.png')).toBe(false);
+    expect(isAllowed('img-src https://*', 'https://cdn.example:8443/a.png')).toBe(false);
+  });
 });
 
 describe('readScriptAllowance nonces', () => {

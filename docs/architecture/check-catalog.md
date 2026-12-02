@@ -190,6 +190,11 @@ script, so under `'strict-dynamic'` they count as allowed.
 and `utility/v1/`, so a path-restricted source that allows only `v1/` still warns about BIN
 lookups.
 
+Following CSP Level 3, a `*` host in a source such as `https://*` matches any host on the
+scheme's default port, and `http:` and `http://*` also match HTTPS. `*`, `https:`, `http:`,
+`https://*`, and `http://*` all count as allowing every HTTPS origin, for example for issuer 3DS
+frames under `security-csp-frame-src`.
+
 ## Maintenance Checklist
 
 When adding, removing, or renaming a check:

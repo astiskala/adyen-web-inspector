@@ -49,7 +49,7 @@ interface EnforcedPagePolicy {
   */
   governing: (directive: CspDirective) => readonly (GoverningSources | null)[];
   /**
-  Returns the first governing source list that allows neither `*` nor `https:`.
+  Returns the first governing source list that does not allow every HTTPS origin (`*`, `https:`, `https://*`, or their http forms).
   */
   restrictive: (directive: CspDirective) => GoverningSources | undefined;
   /**
@@ -94,8 +94,16 @@ export function readDocumentHeader(payload: ScanPayload, name: string): Document
   return value === undefined ? { state: 'absent' } : { state: 'present', value };
 }
 
+/**
+Sources that allow every HTTPS origin: http sources also match their secure upgrade.
+*/
+const ANY_HTTPS_SOURCES: ReadonlySet<string> = new Set([
+  '*',
+  ...['https', 'http'].flatMap((scheme) => [`${scheme}:`, `${scheme}://*`]),
+]);
+
 function isAnySourceAllowed(governing: GoverningSources): boolean {
-  return governing.sources.includes('*') || governing.sources.includes('https:');
+  return governing.sources.some((source) => ANY_HTTPS_SOURCES.has(source.toLowerCase()));
 }
 
 const ALLOWANCE_PRECEDENCE: readonly PageScriptAllowance[] = [

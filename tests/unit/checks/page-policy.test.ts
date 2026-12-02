@@ -65,6 +65,17 @@ describe('readPagePolicy', () => {
     );
   });
 
+  it('treats every source that allows all HTTPS origins as unrestrictive', () => {
+    for (const broad of ['https://*', 'HTTP:', 'http://*', '*', 'https:']) {
+      const policy = policyFor(`frame-src ${broad}`);
+      if (policy.status !== 'enforced') throw new Error('Expected an enforced policy');
+      expect(policy.restrictive('frame-src')).toBeUndefined();
+    }
+    const narrow = policyFor('frame-src https://*.adyen.com');
+    if (narrow.status !== 'enforced') throw new Error('Expected an enforced policy');
+    expect(narrow.restrictive('frame-src')?.directive).toBe('frame-src');
+  });
+
   it('exposes governing sources, restrictive policies and declared directives', () => {
     const policy = policyFor("default-src 'self'; report-to csp", 'frame-src *');
     if (policy.status !== 'enforced') throw new Error('Expected an enforced policy');

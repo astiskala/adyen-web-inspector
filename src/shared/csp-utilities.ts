@@ -90,7 +90,8 @@ function isPathMatching(path: string | undefined, resource: URL): boolean {
 /**
 Matches a host source such as `https://*.adyen.com:443/path` against a
 resource URL, following CSP Level 3: a source without a scheme takes the
-page's, hosts and schemes are case-insensitive, and paths are not.
+page's, a `*` host matches any host, hosts and schemes are
+case-insensitive, and paths are not.
 */
 function isHostSourceMatchingUrl(source: string, resource: URL, page: URL): boolean {
   const [, scheme, wildcard, sourceHost, port, path] = HOST_SOURCE.exec(source) ?? [];
@@ -98,7 +99,9 @@ function isHostSourceMatchingUrl(source: string, resource: URL, page: URL): bool
   const host = sourceHost.toLowerCase();
   const sourceScheme = scheme === undefined ? page.protocol : `${scheme.toLowerCase()}:`;
   const isHostMatches =
-    wildcard === '*.' ? resource.hostname.endsWith(`.${host}`) : resource.hostname === host;
+    wildcard === '*.'
+      ? resource.hostname.endsWith(`.${host}`)
+      : host === '*' || resource.hostname === host;
   return (
     isSchemeMatching(sourceScheme, resource.protocol) &&
     isHostMatches &&
