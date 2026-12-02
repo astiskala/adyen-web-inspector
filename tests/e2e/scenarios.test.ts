@@ -41,6 +41,8 @@ test('Sessions Drop-in exposes configuration and meets frontend criteria', async
   expect(requireCheck(result, 'callback-on-payment-failed').severity).toBe('pass');
   expect(requireCheck(result, 'callback-before-submit').severity).toBe('info');
   expect(requireCheck(result, 'risk-df-iframe').severity).toBe('pass');
+  expect(result.payload.page.deviceFingerprintObserved).toBe(true);
+  expect(result.payload.page.iframes.some((iframe) => iframe.name === 'dfIframe')).toBe(false);
   expect(requireCheck(result, '3p-cookiebot-auto-blocking').severity).toBe('pass');
   expect(requireCheck(result, 'security-csp-present').severity).toBe('warn');
   expect(requireCheck(result, 'security-api-key-exposed').severity).toBe('pass');

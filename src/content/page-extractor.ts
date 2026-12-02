@@ -241,6 +241,7 @@ function extract(): PageExtractResult {
 
   return {
     adyenMetadata: metadata,
+    ...(capture.deviceFingerprintObserved === true && { deviceFingerprintObserved: true }),
     ...((legacyCheckoutApi === true || capture.legacyCheckoutApi === true) && {
       legacyCheckoutApi: true,
     }),

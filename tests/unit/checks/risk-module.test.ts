@@ -14,6 +14,12 @@ const riskIframe = requireCheck(RISK_CHECKS, 'risk-df-iframe');
 const riskNotDisabled = requireCheck(RISK_CHECKS, 'risk-module-not-disabled');
 
 describe('risk-df-iframe', () => {
+  it('passes for an iframe observed earlier and removed by the SDK', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({ hasDropinDOM: true, deviceFingerprintObserved: true }),
+    });
+    expect(riskIframe.run(payload).severity).toBe('pass');
+  });
   it('passes when dfIframe is present', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({

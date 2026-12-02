@@ -125,6 +125,14 @@ describe('readRequestInference', () => {
 });
 
 describe('readCheckoutCapture', () => {
+  it('reads only a true fingerprint sighting flag', () => {
+    expect(readCheckoutCapture({ deviceFingerprintObserved: true }).deviceFingerprintObserved).toBe(
+      true
+    );
+    expect(
+      readCheckoutCapture({ deviceFingerprintObserved: 'true' }).deviceFingerprintObserved
+    ).toBeUndefined();
+  });
   it('records and reads only a true legacy checkout API flag', () => {
     const capture = recordLegacyCheckoutApi(EMPTY_CHECKOUT_CAPTURE);
     expect(readCheckoutCapture(capture)).toEqual({

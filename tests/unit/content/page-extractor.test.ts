@@ -67,6 +67,13 @@ afterEach(() => {
 });
 
 describe('page extractor', () => {
+  it('publishes a durable fingerprint sighting without a live iframe', async () => {
+    pageGlobals[PAGE_GLOBALS.checkoutCapture] = { deviceFingerprintObserved: true };
+    await expect(extractPage()).resolves.toMatchObject({
+      deviceFingerprintObserved: true,
+      iframes: [],
+    });
+  });
   it('publishes legacy API evidence from the capture record', async () => {
     pageGlobals[PAGE_GLOBALS.checkoutCapture] = { legacyCheckoutApi: true };
     await expect(extractPage()).resolves.toMatchObject({ legacyCheckoutApi: true });

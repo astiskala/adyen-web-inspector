@@ -28,6 +28,7 @@ const FIELD_SCOPE = {
   observedConfig: 'all-frames',
   analytics: 'all-frames',
   componentMountCount: 'selected',
+  deviceFingerprintObserved: 'selected',
   hasDropinDOM: 'selected-or-merchant',
   hasCardDOM: 'selected-or-merchant',
   hasNewCardFormDOM: 'selected-or-merchant',

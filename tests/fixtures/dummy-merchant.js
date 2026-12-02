@@ -38,8 +38,10 @@ async function runScenario() {
     );
     const fingerprint = globalThis.document.createElement('iframe');
     fingerprint.name = 'dfIframe';
-    fingerprint.src = 'about:blank';
+    fingerprint.src =
+      'https://checkoutshopper-test.adyen.com/checkoutshopper/assets/html/test_dummy/dfp.1.0.0.html';
     globalThis.document.body.append(fingerprint);
+    fingerprint.remove();
   } else if (scenario === 'sessions-server') {
     const session = await globalThis
       .fetch('/api/sessions', { method: 'POST' })
@@ -95,8 +97,10 @@ async function runScenario() {
     new globalThis.AdyenWeb.Card(checkout, { hasHolderName: true }).mount('#checkout');
     const fingerprint = globalThis.document.createElement('iframe');
     fingerprint.name = 'dfIframe';
-    fingerprint.src = 'about:blank';
+    fingerprint.src =
+      'https://checkoutshopper-test.adyen.com/checkoutshopper/assets/html/test_dummy/dfp.1.0.0.html';
     globalThis.document.body.append(fingerprint);
+    fingerprint.remove();
   } else if (scenario === 'component-callbacks') {
     const checkout = await globalThis.AdyenWeb.AdyenCheckout({
       environment: 'test',

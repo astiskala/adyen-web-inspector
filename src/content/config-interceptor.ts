@@ -28,7 +28,12 @@ import {
 } from '../shared/checkout-capture.js';
 import { readCheckoutOptions } from '../shared/checkout-config-schema.js';
 import { readObservedRequest } from '../shared/observed-requests.js';
-import { PAGE_GLOBALS, type PageGlobalValues } from '../shared/constants.js';
+import {
+  DF_IFRAME_NAME,
+  DF_IFRAME_URL_PATTERN,
+  PAGE_GLOBALS,
+  type PageGlobalValues,
+} from '../shared/constants.js';
 import {
   createShadowRootRecord,
   recordAttachedShadowRoot,
@@ -79,6 +84,37 @@ import type { CallbackSource, CheckoutCapture } from '../shared/types.js';
   function captureConfig(raw: unknown, source: CallbackSource): void {
     commit(recordCheckoutOptions(capture, raw, source));
   }
+
+  /**
+  Keeps iframe creation evidence after the risk module removes its DOM.
+  Added subtrees remain readable even when removed before the observer runs.
+  */
+  function observeFingerprint(node: Node): void {
+    if (!(node instanceof Element)) return;
+    const frames = [...node.querySelectorAll('iframe')];
+    if (node instanceof HTMLIFrameElement) frames.push(node);
+    if (
+      frames.some((frame) => frame.name === DF_IFRAME_NAME || DF_IFRAME_URL_PATTERN.test(frame.src))
+    ) {
+      commit({ ...capture, deviceFingerprintObserved: true });
+    }
+  }
+
+  attempt(() => {
+    new MutationObserver((mutations) => {
+      attempt(() => {
+        for (const mutation of mutations) {
+          observeFingerprint(mutation.target);
+          for (const node of mutation.addedNodes) observeFingerprint(node);
+        }
+      });
+    }).observe(document, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['name', 'src'],
+    });
+  });
 
   // ---------------------------------------------------------------------------
   // Call observation

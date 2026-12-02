@@ -130,6 +130,31 @@ describe('config-interceptor', () => {
   });
 
   describe('SDK globals', () => {
+    it('durably records a fingerprint iframe removed before scanning', async () => {
+      const iframe = document.createElement('iframe');
+      iframe.name = 'dfIframe';
+      document.body.append(iframe);
+      iframe.remove();
+      await Promise.resolve();
+      expect(getCapture()?.deviceFingerprintObserved).toBe(true);
+    });
+
+    it('records fingerprint URLs in added subtrees and attribute changes', async () => {
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = '<iframe src="https://example.test/dfp.1.0.0.html"></iframe>';
+      document.body.append(wrapper);
+      wrapper.remove();
+      await Promise.resolve();
+      expect(getCapture()?.deviceFingerprintObserved).toBe(true);
+      const iframe = document.createElement('iframe');
+      document.body.append(iframe, document.createTextNode('text'));
+      await Promise.resolve();
+      iframe.name = 'dfIframe';
+      await Promise.resolve();
+      expect(getCapture()?.deviceFingerprintObserved).toBe(true);
+      iframe.remove();
+    });
+
     it('does not label a v6 Core without create as a legacy checkout', async () => {
       installAdyenCheckoutFactory(async () => ({ options: {}, createFromAction: (): void => {} }));
       await callAdyenCheckout({});

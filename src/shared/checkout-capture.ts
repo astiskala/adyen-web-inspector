@@ -168,6 +168,7 @@ export function readCheckoutCapture(value: unknown): CheckoutCapture {
   const initCount = value['initCount'];
   return {
     captured: readCaptured(value['captured']),
+    ...(value['deviceFingerprintObserved'] === true && { deviceFingerprintObserved: true }),
     ...(value['legacyCheckoutApi'] === true && { legacyCheckoutApi: true }),
     inferred,
     initCount: typeof initCount === 'number' && initCount > 0 ? initCount : 0,

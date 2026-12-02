@@ -18,12 +18,13 @@ const STRINGS = {
   DF_IFRAME_DISABLED_SKIP_REASON:
     'Risk data collection is disabled in checkout configuration, so no device fingerprint iframe is expected; the risk module check reports this.',
   DF_IFRAME_PASS_TITLE: 'Device fingerprint iframe loaded.',
-  DF_IFRAME_PASS_DETAIL: 'Adyen risk module device fingerprinting is active.',
+  DF_IFRAME_PASS_DETAIL:
+    'Adyen device fingerprint iframe creation was observed; this does not verify successful fingerprint collection.',
   DF_IFRAME_WARN_TITLE: 'Device fingerprint iframe was not detected.',
   DF_IFRAME_WARN_DETAIL:
-    "The device fingerprint iframe provides signals to Adyen's risk engine; without it, fraud scoring is degraded, increasing chargeback risk.",
+    'No device fingerprint iframe activity was observed. Fingerprinting runs once at checkout initialisation and its iframe is removed after completion or error, so a late scan alone cannot prove it was blocked.',
   DF_IFRAME_WARN_REMEDIATION:
-    'Verify that the Adyen risk module is enabled and that your Content-Security-Policy allows the Adyen device fingerprinting iframe to load. Check that no browser extension or content blocker on the test device is preventing the iframe from being created.',
+    'Reload the checkout page with the inspector installed and scan again. If no activity is observed, verify that risk is enabled and that CSP, browser extensions, or content blockers are not preventing the fingerprint iframe from loading.',
   DF_IFRAME_WARN_URL: RISK_MANAGEMENT_URL,
   MODULE_SKIP_TITLE: 'Risk module setting check skipped.',
   MODULE_PARTIAL_SKIP_REASON: 'Risk setting was not visible in partial checkout configuration.',
@@ -59,6 +60,7 @@ export const RISK_CHECKS = createRegistry(CATEGORY)
 
       const { page, capturedRequests } = payload;
       const hasDfIframe =
+        page.deviceFingerprintObserved === true ||
         page.iframes.some((f) => f.name === DF_IFRAME_NAME) ||
         capturedRequests.some((r) => DF_IFRAME_URL_PATTERN.test(r.url));
 

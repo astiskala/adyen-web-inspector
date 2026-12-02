@@ -292,6 +292,10 @@ frame, published on a page global for the page extractor.
 */
 export interface CheckoutCapture {
   /**
+  A device fingerprint iframe was observed, even if the SDK later removed it.
+  */
+  readonly deviceFingerprintObserved?: true;
+  /**
   True when an observed checkout instance exposes the pre-v6 create API.
   */
   readonly legacyCheckoutApi?: true;
@@ -335,6 +339,10 @@ export interface ObservedCheckoutConfig {
 One frame's page extraction, produced by the page extractor in each accessible frame.
 */
 export interface PageExtractResult {
+  /**
+  A device fingerprint iframe was observed during this document's lifetime.
+  */
+  readonly deviceFingerprintObserved?: true;
   /**
   True when the frame exposes the pre-v6 checkout API or mounted tree shape.
   */
