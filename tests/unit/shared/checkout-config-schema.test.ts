@@ -52,12 +52,9 @@ describe('readCheckoutOptions', () => {
     expect(readCheckoutOptions({ risk: null, analytics: null }, 'checkout')).toEqual({});
   });
 
-  it('reads the legacy riskEnabled option', () => {
-    expect(readCheckoutOptions({ riskEnabled: false }, 'checkout')).toEqual({ riskEnabled: false });
-    expect(readCheckoutOptions({ riskEnabled: (): void => {} }, 'checkout')).toEqual({});
-    expect(
-      readCheckoutOptions({ risk: { enabled: true }, riskEnabled: false }, 'checkout')
-    ).toEqual({ riskEnabled: true });
+  it('reads risk only from AdyenCheckout risk.enabled, the one setting Adyen Web reads', () => {
+    expect(readCheckoutOptions({ riskEnabled: false }, 'checkout')).toEqual({});
+    expect(readCheckoutOptions({ risk: { enabled: false } }, 'component')).toEqual({});
   });
 
   it('flags session and installment objects by presence', () => {
@@ -212,7 +209,7 @@ describe('readCheckoutOptions', () => {
   it.each([
     { risk: {}, analytics: {} },
     { risk: null },
-    { risk: { enabled: false }, analytics: { enabled: false }, session: { id: 's1' } },
+    { analytics: { enabled: false }, session: { id: 's1' } },
   ])('maps %j identically for checkout and component placements', (options) => {
     const checkout = readCheckoutOptions(options, 'checkout');
     const component = readCheckoutOptions(options, 'component');

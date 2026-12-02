@@ -33,7 +33,7 @@ const STRINGS = {
   MODULE_WARN_DETAIL:
     "Disabling browser data collection removes device signals used by Adyen's risk engine and can reduce fraud detection effectiveness.",
   MODULE_WARN_REMEDIATION:
-    'Remove risk.enabled: false (or legacy riskEnabled: false) from your AdyenCheckout configuration unless you have intentionally disabled browser data collection after assessing the fraud-detection impact.',
+    'Remove risk.enabled: false from your AdyenCheckout configuration unless you have intentionally disabled browser data collection after assessing the fraud-detection impact.',
   MODULE_WARN_URL: RISK_MANAGEMENT_URL,
   HOLDER_NAME_SKIP_TITLE: 'Cardholder name field check skipped.',
   HOLDER_NAME_SKIP_REASON: 'No rendered new-card form was detected.',

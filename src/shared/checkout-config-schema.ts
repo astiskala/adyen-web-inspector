@@ -79,10 +79,6 @@ function readModuleToggle(value: unknown): boolean | undefined {
   return isPlainRecord(value) ? readBoolean(value['enabled']) : undefined;
 }
 
-function readRiskEnabled(options: PlainRecord): boolean | undefined {
-  return readModuleToggle(options['risk']) ?? readBoolean(options['riskEnabled']);
-}
-
 /**
 Payment method types whose per-method configuration hides the pay button.
 */
@@ -210,6 +206,20 @@ function copyCallbacks(
 }
 
 /**
+Options whose meaning depends on being set on AdyenCheckout: Adyen Web reads
+`risk` there only, `showPayButton` there applies to every component, and
+`installmentOptions` there is the global placement v6 removed.
+*/
+function copyCheckoutOnlyOptions(options: PlainRecord, target: MutableConfig): void {
+  const riskEnabled = readModuleToggle(options['risk']);
+  if (riskEnabled !== undefined) target.riskEnabled = riskEnabled;
+  if (isPlainRecord(options['installmentOptions'])) target.installmentOptions = true;
+  if (typeof options['showPayButton'] === 'boolean') {
+    target.showPayButton = options['showPayButton'];
+  }
+}
+
+/**
 Maps raw checkout or component options to Checkout configuration fields.
 Returns null when the value is not an options object (arrays included);
 otherwise returns the observed fields, which may be empty.
@@ -231,17 +241,10 @@ export function readCheckoutOptions(
   }
 
   copyTranslationLocales(raw, placement, config);
-  const riskEnabled = readRiskEnabled(raw);
-  if (riskEnabled !== undefined) config.riskEnabled = riskEnabled;
+  if (placement === 'checkout') copyCheckoutOnlyOptions(raw, config);
   const analyticsEnabled = readModuleToggle(raw['analytics']);
   if (analyticsEnabled !== undefined) config.analyticsEnabled = analyticsEnabled;
   if (isPlainRecord(raw['session'])) config.hasSession = true;
-  if (placement === 'checkout' && isPlainRecord(raw['installmentOptions'])) {
-    config.installmentOptions = true;
-  }
-  if (placement === 'checkout' && typeof raw['showPayButton'] === 'boolean') {
-    config.showPayButton = raw['showPayButton'];
-  }
   const hiddenPayButtonMethods = readHiddenPayButtonMethods(raw['paymentMethodsConfiguration']);
   if (hiddenPayButtonMethods.length > 0) config.hiddenPayButtonMethods = hiddenPayButtonMethods;
 
