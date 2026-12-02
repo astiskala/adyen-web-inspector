@@ -747,7 +747,7 @@ export interface ImplementationAttributes {
     readonly value: AdyenRegion;
     readonly source: 'config' | 'network' | 'unknown';
     /**
-    Region of regional Adyen CDN asset hosts.
+    Region the live Adyen CDN asset hosts serve: the region they name, else EU.
     */
     readonly cdn: AdyenRegion;
   };

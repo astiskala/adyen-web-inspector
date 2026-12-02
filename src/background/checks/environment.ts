@@ -14,7 +14,7 @@ const STRINGS = {
     'https://docs.adyen.com/online-payments/web-best-practices/#embed-script-and-stylesheet',
 
   REGION_MISMATCH_SKIP_TITLE: 'CDN region check skipped.',
-  REGION_MISMATCH_NO_CDN_SKIP_REASON: 'No regional Adyen CDN requests detected.',
+  REGION_MISMATCH_NO_CDN_SKIP_REASON: 'No live Adyen CDN requests detected.',
   REGION_MISMATCH_NO_CONFIG_SKIP_REASON: 'Configured region unknown.',
 
   REGION_SKIP_TITLE: 'Region check skipped.',
@@ -48,9 +48,9 @@ const STRINGS = {
 
   REGION_MISMATCH_WARN_TITLE: 'CDN region does not match configured region.',
   REGION_MISMATCH_WARN_DETAIL:
-    'Loading assets from a different region than your API endpoints can cause latency issues and potentially result in inconsistent payment method availability or localised content.',
+    "The Adyen Web script and stylesheet load from another region's CDN. Adyen Web still sends API calls and loads images and translations from the region its environment option selects, so payments are unaffected, but shoppers fetch the SDK from a distant region, which adds latency and sends their requests outside your data-residency region.",
   REGION_MISMATCH_WARN_REMEDIATION:
-    'Ensure your script and stylesheet URLs use the CDN origin that matches your configured region. For example, if your environment is live-us, load assets from checkoutshopper-live-us.cdn.adyen.com.',
+    'Load the script and stylesheet from the CDN origin of your configured region. For example, if your environment is live-us, load them from checkoutshopper-live-us.cdn.adyen.com; for live (EU), use checkoutshopper-live.cdn.adyen.com.',
 } as const;
 
 const CATEGORY = 'environment' as const;
@@ -76,29 +76,33 @@ export const ENVIRONMENT_CHECKS = createRegistry(CATEGORY)
           STRINGS.CDN_MISMATCH_FAIL_URL
         );
   })
-  .add('env-region-mismatch', (_payload, { attributes, skip, pass, warn }) => {
-    const cdnRegion = attributes.region.cdn;
-    if (cdnRegion === 'unknown') {
-      return skip(STRINGS.REGION_MISMATCH_SKIP_TITLE, STRINGS.REGION_MISMATCH_NO_CDN_SKIP_REASON);
-    }
+  .add(
+    'env-region-mismatch',
+    (_payload, { attributes, skip, pass, warn }) => {
+      const cdnRegion = attributes.region.cdn;
+      if (cdnRegion === 'unknown') {
+        return skip(STRINGS.REGION_MISMATCH_SKIP_TITLE, STRINGS.REGION_MISMATCH_NO_CDN_SKIP_REASON);
+      }
 
-    const configuredRegion = attributes.region.value;
-    if (configuredRegion === 'unknown') {
-      return skip(
-        STRINGS.REGION_MISMATCH_SKIP_TITLE,
-        STRINGS.REGION_MISMATCH_NO_CONFIG_SKIP_REASON
-      );
-    }
-
-    return cdnRegion === configuredRegion
-      ? pass(`CDN region matches configured region (${configuredRegion}).`)
-      : warn(
-          `${STRINGS.REGION_MISMATCH_WARN_TITLE} (${cdnRegion} vs ${configuredRegion})`,
-          STRINGS.REGION_MISMATCH_WARN_DETAIL,
-          STRINGS.REGION_MISMATCH_WARN_REMEDIATION,
-          STRINGS.CDN_MISMATCH_FAIL_URL
+      const configuredRegion = attributes.region.value;
+      if (configuredRegion === 'unknown') {
+        return skip(
+          STRINGS.REGION_MISMATCH_SKIP_TITLE,
+          STRINGS.REGION_MISMATCH_NO_CONFIG_SKIP_REASON
         );
-  })
+      }
+
+      return cdnRegion === configuredRegion
+        ? pass(`CDN region matches configured region (${configuredRegion}).`)
+        : warn(
+            `${STRINGS.REGION_MISMATCH_WARN_TITLE} (${cdnRegion} vs ${configuredRegion})`,
+            STRINGS.REGION_MISMATCH_WARN_DETAIL,
+            STRINGS.REGION_MISMATCH_WARN_REMEDIATION,
+            STRINGS.CDN_MISMATCH_FAIL_URL
+          );
+    },
+    { warnImpact: 'low' }
+  )
   .add('env-region', (_payload, { attributes, skip, info }) => {
     if (attributes.environment.value === 'test') {
       return skip(STRINGS.REGION_SKIP_TITLE, STRINGS.REGION_SKIP_REASON);

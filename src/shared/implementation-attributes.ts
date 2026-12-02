@@ -143,7 +143,8 @@ function resolveEnvironment(
 Checkout config first, then the region Checkout API and analytics hosts serve.
 */
 function resolveRegion(payload: ScanPayload, traffic: EndpointTraffic): Attribute<'region'> {
-  const cdn = firstOf(traffic.assets, (endpoint) => endpoint.namedRegion) ?? 'unknown';
+  // A live CDN host naming no region, such as checkoutshopper-live.cdn.adyen.com, serves EU.
+  const cdn = firstOf(traffic.assets, servedRegion) ?? 'unknown';
   const fromConfig = firstResolved(
     listCheckoutFieldObservations(payload, 'environment'),
     detectRegionFromConfig
