@@ -149,6 +149,34 @@ describe('3p-ad-pixels', () => {
 });
 
 describe('3p-no-sri', () => {
+  it.each([
+    'https://www.googletagmanager.com/gtm.js?id=GTM-X',
+    'https://www.googletagmanager.com/gtag/js?id=G-X',
+    'https://connect.facebook.net/en_US/fbevents.js',
+    'https://static.hotjar.com/c/hotjar.js',
+    'https://www.clarity.ms/tag/key',
+    'https://cdn.segment.com/analytics.js',
+  ])(
+    'recommends integrity controls without requiring a fixed hash for dynamic loader %s',
+    (source) => {
+      const payload = makeScanPayload({ page: makeScriptPage([source]) });
+      const result = noSri.run(payload);
+      expect(result.severity).toBe('notice');
+      expect(result.detail).toContain('pinning an SRI hash can break them');
+      expect(result.remediation).toContain('CSP allowlisting');
+      expect(result.remediation).toContain('integrity/change monitoring');
+    }
+  );
+
+  it('retains conditional SRI advice for static versioned scripts without guessing that vendor URLs are immutable', () => {
+    const payload = makeScanPayload({
+      page: makeScriptPage(['https://edge.fullstory.com/1.2.3/fs.js']),
+    });
+    expect(noSri.run(payload).remediation).toContain(
+      'For static, versioned scripts, use integrity and crossorigin'
+    );
+  });
+
   it('passes when detected third-party scripts have SRI', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({

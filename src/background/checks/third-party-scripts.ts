@@ -37,7 +37,7 @@ const STRINGS = {
   SESSION_REPLAY_DETAIL:
     'Session replay tools record DOM state including payment form fields, risking exposure of sensitive payment data. All scripts on the payment page must be inventoried and authorized per PCI DSS requirement 6.4.3.',
   SESSION_REPLAY_REMEDIATION:
-    'Remove session replay and screen recording tools from payment pages. If retention is justified, ensure the tool is included in your script inventory, integrity-checked with SRI, and configured to exclude payment form fields.',
+    'Remove session replay and screen recording tools from payment pages. If retention is justified, include the tool in your script inventory, apply appropriate integrity/change monitoring, and configure it to exclude payment form fields.',
   SESSION_REPLAY_PASS_TITLE: 'No known session replay tools detected.',
 
   AD_PIXELS_DETECTED_PREFIX: 'Ad pixel(s) detected',
@@ -47,12 +47,12 @@ const STRINGS = {
     'Move advertising and conversion tracking pixels to the post-payment order confirmation page. If they must remain on the payment page, ensure each pixel is included in your script inventory with a written justification.',
   AD_PIXELS_PASS_TITLE: 'No known ad pixels detected.',
 
-  NO_SRI_NONE_PASS_TITLE: 'No known third-party scripts detected requiring SRI.',
+  NO_SRI_NONE_PASS_TITLE: 'No known third-party scripts detected for integrity review.',
   NO_SRI_PASS_TITLE: 'Detected third-party scripts have SRI.',
   // NO_SRI_NOTICE_TITLE stays inline (dynamic: uses withoutSri.length)
-  NO_SRI_NOTICE_DETAIL: `Without Subresource Integrity (SRI), third-party scripts can be altered by upstream compromises without browser detection. PCI DSS requirement 6.4.3 requires a method to assure the integrity of each script on the payment page. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
+  NO_SRI_NOTICE_DETAIL: `No SRI hash was observed for these scripts. Dynamic versionless loaders such as Google Tag Manager, Google tag, Meta Pixel, Hotjar, Clarity, and Segment change without a versioned URL; pinning an SRI hash can break them on update. PCI DSS requirement 6.4.3 requires a method to assure script integrity, not necessarily SRI. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
   NO_SRI_NOTICE_REMEDIATION:
-    'Add integrity and crossorigin attributes to each third-party script tag on the payment page.',
+    'For static, versioned scripts, use integrity and crossorigin attributes. For changing loaders, review CSP allowlisting, script authorization and inventory, and integrity/change monitoring rather than pinning the loader to a fixed hash. Validate the chosen controls against PCI DSS requirement 6.4.3 with your assessor.',
 
   COOKIEBOT_SKIP_TITLE: 'Cookiebot card-field check skipped.',
   COOKIEBOT_SKIP_REASON: 'No Card, secured fields, or mounted Drop-in detected.',
