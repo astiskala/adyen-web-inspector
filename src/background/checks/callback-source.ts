@@ -111,13 +111,43 @@ function parseSwitchStatement(source: string, switchStart: number): ParsedSwitch
 }
 
 /**
+What a selective branch tests. Branches on the response, such as its
+resultCode, only filter submissions when nothing resolved them before the
+branch, so `actions.resolve(r); if (r.resultCode === 'Refused') showError();`
+is handling the outcome, not filtering.
+*/
+interface BranchSelector {
+  readonly pattern: RegExp;
+  readonly onResponse: boolean;
+}
+
+/**
+Where the branch sits in the onSubmit source.
+*/
+interface BranchContext {
+  readonly handoff: RegExp;
+  readonly bodyStart: number;
+  readonly selector: BranchSelector;
+}
+
+/**
 A selective branch leaves submissions unhandled when no code after it
 resolves them, or when it exits without resolving its own. A branch that
 only adjusts data falls through to the resolution after it. `handoff`
 matches code that resolves the submission or hands `actions` on.
 */
-function areSubmissionsLeftUnhandled(branch: string, codeAfter: string, handoff: RegExp): boolean {
-  return !handoff.test(codeAfter) || (EXIT_PATTERN.test(branch) && !handoff.test(branch));
+function areSubmissionsLeftUnhandled(
+  source: string,
+  branch: { start: number; text: string; end: number },
+  { handoff, bodyStart, selector }: BranchContext
+): boolean {
+  const isHandledBefore =
+    selector.onResponse && handoff.test(source.slice(bodyStart, branch.start));
+  return (
+    !isHandledBefore &&
+    (!handoff.test(source.slice(branch.end)) ||
+      (EXIT_PATTERN.test(branch.text) && !handoff.test(branch.text)))
+  );
 }
 
 function hasStringCasesWithoutDefault(switchBlock: string): boolean {
@@ -126,11 +156,7 @@ function hasStringCasesWithoutDefault(switchBlock: string): boolean {
   return hasStringCases && !hasDefaultCase;
 }
 
-function hasUnhandledSelectorIfStatement(
-  source: string,
-  selectorPattern: RegExp,
-  handoff: RegExp
-): boolean {
+function hasUnhandledSelectorIfStatement(source: string, context: BranchContext): boolean {
   const ifPattern = /\bif\s*\(/g;
   let match = ifPattern.exec(source);
 
@@ -140,7 +166,7 @@ function hasUnhandledSelectorIfStatement(
     if (conditionEnd === -1) return false;
 
     const condition = source.slice(conditionStart + 1, conditionEnd);
-    const hasSelector = selectorPattern.test(condition);
+    const hasSelector = context.selector.pattern.test(condition);
     const hasSpecificLiteral = STRING_LITERAL_PATTERN.test(condition);
     if (hasSelector && hasSpecificLiteral) {
       const statementStart = skipWhitespace(source, conditionEnd + 1);
@@ -151,9 +177,13 @@ function hasUnhandledSelectorIfStatement(
       if (
         !source.startsWith('else', trailingTokenStart) &&
         areSubmissionsLeftUnhandled(
-          source.slice(statementStart, statementEnd + 1),
-          source.slice(statementEnd + 1),
-          handoff
+          source,
+          {
+            start: match.index,
+            text: source.slice(statementStart, statementEnd + 1),
+            end: statementEnd + 1,
+          },
+          context
         )
       ) {
         return true;
@@ -167,11 +197,7 @@ function hasUnhandledSelectorIfStatement(
   return false;
 }
 
-function hasUnhandledSelectorSwitchStatement(
-  source: string,
-  selectorPattern: RegExp,
-  handoff: RegExp
-): boolean {
+function hasUnhandledSelectorSwitchStatement(source: string, context: BranchContext): boolean {
   const switchPattern = /\bswitch\s*\(/g;
   let match = switchPattern.exec(source);
 
@@ -182,9 +208,13 @@ function hasUnhandledSelectorSwitchStatement(
     if (
       parsed.condition !== undefined &&
       parsed.block !== undefined &&
-      selectorPattern.test(parsed.condition) &&
+      context.selector.pattern.test(parsed.condition) &&
       hasStringCasesWithoutDefault(parsed.block) &&
-      areSubmissionsLeftUnhandled(parsed.block, source.slice(parsed.nextSearchIndex), handoff)
+      areSubmissionsLeftUnhandled(
+        source,
+        { start: match.index, text: parsed.block, end: parsed.nextSearchIndex },
+        context
+      )
     ) {
       return true;
     }
@@ -201,13 +231,21 @@ Detects onSubmit branches that select specific payment methods or action
 codes without an else or default fallback, when other submissions cannot
 reach a resolution after them.
 */
-function detectUnhandledOnSubmitFilters(source: string, handoff: RegExp): UnhandledOnSubmitFilters {
-  const isUnhandled = (selector: RegExp): boolean =>
-    hasUnhandledSelectorIfStatement(source, selector, handoff) ||
-    hasUnhandledSelectorSwitchStatement(source, selector, handoff);
+function detectUnhandledOnSubmitFilters(
+  source: string,
+  handoff: RegExp,
+  bodyStart: number
+): UnhandledOnSubmitFilters {
+  const isUnhandled = (pattern: RegExp, onResponse: boolean): boolean => {
+    const context = { handoff, bodyStart, selector: { pattern, onResponse } };
+    return (
+      hasUnhandledSelectorIfStatement(source, context) ||
+      hasUnhandledSelectorSwitchStatement(source, context)
+    );
+  };
   return {
-    paymentMethod: isUnhandled(PAYMENT_METHOD_SELECTOR_PATTERN),
-    actionCode: isUnhandled(ACTION_CODE_SELECTOR_PATTERN),
+    paymentMethod: isUnhandled(PAYMENT_METHOD_SELECTOR_PATTERN, false),
+    actionCode: isUnhandled(ACTION_CODE_SELECTOR_PATTERN, true),
   };
 }
 
@@ -339,7 +377,11 @@ interface CallbackSignature {
   */
   readonly state: string | null;
   readonly component: string;
-  readonly actions: string;
+  /**
+  Patterns for the actions parameter: `resolution` matches a resolve or
+  reject call, `handoff` also matches passing them on.
+  */
+  readonly actions: { readonly resolution: string; readonly handoff: string };
   /**
   Source after the parameter list.
   */
@@ -347,34 +389,81 @@ interface CallbackSignature {
 }
 
 /**
-Simple parameter names, undefined where a parameter is destructured.
-Destructuring and computed defaults can hold commas, so then only the first name is certain.
+Splits a parameter list at the commas outside destructuring and default values.
 */
-function readParameterNames(parameters: string): (string | undefined)[] {
-  const names = parameters
-    .split(',')
-    .map((parameter) => PARAMETER_NAME_PATTERN.exec(parameter)?.[1]);
-  return /[{[(]/.test(parameters) ? names.slice(0, 1) : names;
+function splitParameters(parameters: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < parameters.length; index += 1) {
+    const char = parameters[index];
+    if (char === '(' || char === '[' || char === '{') depth += 1;
+    else if (char === ')' || char === ']' || char === '}') depth -= 1;
+    else if (char === ',' && depth === 0) {
+      parts.push(parameters.slice(start, index));
+      start = index + 1;
+    }
+  }
+  return [...parts, parameters.slice(start)];
 }
 
-function readParameters(source: string): { names: (string | undefined)[]; body: string } {
+function readParameters(source: string): { parameters: string[]; body: string } {
   const bareArrow = /^(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/.exec(source);
   if (bareArrow?.[1] !== undefined) {
-    return { names: [bareArrow[1]], body: source.slice(bareArrow[0].length) };
+    return { parameters: [bareArrow[1]], body: source.slice(bareArrow[0].length) };
   }
   const start = source.indexOf('(');
   const end = start === -1 ? -1 : findMatchingDelimiter(source, start, '(', ')');
   return end === -1
-    ? { names: [], body: '' }
-    : { names: readParameterNames(source.slice(start + 1, end)), body: source.slice(end + 1) };
+    ? { parameters: [], body: '' }
+    : { parameters: splitParameters(source.slice(start + 1, end)), body: source.slice(end + 1) };
+}
+
+function parameterName(parameter: string | undefined): string | undefined {
+  return parameter === undefined ? undefined : PARAMETER_NAME_PATTERN.exec(parameter)?.[1];
+}
+
+const ACTION_BINDING_PATTERN = /^(resolve|reject)(?:\s*:\s*([a-z_$][\w$]*))?\s*(?:=|$)/i;
+
+/**
+The local names of `resolve` and `reject` in a destructured actions
+parameter such as `{ resolve, reject: fail }`.
+*/
+function readActionBindings(parameter: string | undefined): string[] {
+  const pattern = parameter === undefined ? null : /^\s*\{([^{}]*)\}\s*(?:=|$)/.exec(parameter);
+  return (pattern?.[1] ?? '')
+    .split(',')
+    .map((entry) => {
+      const binding = ACTION_BINDING_PATTERN.exec(entry.trim());
+      return binding?.[2] ?? binding?.[1];
+    })
+    .filter(isDefined);
+}
+
+function readActionsParameter(parameter: string | undefined): CallbackSignature['actions'] {
+  const bindings = readActionBindings(parameter);
+  if (bindings.length > 0) {
+    const calls = `(?:${bindings.map(reference).join('|')})`;
+    return { resolution: String.raw`${calls}\s*\(`, handoff: calls };
+  }
+  const actions = reference(parameterName(parameter) ?? 'actions');
+  return {
+    resolution: String.raw`${actions}\s*\.\s*(?:resolve|reject)\s*\(`,
+    handoff: actions,
+  };
 }
 
 function readSignature(source: string): CallbackSignature {
   const trimmed = source.trimStart();
   const propertyPrefix = /^[A-Z_$][\w$]*\s*:\s*/i.exec(trimmed);
-  const { names, body } = readParameters(trimmed.slice(propertyPrefix?.[0].length ?? 0));
-  const [state = null, component = 'component', actions = 'actions'] = names;
-  return { state, component, actions, body };
+  const { parameters, body } = readParameters(trimmed.slice(propertyPrefix?.[0].length ?? 0));
+  const [state, component, actions] = parameters;
+  return {
+    state: parameterName(state) ?? null,
+    component: parameterName(component) ?? 'component',
+    actions: readActionsParameter(actions),
+    body,
+  };
 }
 
 /**
@@ -472,14 +561,19 @@ interface OnSubmitReading {
 function readOnSubmit(captured: string): OnSubmitReading {
   const source = withoutComments(captured);
   const signature = readSignature(source);
-  const actions = reference(signature.actions);
   const component = reference(signature.component);
-  const handoff = new RegExp(String.raw`${actions}|${component}\s*\.\s*handleAction\s*\(`);
+  const handoff = new RegExp(
+    String.raw`${signature.actions.handoff}|${component}\s*\.\s*handleAction\s*\(`
+  );
   return {
     truncated: captured.length >= CALLBACK_SOURCE_LIMIT,
-    unhandledFilters: detectUnhandledOnSubmitFilters(source, handoff),
+    unhandledFilters: detectUnhandledOnSubmitFilters(
+      source,
+      handoff,
+      source.length - signature.body.length
+    ),
     stateData: detectStateDataForwarding(signature),
-    resolvesActions: new RegExp(String.raw`${actions}\s*\.\s*(?:resolve|reject)\s*\(`).test(source),
+    resolvesActions: new RegExp(signature.actions.resolution).test(signature.body),
     usesComponentCallbacks: new RegExp(
       String.raw`${component}\s*\.\s*(?:setStatus|handleAction)\s*\(`
     ).test(source),

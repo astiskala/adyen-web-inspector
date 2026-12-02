@@ -100,15 +100,67 @@ describe('readOnSubmitSource availability', () => {
     expect(readSource(source)).toMatchObject(expected);
   });
 
-  it('reads a later parameter only when commas can be trusted to split the list', () => {
-    expect(readSource('(state = {}, t, n) => n.resolve(r)')).toMatchObject({
-      resolvesActions: false,
+  it('splits parameters at commas outside destructuring and defaults', () => {
+    expect(readSource('(state = {}, { a, b }, n) => n.resolve(r)')).toMatchObject({
+      resolvesActions: true,
       stateData: { kind: 'unknown' },
     });
     expect(readSource('(state = 1, t, n) => n.resolve(state.data)')).toMatchObject({
       resolvesActions: true,
       stateData: { kind: 'whole' },
     });
+  });
+
+  it.each([
+    [
+      'destructured actions',
+      '(state, component, { resolve, reject }) => { pay().then(resolve, reject); resolve(r); }',
+    ],
+    ['renamed actions', '(e, t, { resolve: ok, reject: fail = noop }) => { ok(r); }'],
+  ])('reads %s as the actions calls', (_label, source) => {
+    expect(readSource(source)).toMatchObject({
+      resolvesActions: true,
+      unhandledFilters: { paymentMethod: false, actionCode: false },
+    });
+  });
+
+  it('does not count other destructured names as actions calls', () => {
+    expect(readSource('(state, component, { other }) => { other(r); }')).toMatchObject({
+      resolvesActions: false,
+    });
+    expect(readSource('(state, component, { resolve }) => { actions.resolve(r); }')).toMatchObject({
+      resolvesActions: false,
+    });
+  });
+
+  it('treats a destructured resolve handed on as handling filtered submissions', () => {
+    const source =
+      "(state, component, { resolve: ok }) => { if (state.data.paymentMethod.type === 'scheme') { return pay(ok); } ok(r); }";
+    expect(readSource(source)).toMatchObject({
+      unhandledFilters: { paymentMethod: false },
+    });
+  });
+});
+
+describe('readOnSubmitSource response branches', () => {
+  it.each([
+    "(state, component, actions) => { actions.resolve(r); if (r.resultCode === 'Refused') showError(); }",
+    "(state, component, actions) => { actions.resolve(r); if (r.resultCode === 'Refused') { showError(); return; } }",
+    "(s, c, a) => { a.resolve(r); switch (r.resultCode) { case 'Refused': showError(); break; } }",
+  ])('does not treat outcome handling after the handoff as filtering: %s', (source) => {
+    expect(readSource(source)).toMatchObject({ unhandledFilters: { actionCode: false } });
+  });
+
+  it('still flags a response branch that exits before any handoff', () => {
+    const source =
+      "(state, component, actions) => { if (r.resultCode === 'Refused') { showError(); return; } actions.resolve(r); }";
+    expect(readSource(source)).toMatchObject({ unhandledFilters: { actionCode: true } });
+  });
+
+  it('still flags a payment method branch after a handoff that exits early', () => {
+    const source =
+      "(state, component, actions) => { actions.resolve(r); if (state.data.paymentMethod.type === 'paypal') { return; } }";
+    expect(readSource(source)).toMatchObject({ unhandledFilters: { paymentMethod: true } });
   });
 });
 
