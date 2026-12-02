@@ -135,6 +135,13 @@ Current manual-review notice checks:
 | `version-lifecycle` | `v6-deprecated-properties`                 | On v6, detect deprecated config properties (`setStatusAutomatically`, `installmentOptions`, `showBrandsUnderCardNumber`, `showFormInstruction`).                 | `pass`, `warn`, `skip`                   |
 | `version-lifecycle` | `v6-deprecated-callbacks`                  | On v6, detect deprecated event handlers (`onValid`, `onOrderCreated`, `onShippingChange`, `onShopperDetails`).                                                   | `pass`, `warn`, `skip`                   |
 
+For Advanced flow, the state.data handling check looks for browser assignments or keys next to a
+`...state.data` spread that should come from the server: `amount`, `merchantAccount`, `reference`,
+`shopperReference`, `returnUrl`, `shopperInteraction`, `recurringProcessingModel`,
+`authenticationData`, `splits`, `additionalData`, `metadata`, `lineItems`, `captureDelayHours`,
+`store`, `channel`, and `countryCode`. Nested SDK keys such as `bankAccount.countryCode` are not
+top-level assignments.
+
 ## Maintenance Checklist
 
 When adding, removing, or renaming a check:

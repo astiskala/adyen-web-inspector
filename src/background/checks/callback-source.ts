@@ -233,8 +233,10 @@ A parameter that is a plain name, optionally with a default value.
 */
 const PARAMETER_NAME_PATTERN = /^\s*([a-z_$][\w$]*)\s*(?:=|$)/i;
 const NOT_MEMBER_ACCESS = String.raw`(?!\s*(?:\?\.|\.|\[))`;
-const SERVER_FIELD = '(amount|merchantAccount|reference|shopperReference)';
-const SERVER_FIELD_KEY = new RegExp(String.raw`[{,]\s*['"]?${SERVER_FIELD}['"]?(?=\s*[:,}])`, 'g');
+const SERVER_FIELD =
+  '(amount|merchantAccount|reference|shopperReference|returnUrl|shopperInteraction|recurringProcessingModel|authenticationData|splits|additionalData|metadata|lineItems|captureDelayHours|store|channel|countryCode)';
+const SERVER_FIELD_KEY = new RegExp(String.raw`^\s*(['"]?)${SERVER_FIELD}\1(?=\s*[:,}])`);
+const STRUCTURE_OR_STRING = /(["'`])(?:\\.|(?!\1)[^\\])*\1|[{}()[\],]|\.\.\./g;
 /**
 Matches comments, and string literals so that `//` inside a URL is not read as a comment.
 */
@@ -266,21 +268,27 @@ function withoutLogging(source: string): string {
   return result;
 }
 
-/**
-The object literal around `index`, or an empty string outside one.
-*/
-function enclosingObject(source: string, index: number): string {
-  let depth = 0;
-  for (let position = index - 1; position >= 0; position -= 1) {
-    const char = source[position];
-    if (char === '}') depth += 1;
-    if (char === '{' && depth === 0) {
-      const end = findMatchingDelimiter(source, position, '{', '}');
-      return end === -1 ? source.slice(position) : source.slice(position, end + 1);
+function readSpreadSiblings(body: string, spread: RegExp): (string | undefined)[] {
+  type ObjectKeys = (string | undefined)[];
+  const scopes: (ObjectKeys | undefined)[] = [];
+  const spreadObjects = new Set<ObjectKeys>();
+  for (const { 0: token, index } of body.matchAll(STRUCTURE_OR_STRING)) {
+    if (token === '{') {
+      scopes.push([]);
+    } else if (token === '[' || token === '(') {
+      scopes.push(undefined);
+    } else if (['}', ']', ')'].includes(token)) {
+      scopes.pop();
     }
-    if (char === '{') depth -= 1;
+
+    const keys = scopes.at(-1);
+    if (keys === undefined) continue;
+    if (token === '{' || token === ',') {
+      keys.push(SERVER_FIELD_KEY.exec(body.slice(index + 1))?.[2]);
+    }
+    if (token === '...' && spread.test(body.slice(index))) spreadObjects.add(keys);
   }
-  return '';
+  return [...spreadObjects].flat();
 }
 
 function isDefined(value: string | undefined): value is string {
@@ -295,14 +303,25 @@ function sortedUnique(values: (string | undefined)[]): string[] {
 Server-owned fields assigned on state.data or set beside a `...state.data` spread.
 */
 function readServerFields(body: string, data: string): string[] {
-  const assigned = new RegExp(String.raw`${data}\s*\.\s*${SERVER_FIELD}\s*=(?!=)`, 'g');
-  const spread = new RegExp(String.raw`\.\.\.\s*${data}${NOT_MEMBER_ACCESS}`, 'g');
+  const assigned = new RegExp(
+    String.raw`${data}\s*(?:\.\s*${SERVER_FIELD}|\[\s*(['"])${SERVER_FIELD}\2\s*\])\s*=(?!=)`,
+    'g'
+  );
+  const spread = new RegExp(String.raw`^\.\.\.\s*${data}${NOT_MEMBER_ACCESS}`);
+  const strings = body
+    .matchAll(STRUCTURE_OR_STRING)
+    .filter((match) => match[1] !== undefined)
+    .toArray();
   return sortedUnique([
-    ...body.matchAll(assigned).map((match) => match[1]),
     ...body
-      .matchAll(spread)
-      .flatMap((match) => enclosingObject(body, match.index).matchAll(SERVER_FIELD_KEY))
-      .map((match) => match[1]),
+      .matchAll(assigned)
+      .filter(({ index }) =>
+        strings.every(
+          (literal) => index < literal.index || index >= literal.index + literal[0].length
+        )
+      )
+      .map((match) => match[1] ?? match[3]),
+    ...readSpreadSiblings(body, spread),
   ]);
 }
 

@@ -333,8 +333,46 @@ describe('readOnSubmitSource state.data forwarding', () => {
       '(state) => { post({ ...state.data }); show({ reference }); }',
       [],
     ],
+    [
+      'SDK fields and nested or quoted server-owned names',
+      '(state) => post({ ...state.data, bankAccount: { countryCode: "NL" }, paymentMethod: makeMethod(amount, reference), billingAddress, order, message: "{ returnUrl: fake }" })',
+      [],
+    ],
+    [
+      'an array spread and a nested state.data assignment',
+      '(state) => { post({ items: [...state.data], metadata }); state.data.bankAccount.countryCode = country; }',
+      [],
+    ],
+    [
+      'tokens in a string or a comment',
+      '(state) => { const msg = "state.data.authenticationData = {}; { ...state.data, returnUrl }"; /* state.data.countryCode = country */ post(state.data); }',
+      [],
+    ],
   ])('reads server fields from %s', (_label, source, serverFields) => {
     expect(readSource(source)).toMatchObject({ stateData: { serverFields } });
+  });
+
+  it.each([
+    'returnUrl',
+    'shopperInteraction',
+    'recurringProcessingModel',
+    'authenticationData',
+    'splits',
+    'additionalData',
+    'metadata',
+    'lineItems',
+    'captureDelayHours',
+    'store',
+    'channel',
+    'countryCode',
+  ])('detects %s as a server-owned field on state.data or beside its spread', (field) => {
+    for (const source of [
+      `(s) => { s.data.${field} = value; post(s.data); }`,
+      `(s) => { s.data['${field}'] = value; post(s.data); }`,
+      `(s) => post({ "${field}": value, ...s.data })`,
+    ]) {
+      expect(readSource(source)).toMatchObject({ stateData: { serverFields: [field] } });
+    }
   });
 });
 

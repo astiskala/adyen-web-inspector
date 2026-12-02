@@ -424,7 +424,7 @@ describe('callback-on-submit-state-data', () => {
 
   it.each([
     'async (state, component, actions) => { const result = await makePayment(state.data); actions.resolve(result); }',
-    'onSubmit: async (state, component, actions) => { await fetch("/payments", { body: JSON.stringify({ ...state.data, returnUrl }) }); }',
+    'onSubmit: async (state, component, actions) => { await fetch("/payments", { body: JSON.stringify({ ...state.data, browserInfo }) }); }',
     'async onSubmit(s, component, actions) { const res = await api(s?.data); actions.resolve(res); }',
     '($state, component, actions) => submit($state.data)',
     'function (state, component, actions) { const body = { data: state.data }; post(body); }',
