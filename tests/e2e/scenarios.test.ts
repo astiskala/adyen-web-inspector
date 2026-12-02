@@ -633,7 +633,7 @@ test('SPA route change reuses one Drop-in initialization', async ({ context, ext
   expect(requireCheck(result, 'sdk-flavor').title).toContain('Drop-in');
 });
 
-test('SPA rerender that recreates Drop-in warns about duplicate initialization', async ({
+test('SPA rerender reports lifetime initialisations when mounted instances cannot be read', async ({
   context,
   extensionId,
 }) => {
@@ -647,6 +647,7 @@ test('SPA rerender that recreates Drop-in warns about duplicate initialization',
   expect(result.payload.page.checkoutInitCount).toBe(2);
   expect(requireCheck(result, 'sdk-multi-init').severity).toBe('warn');
   expect(requireCheck(result, 'sdk-multi-init').title).toContain('count: 2');
+  expect(requireCheck(result, 'sdk-multi-init').detail).toContain('SPA navigation');
   expect(requireCheck(result, 'sdk-flavor').title).toContain('Drop-in');
 });
 

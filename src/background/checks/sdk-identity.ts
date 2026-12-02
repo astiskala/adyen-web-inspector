@@ -66,12 +66,16 @@ const STRINGS = {
 
   MULTI_INIT_SKIP_TITLE: 'Initialization count check skipped.',
   MULTI_INIT_SKIP_REASON: 'AdyenCheckout initialization not detected.',
-  MULTI_INIT_PASS_TITLE: 'AdyenCheckout initialised only once.',
-  MULTI_INIT_WARN_TITLE: 'AdyenCheckout initialised multiple times.',
+  MULTI_INIT_PASS_TITLE: "AdyenCheckout initialised once during this page's life.",
+  MULTI_INIT_WARN_TITLE: "AdyenCheckout initialised multiple times during this page's life.",
   MULTI_INIT_WARN_DETAIL:
-    'Multiple initialisations can cause unexpected behavior, duplicate event listeners, and performance issues. This often occurs in React integrations due to StrictMode or improper hook usage.',
+    'This is a lifetime count, not a count of concurrent checkouts. SPA navigation or framework re-renders can initialise checkout again after an earlier instance was removed; review whether instances overlap before treating this as a duplicate.',
+  MULTI_MOUNT_PASS_TITLE: 'One mounted checkout instance detected.',
+  MULTI_MOUNT_WARN_TITLE: 'Multiple distinct checkout instances are currently mounted.',
+  MULTI_MOUNT_WARN_DETAIL:
+    'Mounted trees expose multiple distinct checkout instances. Components sharing one checkout count once. Unintended overlapping instances can duplicate event listeners and increase resource use.',
   MULTI_INIT_WARN_REMEDIATION:
-    'Ensure AdyenCheckout is initialised only once. Use a ref or a custom hook that returns a stable instance and only mount components when ready.',
+    'Avoid unintended overlapping checkout instances. Reuse a stable instance for re-renders, and unmount the previous checkout when navigating or replacing it.',
   MULTI_INIT_WARN_URL:
     'https://docs.adyen.com/online-payments/web-best-practices/#handle-web-framework-re-renders',
 } as const;
@@ -211,19 +215,22 @@ export const SDK_IDENTITY_CHECKS = createRegistry(CATEGORY)
       : pass(STRINGS.ANALYTICS_PASS_TITLE, STRINGS.ANALYTICS_PASS_DETAIL);
   })
   .add('sdk-multi-init', (payload, { pass, warn, skip }) => {
-    const initCount = payload.page.checkoutInitCount ?? payload.page.componentMountCount;
+    const hasMountedCount = payload.page.componentMountCount !== undefined;
+    const initCount = payload.page.componentMountCount ?? payload.page.checkoutInitCount;
     if (initCount === undefined || initCount === 0) {
       return skip(STRINGS.MULTI_INIT_SKIP_TITLE, STRINGS.MULTI_INIT_SKIP_REASON);
     }
 
-    return initCount > 1
-      ? warn(
-          `${STRINGS.MULTI_INIT_WARN_TITLE} (count: ${initCount})`,
-          STRINGS.MULTI_INIT_WARN_DETAIL,
-          STRINGS.MULTI_INIT_WARN_REMEDIATION,
-          STRINGS.MULTI_INIT_WARN_URL
-        )
-      : pass(STRINGS.MULTI_INIT_PASS_TITLE);
+    if (initCount === 1) {
+      return pass(hasMountedCount ? STRINGS.MULTI_MOUNT_PASS_TITLE : STRINGS.MULTI_INIT_PASS_TITLE);
+    }
+    const title = hasMountedCount ? STRINGS.MULTI_MOUNT_WARN_TITLE : STRINGS.MULTI_INIT_WARN_TITLE;
+    return warn(
+      `${title} (count: ${initCount})`,
+      hasMountedCount ? STRINGS.MULTI_MOUNT_WARN_DETAIL : STRINGS.MULTI_INIT_WARN_DETAIL,
+      STRINGS.MULTI_INIT_WARN_REMEDIATION,
+      STRINGS.MULTI_INIT_WARN_URL
+    );
   })
   .getChecks();
 

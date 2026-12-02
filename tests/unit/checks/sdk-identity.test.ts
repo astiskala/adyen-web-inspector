@@ -466,6 +466,33 @@ describe('sdk-analytics', () => {
 });
 
 describe('sdk-multi-init', () => {
+  it('prefers one live checkout over lifetime initialisations from previous SPA routes', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({ checkoutInitCount: 3, componentMountCount: 1 }),
+    });
+    expect(sdkMultiInit.run(payload)).toMatchObject({
+      severity: 'pass',
+      title: 'One mounted checkout instance detected.',
+    });
+  });
+
+  it('warns for live distinct instances even when the lifetime capture missed initialisations', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({ checkoutInitCount: 1, componentMountCount: 2 }),
+    });
+    const result = sdkMultiInit.run(payload);
+    expect(result.severity).toBe('warn');
+    expect(result.title).toContain('currently mounted');
+  });
+
+  it.each([{ checkoutInitCount: 0 }, { checkoutInitCount: 2, componentMountCount: 0 }])(
+    'skips a known zero count',
+    (counts) => {
+      const payload = makeScanPayload({ page: makeCheckoutPage(counts) });
+      expect(sdkMultiInit.run(payload).severity).toBe('skip');
+    }
+  );
+
   it('skips when init count is missing', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage(), // checkoutInitCount is omitted
@@ -489,6 +516,8 @@ describe('sdk-multi-init', () => {
     const result = sdkMultiInit.run(payload);
     expect(result.severity).toBe('warn');
     expect(result.title).toContain('(count: 2)');
+    expect(result.title).toContain("during this page's life");
+    expect(result.detail).toContain('SPA navigation');
   });
 });
 
