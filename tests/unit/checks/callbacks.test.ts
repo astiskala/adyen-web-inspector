@@ -599,6 +599,12 @@ describe('callback-on-submit-state-data-fields', () => {
     );
   }
 
+  it('expects fields for methods offered in paymentMethodsResponse', () => {
+    const result = checkMethods([], { offeredPaymentMethods: ['paywithgoogle'] });
+    expect(result.severity).toBe('warn');
+    expect(result.detail).toContain('state.data.browserInfo and state.data.origin');
+  });
+
   it.each<{ methods: string[]; config?: CheckoutConfig; missing: string[] }>([
     { methods: ['dropin', 'paypal'], missing: [] },
     { methods: ['ideal', 'eps', 'klarna', 'bcmc_mobile'], missing: [] },
@@ -1207,6 +1213,17 @@ describe('callback-custom-pay-button-compatibility', () => {
     );
     expect(result.severity).toBe('warn');
     expect(result.detail).toContain('Klarna inherits showPayButton: false from AdyenCheckout');
+  });
+
+  it('flags methods offered in paymentMethodsResponse that have not rendered yet', () => {
+    const result = customPayButtonCompat.run(
+      payButtonPayload(
+        { rendered: [rendered('scheme', false)], paymentMethods: ['dropin', 'scheme'] },
+        { showPayButton: false, offeredPaymentMethods: ['scheme', 'paypal'] }
+      )
+    );
+    expect(result.severity).toBe('fail');
+    expect(result.detail).toContain('PayPal inherits showPayButton: false from AdyenCheckout');
   });
 
   it('lets the showPayButton a component rendered with override inherited configuration', () => {

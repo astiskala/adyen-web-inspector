@@ -53,7 +53,7 @@ describe('recordAnalyticsBody', () => {
     });
   });
 
-  it('reads the payment methods Drop-in lists as available', () => {
+  it('names only the event component, not fields Adyen Web does not send', () => {
     const analytics = recordAnalyticsBody(EMPTY_CHECKOUT_ANALYTICS, {
       info: [
         {
@@ -68,7 +68,7 @@ describe('recordAnalyticsBody', () => {
       ],
     });
 
-    expect(analytics.paymentMethods).toEqual(['dropin', 'klarna_paynow']);
+    expect(analytics.paymentMethods).toEqual(['dropin']);
   });
 
   it('ignores stored payment methods, rendered events without showPayButton, and malformed events', () => {

@@ -533,6 +533,10 @@ export interface CheckoutConfig {
   Payment method types whose `paymentMethodsConfiguration` entry sets `showPayButton: false`.
   */
   readonly hiddenPayButtonMethods?: readonly string[];
+  /**
+  Payment method types in the `paymentMethodsResponse` passed to AdyenCheckout.
+  */
+  readonly offeredPaymentMethods?: readonly string[];
   readonly stateDataOptions?: StateDataOptions;
   readonly stateDataOptionsByMethod?: Readonly<Record<string, StateDataOptions>>;
   readonly hasPaymentOrder?: true;

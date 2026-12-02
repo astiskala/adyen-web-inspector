@@ -116,6 +116,27 @@ describe('readCheckoutOptions', () => {
     expect(readCheckoutOptions({ paymentMethodsConfiguration: 'none' }, 'checkout')).toEqual({});
   });
 
+  it('reads offered payment method types from AdyenCheckout paymentMethodsResponse only', () => {
+    const paymentMethodsResponse = {
+      paymentMethods: [
+        { type: 'scheme' },
+        { type: 'paypal' },
+        { type: 'paypal' },
+        { type: '' },
+        null,
+      ],
+    };
+    expect(readCheckoutOptions({ paymentMethodsResponse }, 'checkout')).toEqual({
+      offeredPaymentMethods: ['scheme', 'paypal'],
+    });
+    expect(readCheckoutOptions({ paymentMethodsResponse }, 'component')).toEqual({});
+    expect(
+      readCheckoutOptions({ paymentMethodsResponse: { paymentMethods: [] } }, 'checkout')
+    ).toEqual({});
+    expect(readCheckoutOptions({ paymentMethodsResponse: [] }, 'checkout')).toEqual({});
+    expect(readCheckoutOptions({ paymentMethodsResponse: {} }, 'checkout')).toEqual({});
+  });
+
   it('records callback placement and callback source', () => {
     const config = readCheckoutOptions(
       {

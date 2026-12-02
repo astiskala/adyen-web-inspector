@@ -4,7 +4,8 @@ need their own button (PayPal, Klarna) would render without
 it, for the custom pay button check. Evidence, strongest first: the
 showPayButton a component reported in its analytics `rendered` event, a
 `paymentMethodsConfiguration` entry, then AdyenCheckout's showPayButton for
-offered methods. Drop-in renders a method only once the shopper selects it,
+offered methods: those components named in analytics events or listed in the
+merchant's paymentMethodsResponse. Drop-in renders a method only once the shopper selects it,
 so configuration stands in for methods that did not render. Click to Pay
 always renders its own button independently of showPayButton.
 */
@@ -56,16 +57,21 @@ export function readPayButtonVisibility(payload: ScanPayload): PayButtonVisibili
   const configuredHidden = methodConfig.state === 'present' ? methodConfig.value : [];
   const checkoutConfig = readCheckoutField(payload, 'showPayButton', CAPTURED_ONLY);
   const isHiddenEverywhere = checkoutConfig.state === 'present' && !checkoutConfig.value;
+  const offeredConfig = readCheckoutField(payload, 'offeredPaymentMethods', CAPTURED_ONLY);
+  const offered = new Set([
+    ...events.paymentMethods,
+    ...(offeredConfig.state === 'present' ? offeredConfig.value : []),
+  ]);
 
   function hiddenBy(type: string): HiddenBy | null {
     const component = rendered.get(type);
     if (component !== undefined) return component.showPayButton ? null : 'rendered';
     if (configuredHidden.includes(type)) return 'method-config';
-    return isHiddenEverywhere && events.paymentMethods.includes(type) ? 'checkout-config' : null;
+    return isHiddenEverywhere && offered.has(type) ? 'checkout-config' : null;
   }
 
   const hidden = new Map<ButtonRequiredMethod, HiddenBy>();
-  const candidates = new Set([...rendered.keys(), ...events.paymentMethods, ...configuredHidden]);
+  const candidates = new Set([...rendered.keys(), ...offered, ...configuredHidden]);
   for (const type of candidates) {
     const method = buttonRequiredMethod(type);
     if (method === null || hidden.has(method)) continue;

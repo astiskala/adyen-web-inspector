@@ -1,7 +1,7 @@
 /**
 Checkout analytics — what Adyen Web's own checkout analytics request bodies
 report: the SDK fields of setup and event bodies, each component's latest
-rendered pay button, and the payment methods the events name. The config
+rendered pay button, and the components the events name. The config
 interceptor folds the bodies the page sends, and the Scan folds the bodies
 it observes on the network, through `recordAnalyticsBody()`, so a body means
 the same thing whichever source saw it.
@@ -81,25 +81,12 @@ function readRenderedEvent(event: PlainRecord): RenderedComponent | null {
     : null;
 }
 
-/**
-Payment method types an info event names: its component and the methods Drop-in listed.
-*/
-function namedPaymentMethods(event: PlainRecord): string[] {
-  const listed: unknown[] = Array.isArray(event['availablePaymentMethods'])
-    ? event['availablePaymentMethods']
-    : [];
-  const listedTypes = listed.map((method) =>
-    isPlainRecord(method) ? method['paymentMethodType'] : undefined
-  );
-  return [event['component'], ...listedTypes].filter(isNonEmptyString);
-}
-
 function applyInfoEvent(analytics: CheckoutAnalytics, event: unknown): CheckoutAnalytics {
   if (!isPlainRecord(event)) return analytics;
   const rendered = readRenderedEvent(event);
-  const named = namedPaymentMethods(event).filter(
-    (type) => !analytics.paymentMethods.includes(type)
-  );
+  const { component } = event;
+  const named =
+    isNonEmptyString(component) && !analytics.paymentMethods.includes(component) ? [component] : [];
   if (rendered === null && named.length === 0) return analytics;
   return {
     ...analytics,
@@ -107,7 +94,7 @@ function applyInfoEvent(analytics: CheckoutAnalytics, event: unknown): CheckoutA
       rendered === null
         ? analytics.rendered
         : [...analytics.rendered.filter(({ type }) => type !== rendered.type), rendered],
-    paymentMethods: [...analytics.paymentMethods, ...new Set(named)],
+    paymentMethods: [...analytics.paymentMethods, ...named],
   };
 }
 

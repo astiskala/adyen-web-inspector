@@ -87,8 +87,13 @@ const METHOD_FIELDS: Readonly<Record<string, (method: MethodEvidence) => boolean
 
 function observedMethods(payload: ScanPayload): MethodEvidence[] {
   const analytics = payload.analytics ?? EMPTY_CHECKOUT_ANALYTICS;
+  const offered = readCheckoutField(payload, 'offeredPaymentMethods', CAPTURED_ONLY);
   const types = new Set(
-    [...analytics.paymentMethods, ...analytics.rendered.map(({ type }) => type)]
+    [
+      ...analytics.paymentMethods,
+      ...analytics.rendered.map(({ type }) => type),
+      ...(offered.state === 'present' ? offered.value : []),
+    ]
       .filter((type) => type !== 'dropin')
       .map((type) => type.toLowerCase())
   );

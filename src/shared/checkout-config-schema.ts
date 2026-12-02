@@ -90,6 +90,25 @@ function readHiddenPayButtonMethods(value: unknown): string[] {
     : [];
 }
 
+/**
+Payment method types in the paymentMethodsResponse, which Adyen Web reads from AdyenCheckout only.
+*/
+function copyOfferedPaymentMethods(
+  options: PlainRecord,
+  placement: CallbackSource,
+  target: MutableConfig
+): void {
+  const response = options['paymentMethodsResponse'];
+  if (placement !== 'checkout' || !isPlainRecord(response)) return;
+  const methods: unknown[] = Array.isArray(response['paymentMethods'])
+    ? response['paymentMethods']
+    : [];
+  const types = methods
+    .map((method) => (isPlainRecord(method) ? method['type'] : undefined))
+    .filter((type): type is string => typeof type === 'string' && type !== '');
+  if (types.length > 0) target.offeredPaymentMethods = [...new Set(types)];
+}
+
 const STATE_DATA_BOOLEAN_OPTIONS = [
   'billingAddressRequired',
   'shippingAddressRequired',
@@ -253,6 +272,7 @@ export function readCheckoutOptions(
     if (hidden.length > 0) config.hiddenPayButtonMethods = hidden;
   }
 
+  copyOfferedPaymentMethods(raw, placement, config);
   copyStateDataOptions(raw, placement, config);
   copyCallbacks(raw, placement, config);
   return config;
