@@ -191,12 +191,12 @@ function hangingFetch(): ReturnType<typeof vi.fn> {
 }
 
 describe('chromeScanBrowser.fetchDocumentHeaders', () => {
-  it('returns headers from a successful HEAD request', async () => {
+  it('reads the headers of a GET request, as the browser loaded the page, then cancels the body', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(null, {
+      new Response('<html>…</html>', {
         headers: {
           'content-security-policy': "default-src 'self'",
-          'x-content-type-options': 'nosniff',
+          'content-type': 'text/html',
         },
       })
     );
@@ -206,35 +206,28 @@ describe('chromeScanBrowser.fetchDocumentHeaders', () => {
       chromeScanBrowser.fetchDocumentHeaders('https://merchant.example/checkout')
     ).resolves.toEqual([
       { name: 'content-security-policy', value: "default-src 'self'" },
-      { name: 'x-content-type-options', value: 'nosniff' },
+      { name: 'content-type', value: 'text/html' },
     ]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
       'https://merchant.example/checkout',
       expect.objectContaining({
-        method: 'HEAD',
+        method: 'GET',
         credentials: 'include',
         cache: 'no-store',
         redirect: 'follow',
       })
     );
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(init.signal?.aborted).toBe(true);
   });
 
-  it('falls back to GET when HEAD fails or returns no headers', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(new TypeError('HEAD is not supported'))
-      .mockResolvedValueOnce(new Response(null, { headers: { 'referrer-policy': 'same-origin' } }));
-    vi.stubGlobal('fetch', fetchMock);
+  it('returns no headers when the request fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 
     await expect(
       chromeScanBrowser.fetchDocumentHeaders('https://merchant.example/checkout')
-    ).resolves.toEqual([{ name: 'referrer-policy', value: 'same-origin' }]);
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
-      'https://merchant.example/checkout',
-      expect.objectContaining({ method: 'GET' })
-    );
+    ).resolves.toEqual([]);
   });
 
   it('ignores error and redirected responses, which describe another document', async () => {
@@ -242,34 +235,32 @@ describe('chromeScanBrowser.fetchDocumentHeaders', () => {
     Object.defineProperty(redirected, 'redirected', { value: true });
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 405, headers: { allow: 'GET' } }))
-      .mockResolvedValueOnce(new Response(null, { headers: { 'x-frame-options': 'DENY' } }))
-      .mockResolvedValueOnce(redirected)
+      .mockResolvedValueOnce(
+        new Response(null, { status: 500, headers: { 'x-frame-options': 'DENY' } })
+      )
       .mockResolvedValueOnce(redirected);
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(
       chromeScanBrowser.fetchDocumentHeaders('https://merchant.example/checkout')
-    ).resolves.toEqual([{ name: 'x-frame-options', value: 'DENY' }]);
+    ).resolves.toEqual([]);
     await expect(
       chromeScanBrowser.fetchDocumentHeaders('https://merchant.example/checkout')
     ).resolves.toEqual([]);
   });
 
-  it('returns no headers when both probe requests time out', async () => {
+  it('returns no headers when the request times out', async () => {
     vi.useFakeTimers();
     const fetchMock = hangingFetch();
     vi.stubGlobal('fetch', fetchMock);
 
     const headers = chromeScanBrowser.fetchDocumentHeaders('https://merchant.example/checkout');
     await vi.advanceTimersByTimeAsync(5000);
-    await vi.advanceTimersByTimeAsync(5000);
 
     await expect(headers).resolves.toEqual([]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
-
 describe('chromeScanBrowser.fetchScriptText', () => {
   it('fetches script text without credentials', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('adyen-web 6.9.1'));

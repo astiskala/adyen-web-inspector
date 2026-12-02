@@ -8,7 +8,7 @@ The extension does **not** send scan payloads to a project backend, analytics se
 
 During scans, the extension can make network requests to:
 
-- The scanned page URL (header probing via `HEAD`/`GET`)
+- The scanned page URL (header probing via `GET`, with the body cancelled once headers arrive)
 - Script URLs the page loads from the merchant's own site, including its subdomains (bundle/config detection fallback, at most four per scan)
 - `https://registry.npmjs.org/@adyen/adyen-web` (latest SDK version and release dates, cached in `chrome.storage.local` for 24 hours)
 

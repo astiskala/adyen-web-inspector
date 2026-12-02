@@ -36,18 +36,22 @@ async function fetchWithTimeout<T>(
     return null;
   } finally {
     globalThis.clearTimeout(timeout);
+    // Cancels a body the reader left unread; a completed fetch ignores it.
+    controller.abort();
   }
 }
 
 /**
-Only a successful response for the document's own URL describes the checkout
-document: an error page (such as 405 for HEAD) or a redirect target, such as
-a login page, has other headers.
+Requests the checkout document with GET, as the browser loaded it, because
+many servers add security headers such as CSP and HSTS only to HTML GET
+responses; the body is cancelled once the headers arrive. Only a successful
+response for the document's own URL describes the checkout document: an
+error page or a redirect target, such as a login page, has other headers.
 */
-async function fetchHeaders(url: string, method: 'HEAD' | 'GET'): Promise<CapturedHeader[]> {
+async function fetchDocumentHeaders(url: string): Promise<CapturedHeader[]> {
   const headers = await fetchWithTimeout(
     url,
-    { method, credentials: 'include', cache: 'no-store', redirect: 'follow' },
+    { method: 'GET', credentials: 'include', cache: 'no-store', redirect: 'follow' },
     HEADER_PROBE_TIMEOUT_MS,
     (response) =>
       response.ok && !response.redirected
@@ -58,14 +62,6 @@ async function fetchHeaders(url: string, method: 'HEAD' | 'GET'): Promise<Captur
         : null
   );
   return headers ?? [];
-}
-
-/**
-Tries `HEAD` first and falls back to `GET` when `HEAD` yields no usable headers.
-*/
-async function fetchDocumentHeaders(pageUrl: string): Promise<CapturedHeader[]> {
-  const headHeaders = await fetchHeaders(pageUrl, 'HEAD');
-  return headHeaders.length > 0 ? headHeaders : fetchHeaders(pageUrl, 'GET');
 }
 
 /**
