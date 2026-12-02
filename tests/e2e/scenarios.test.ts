@@ -307,7 +307,7 @@ test('Advanced Components with v6 actions handles callbacks but drops browser st
   expect(requireCheck(result, 'callback-on-additional-details').severity).toBe('pass');
   expect(requireCheck(result, 'callback-on-error').severity).toBe('pass');
   expect(requireCheck(result, 'callback-actions-pattern').severity).toBe('pass');
-  expect(requireCheck(result, 'callback-on-submit-state-data').severity).toBe('pass');
+  expect(requireCheck(result, 'callback-on-submit-state-data').severity).toBe('info');
   expect(requireCheck(result, 'callback-on-submit-state-data-fields').severity).toBe('warn');
   expect(requireCheck(result, 'callback-on-submit-state-data-fields').detail).toContain(
     'reads state.data.paymentMethod but not state.data.browserInfo'

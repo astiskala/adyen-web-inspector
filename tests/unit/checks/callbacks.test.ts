@@ -411,8 +411,11 @@ describe('callback-on-submit-state-data', () => {
     '(state, component, actions) => { post({ paymentMethod: state.data.paymentMethod, amount }); }',
     '(state, component, actions) => { const { paymentMethod, browserInfo } = state.data; post({ paymentMethod, browserInfo }); }',
     '(state, component, actions) => { console.log(state.data); post({ paymentMethod: state.data.paymentMethod }); }',
-  ])('passes when onSubmit sends selected state.data fields: %s', (source) => {
-    expect(runWith(source).severity).toBe('pass');
+  ])('reports selected state.data fields without implying server safety: %s', (source) => {
+    const result = runWith(source);
+    expect(result.severity).toBe('info');
+    expect(result.detail).toContain('server must allowlist');
+    expect(result.detail).toContain('Inspector cannot inspect your server');
   });
 
   it.each([
@@ -425,7 +428,8 @@ describe('callback-on-submit-state-data', () => {
   ])('requests manual review of the server when state.data is passed on whole: %s', (source) => {
     const result = runWith(source);
     expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
-    expect(result.detail).toContain('clientStateDataIndicator');
+    expect(result.detail).toContain('Forwarding state.data to your server is expected.');
+    expect(result.detail).toContain('Inspector cannot inspect your server');
     expect(result.remediation).toContain('do not copy the whole state.data object');
   });
 
@@ -458,6 +462,10 @@ describe('callback-on-submit-state-data', () => {
     const result = runWith(source);
     expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
     expect(result.detail).toContain('may be truncated');
+  });
+
+  it('requests manual review when truncation leaves forwarding unknown', () => {
+    expect(runWith('x'.repeat(1200))).toMatchObject({ severity: 'notice', impact: 'manual' });
   });
 
   it.each([

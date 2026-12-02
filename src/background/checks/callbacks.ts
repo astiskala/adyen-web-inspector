@@ -149,17 +149,20 @@ const STRINGS = {
   SUBMIT_FILTER_INFO_TITLE: 'Could not determine onSubmit fallback coverage from callback source.',
 
   STATE_DATA_SKIP_TITLE: 'onSubmit state.data handling check skipped.',
-  STATE_DATA_PASS_TITLE: 'onSubmit sends selected state.data fields, not the whole object.',
+  STATE_DATA_SELECTED_TITLE: 'onSubmit appears to send selected state.data fields.',
+  STATE_DATA_SELECTED_DETAIL:
+    'Selecting fields in the browser does not protect /payments. Your server must allowlist fields when it builds the request. The Inspector cannot inspect your server.',
   STATE_DATA_SERVER_FIELDS_TITLE:
     'onSubmit combines state.data with fields your server should set.',
   // STATE_DATA_SERVER_FIELDS_DETAIL stays inline (dynamic: lists the server-owned fields)
   STATE_DATA_WHOLE_TITLE:
     'Verify that your server builds /payments from selected state.data fields.',
   STATE_DATA_WHOLE_DETAIL:
-    "onSubmit passes state.data on as a whole object, or everything but a few named fields. state.data comes from the shopper's browser, where any field can be changed or added, so a /payments request that copies it can carry an altered amount or other values. Adyen Web adds clientStateDataIndicator to state.data so that /payments requests built from the whole object can be detected.",
-  STATE_DATA_TRUNCATED_TITLE: 'Verify that onSubmit does not pass the whole state.data object on.',
+    'Forwarding state.data to your server is expected. The risk is copying untrusted browser data directly into /payments instead of building the request from an allowlist on the server. The Inspector cannot inspect your server.',
+  STATE_DATA_TRUNCATED_TITLE:
+    'Verify how onSubmit forwards state.data and how your server uses it.',
   STATE_DATA_TRUNCATED_DETAIL:
-    'onSubmit sends selected state.data fields, but the captured callback source may be truncated, so later code could still pass the whole object on.',
+    'The captured callback source may be truncated. Regardless of what onSubmit forwards, your server must allowlist fields when it builds /payments. The Inspector cannot inspect your server.',
   STATE_DATA_INFO_TITLE: 'Could not determine how onSubmit passes state.data on.',
   STATE_DATA_REMEDIATION:
     'Build the /payments request on your server from the state.data fields you expect, such as paymentMethod, browserInfo, origin, and riskData. Set amount, reference, merchantAccount, and shopperReference on your server, and do not copy the whole state.data object or clientStateDataIndicator into /payments.',
@@ -409,43 +412,42 @@ export const CALLBACK_CHECKS = createRegistry(CATEGORY)
         )
       : info(STRINGS.SUBMIT_FILTER_INFO_TITLE);
   })
-  .add(
-    'callback-on-submit-state-data',
-    (payload, { attributes, skip, pass, warn, notice, info }) => {
-      const onSubmit = readOnSubmitSource(payload, attributes.flow.value);
-      if (onSubmit.status === 'unavailable') {
-        return skip(STRINGS.STATE_DATA_SKIP_TITLE, unavailableSourceReason(onSubmit));
-      }
-
-      const { kind, serverFields } = onSubmit.stateData;
-      const documentationUrl = getMakePaymentDocumentationUrl(attributes);
-      if (serverFields.length > 0) {
-        return warn(
-          STRINGS.STATE_DATA_SERVER_FIELDS_TITLE,
-          `onSubmit sets ${SIGNAL_LIST.format(serverFields)} together with state.data in the browser, which suggests your server copies the request body into /payments. A shopper can change anything the browser sends, so these values must come from your server.`,
-          STRINGS.STATE_DATA_REMEDIATION,
-          documentationUrl
-        );
-      }
-      if (kind === 'whole') {
-        return notice(
-          STRINGS.STATE_DATA_WHOLE_TITLE,
-          STRINGS.STATE_DATA_WHOLE_DETAIL,
-          STRINGS.STATE_DATA_REMEDIATION,
-          documentationUrl
-        );
-      }
-      if (kind === 'unknown') return info(STRINGS.STATE_DATA_INFO_TITLE);
-      return onSubmit.truncated
-        ? notice(
-            STRINGS.STATE_DATA_TRUNCATED_TITLE,
-            STRINGS.STATE_DATA_TRUNCATED_DETAIL,
-            STRINGS.STATE_DATA_REMEDIATION,
-            documentationUrl
-          )
-        : pass(STRINGS.STATE_DATA_PASS_TITLE);
+  .add('callback-on-submit-state-data', (payload, { attributes, skip, warn, notice, info }) => {
+    const onSubmit = readOnSubmitSource(payload, attributes.flow.value);
+    if (onSubmit.status === 'unavailable') {
+      return skip(STRINGS.STATE_DATA_SKIP_TITLE, unavailableSourceReason(onSubmit));
     }
-  )
+
+    const { kind, serverFields } = onSubmit.stateData;
+    const documentationUrl = getMakePaymentDocumentationUrl(attributes);
+    if (serverFields.length > 0) {
+      return warn(
+        STRINGS.STATE_DATA_SERVER_FIELDS_TITLE,
+        `onSubmit sets ${SIGNAL_LIST.format(serverFields)} together with state.data in the browser. A shopper can change anything the browser sends, so these values must come from your server. The Inspector cannot inspect your server.`,
+        STRINGS.STATE_DATA_REMEDIATION,
+        documentationUrl
+      );
+    }
+    if (kind === 'whole') {
+      return notice(
+        STRINGS.STATE_DATA_WHOLE_TITLE,
+        STRINGS.STATE_DATA_WHOLE_DETAIL,
+        STRINGS.STATE_DATA_REMEDIATION,
+        documentationUrl
+      );
+    }
+    if (onSubmit.truncated) {
+      return notice(
+        STRINGS.STATE_DATA_TRUNCATED_TITLE,
+        STRINGS.STATE_DATA_TRUNCATED_DETAIL,
+        STRINGS.STATE_DATA_REMEDIATION,
+        documentationUrl
+      );
+    }
+    return kind === 'unknown'
+      ? info(STRINGS.STATE_DATA_INFO_TITLE)
+      : info(STRINGS.STATE_DATA_SELECTED_TITLE, STRINGS.STATE_DATA_SELECTED_DETAIL);
+  })
   .add(
     'callback-on-submit-state-data-fields',
     (payload, { attributes, skip, pass, warn, notice, info }) => {
