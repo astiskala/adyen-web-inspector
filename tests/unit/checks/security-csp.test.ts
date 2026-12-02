@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CSP_CHECKS } from '../../../src/background/checks/security-csp';
-import type { CheckoutConfig, ScanPayload } from '../../../src/shared/types';
+import type { CheckoutConfig, ScanPayload, ScriptTag } from '../../../src/shared/types';
 import {
   makeScanPayload,
   makeHeader,
@@ -59,6 +59,16 @@ describe('csp-present', () => {
     expect(cspReporting.run(payload).severity).toBe('skip');
   });
 });
+
+function runScriptSource(
+  csp: string,
+  scripts: ScriptTag[]
+): ReturnType<typeof cspScriptSource.run> {
+  const documentHeaders = makeDocumentHeaders([makeHeader('content-security-policy', csp)]);
+  return cspScriptSource.run(
+    makeScanPayload({ page: makeCheckoutPage({ scripts }), documentHeaders })
+  );
+}
 
 describe('csp-script-src', () => {
   const page = makeCheckoutPage({
@@ -232,6 +242,37 @@ describe('csp-script-src', () => {
     expect(cspScriptSource.run(payload).severity).toBe('warn');
   });
 
+  it('checks the scripts Adyen Web inserts for payment methods, also for npm installs', () => {
+    const googlePay = { src: 'https://pay.google.com/gp/p/js/pay.js' };
+    const sdk = 'https://checkoutshopper-test.adyen.com/checkoutshopper/sdk/6.31.0/adyen.js';
+    const npmBlocked = runScriptSource("script-src 'self'", [
+      { src: 'https://merchant.example/app.js' },
+      googlePay,
+    ]);
+    expect(npmBlocked.severity).toBe('warn');
+    expect(npmBlocked.title).toBe('CSP may block scripts Adyen Web loads for payment methods.');
+    expect(npmBlocked.detail).toContain('Google Pay (https://pay.google.com)');
+    expect(runScriptSource("script-src 'self' https://pay.google.com", [googlePay]).severity).toBe(
+      'pass'
+    );
+    // Adyen Web inserts the script itself, so 'strict-dynamic' extends its trust to it.
+    expect(
+      runScriptSource("script-src 'strict-dynamic' 'nonce-n'", [
+        { src: sdk, nonce: 'n' },
+        googlePay,
+      ]).severity
+    ).toBe('pass');
+
+    const bothBlocked = runScriptSource("script-src 'self'", [
+      { src: sdk },
+      googlePay,
+      { ...googlePay },
+    ]);
+    expect(bothBlocked.title).toBe('CSP may block an observed Adyen checkout script.');
+    expect(bothBlocked.detail).toContain(
+      'also blocks the scripts Adyen Web loads for Google Pay (https://pay.google.com),'
+    );
+  });
   it('skips the Adyen CDN script requirement for npm-only pages', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({

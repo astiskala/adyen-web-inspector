@@ -178,6 +178,13 @@ and `sandbox`, which browsers ignore in a meta tag. They are read from the page 
 their nonces are compared exactly. When the headers are unavailable, the policy is unavailable
 too, because a header policy could restrict further.
 
+`security-csp-script-src` also checks the scripts Adyen Web inserts for payment methods
+(`readPaymentMethodScript()` in `src/shared/adyen-endpoint.ts`): Google Pay, Apple Pay, PayPal and
+Fastlane, Klarna, Amazon Pay, Cash App Pay, the Visa and Mastercard Click to Pay SDKs, and the Pix
+Pay by Bank passkey SDK. A blocked script element stays in the page, so these are read from the
+page's script tags, for npm installs too. Adyen Web inserts them itself and runs as a trusted
+script, so under `'strict-dynamic'` they count as allowed.
+
 ## Maintenance Checklist
 
 When adding, removing, or renaming a check:

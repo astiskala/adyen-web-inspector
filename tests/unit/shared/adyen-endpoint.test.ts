@@ -9,6 +9,7 @@ import {
   readAdyenWebRequests,
   readTranslationLocale,
   servedRegion,
+  readPaymentMethodScript,
 } from '../../../src/shared/adyen-endpoint';
 
 describe('readAdyenEndpoint', () => {
@@ -194,5 +195,37 @@ describe('Adyen Web paths', () => {
     );
     expect(readTranslationLocale('/translations/.json')).toBeNull();
     expect(readTranslationLocale('/translations/nl-NL.json?v=1')).toBeNull();
+  });
+});
+
+describe('readPaymentMethodScript', () => {
+  it.each([
+    ['https://pay.google.com/gp/p/js/pay.js', 'Google Pay'],
+    ['https://applepay.cdn-apple.com/jsapi/1.latest/apple-pay-sdk.js', 'Apple Pay'],
+    ['https://www.paypal.com/sdk/js?client-id=abc&components=buttons', 'PayPal'],
+    ['https://x.klarnacdn.net/kp/lib/v1/api.js', 'Klarna'],
+    ['https://static-na.payments-amazon.com/checkout.js', 'Amazon Pay'],
+    ['https://sandbox.kit.cash.app/v1/pay.js', 'Cash App Pay'],
+    [
+      'https://assets.secure.checkout.visa.com/checkout-widget/resources/js/src-i-adapter/visa-sdk.js?v2',
+      'Click to Pay',
+    ],
+    ['https://src.mastercard.com/sdk/srcsdk.mastercard.js', 'Click to Pay'],
+    [
+      'https://checkoutshopper-live.cdn.adyen.com/checkoutshopper/js/adyenpasskey/1.2.0/adyen-passkey.js',
+      'Pix Pay by Bank',
+    ],
+  ])('reads %s as a script Adyen Web loads for %s', (url, paymentMethod) => {
+    expect(readPaymentMethodScript(url)).toBe(paymentMethod);
+  });
+
+  it.each([
+    'https://pay.google.com/gp/p/js/pay.js.evil',
+    'https://www.paypal.com/sdk/js/other',
+    'https://merchant.example/checkoutshopper/js/adyenpasskey/adyen-passkey.js',
+    'https://checkoutshopper-live.cdn.adyen.com/checkoutshopper/sdk/6.31.0/adyen.js',
+    'not a url',
+  ])('does not read %s as a payment method script', (url) => {
+    expect(readPaymentMethodScript(url)).toBeNull();
   });
 });

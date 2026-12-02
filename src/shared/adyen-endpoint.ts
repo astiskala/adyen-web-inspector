@@ -2,8 +2,8 @@
 Adyen endpoint — what a URL means to Adyen Web: whether its host is Adyen's,
 the role it plays (CDN assets, checkoutshopper, Checkout API, analytics),
 and the environment and region its host names. It also resolves the origins
-Adyen Web derives from its `environment` option, and reads Adyen Web API and
-translation paths.
+Adyen Web derives from its `environment` option, reads Adyen Web API and
+translation paths, and knows the scripts Adyen Web inserts for payment methods.
 
 Content scripts bundle this module inline, so it must not depend on
 anything but types.
@@ -268,6 +268,53 @@ export function isAdyenCheckoutResource(url: string): boolean {
   );
 }
 
+/**
+Scripts Adyen Web v6 inserts for payment methods (`utils/Script.ts`), by URL
+without the query, and the payment method each serves. PayPal also serves
+Fastlane.
+*/
+const PAYMENT_METHOD_SCRIPTS: readonly (readonly [address: string, paymentMethod: string])[] = [
+  ['https://pay.google.com/gp/p/js/pay.js', 'Google Pay'],
+  ['https://applepay.cdn-apple.com/jsapi/', 'Apple Pay'],
+  ['https://www.paypal.com/sdk/js', 'PayPal'],
+  ['https://x.klarnacdn.net/kp/lib/v1/api.js', 'Klarna'],
+  ['https://static-eu.payments-amazon.com/checkout.js', 'Amazon Pay'],
+  ['https://static-na.payments-amazon.com/checkout.js', 'Amazon Pay'],
+  ['https://kit.cash.app/v1/pay.js', 'Cash App Pay'],
+  ['https://sandbox.kit.cash.app/v1/pay.js', 'Cash App Pay'],
+  [
+    'https://assets.secure.checkout.visa.com/checkout-widget/resources/js/src-i-adapter/visa-sdk.js',
+    'Click to Pay',
+  ],
+  [
+    'https://sandbox-assets.secure.checkout.visa.com/checkout-widget/resources/js/src-i-adapter/visa-sdk.js',
+    'Click to Pay',
+  ],
+  ['https://src.mastercard.com/sdk/srcsdk.mastercard.js', 'Click to Pay'],
+  ['https://sandbox.src.mastercard.com/sdk/srcsdk.mastercard.js', 'Click to Pay'],
+];
+/**
+The passkey SDK of Pix Pay by Bank, served from the Adyen CDN of the configured environment.
+*/
+const PASSKEY_SDK_PATH = '/checkoutshopper/js/adyenpasskey/';
+
+/**
+Reads a script URL as one Adyen Web inserts for a payment method, returning
+the payment method, or null for any other script.
+*/
+export function readPaymentMethodScript(url: string): string | null {
+  const parsed = parseUrl(url);
+  if (parsed === null) return null;
+  if (isAdyenHost(parsed.hostname) && parsed.pathname.startsWith(PASSKEY_SDK_PATH)) {
+    return 'Pix Pay by Bank';
+  }
+  const address = `${parsed.origin}${parsed.pathname}`;
+  return (
+    PAYMENT_METHOD_SCRIPTS.find(
+      ([prefix]) => address === prefix || (prefix.endsWith('/') && address.startsWith(prefix))
+    )?.[1] ?? null
+  );
+}
 /**
 Returns true for Adyen Sessions API paths, such as /v71/sessions, on any host.
 */

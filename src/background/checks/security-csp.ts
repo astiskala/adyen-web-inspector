@@ -2,8 +2,12 @@
 Security checks (`security`) — Content-Security-Policy compatibility with Adyen Web.
 */
 
-import type { ScanPayload } from '../../shared/types.js';
-import { isAdyenCheckoutResource, readAdyenWebRequests } from '../../shared/adyen-endpoint.js';
+import type { ScanPayload, ScriptTag } from '../../shared/types.js';
+import {
+  isAdyenCheckoutResource,
+  readAdyenWebRequests,
+  readPaymentMethodScript,
+} from '../../shared/adyen-endpoint.js';
 import { ADYEN_WEB_TRANSLATION_LOCALES } from '../../shared/constants.js';
 import { readCheckoutField } from '../../shared/scan-evidence.js';
 import { COMMON_DETAILS, SKIP_REASONS } from './constants.js';
@@ -39,7 +43,8 @@ const STRINGS = {
   CSP_PRESENT_WARN_URL: ADYEN_PCI_DSS_SCRIPT_SECURITY_DOC,
 
   SCRIPT_SRC_SKIP_TITLE: 'CSP script-src check skipped.',
-  SCRIPT_SRC_NO_SCRIPTS_SKIP_REASON: 'No Adyen-hosted checkout scripts detected.',
+  SCRIPT_SRC_NO_SCRIPTS_SKIP_REASON:
+    'No Adyen-hosted checkout scripts or payment method scripts Adyen Web loads detected.',
   SCRIPT_SRC_PASS_TITLE: 'CSP allows the observed Adyen checkout scripts.',
   SCRIPT_SRC_UNVERIFIED_NONCE_PASS_TITLE:
     'CSP allows the observed Adyen checkout scripts by nonce, assuming their nonce matches.',
@@ -50,6 +55,10 @@ const STRINGS = {
   SCRIPT_SRC_WARN_REMEDIATION:
     "Update your Content-Security-Policy to include the Adyen CDN script domains, or allow the Adyen script tag by your policy's nonce or by listing the hash in its integrity attribute.",
   SCRIPT_SRC_WARN_URL: ADYEN_PCI_DSS_SCRIPT_SECURITY_DOC,
+  SCRIPT_SRC_METHOD_WARN_TITLE: 'CSP may block scripts Adyen Web loads for payment methods.',
+  // SCRIPT_SRC_METHOD_WARN_DETAIL stays inline (dynamic: lists the blocked payment method scripts)
+  SCRIPT_SRC_METHOD_WARN_REMEDIATION:
+    "Allow the listed script origins in script-src, or use 'strict-dynamic' with a nonced or hashed Adyen Web script, so the scripts Adyen Web inserts are trusted.",
   SCRIPT_SRC_STRICT_DYNAMIC_NOTICE_TITLE:
     "CSP 'strict-dynamic' allows the Adyen script only if a trusted script inserted it.",
   SCRIPT_SRC_STRICT_DYNAMIC_NOTICE_DETAIL:
@@ -166,6 +175,53 @@ function areCdnTranslationsFetched(payload: ScanPayload): boolean {
   return language !== 'en' && CDN_TRANSLATION_LANGUAGES.has(language);
 }
 
+interface PaymentMethodScript {
+  readonly script: ScriptTag;
+  readonly paymentMethod: string;
+}
+
+/**
+Script elements stay in the page when CSP blocks them, so blocked payment method scripts are seen too.
+*/
+function paymentMethodScripts(payload: ScanPayload): PaymentMethodScript[] {
+  return payload.page.scripts
+    .map((script) => ({ script, paymentMethod: readPaymentMethodScript(script.src) }))
+    .filter((method): method is PaymentMethodScript => method.paymentMethod !== null);
+}
+
+/**
+Adyen Web inserts payment method scripts itself, and it runs as a trusted
+script, so under 'strict-dynamic' its trust extends to them.
+*/
+function paymentMethodAllowance(policy: EnforcedPolicy, script: ScriptTag): PageScriptAllowance {
+  const allowance = policy.scriptAllowance(script);
+  return allowance === 'needs-trusted-insertion' ? 'allowed' : allowance;
+}
+
+function warnScriptSource(
+  isSdkBlocked: boolean,
+  blockedMethods: readonly string[],
+  { warn }: CheckContext
+): CheckOutcome {
+  const methods = `the scripts Adyen Web loads for ${blockedMethods.join(', ')}, so those payment methods cannot load`;
+  if (!isSdkBlocked) {
+    return warn(
+      STRINGS.SCRIPT_SRC_METHOD_WARN_TITLE,
+      `The policy blocks ${methods}. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
+      STRINGS.SCRIPT_SRC_METHOD_WARN_REMEDIATION,
+      STRINGS.SCRIPT_SRC_WARN_URL
+    );
+  }
+  return warn(
+    STRINGS.SCRIPT_SRC_WARN_TITLE,
+    blockedMethods.length === 0
+      ? STRINGS.SCRIPT_SRC_WARN_DETAIL
+      : `${STRINGS.SCRIPT_SRC_WARN_DETAIL} The policy also blocks ${methods}.`,
+    STRINGS.SCRIPT_SRC_WARN_REMEDIATION,
+    STRINGS.SCRIPT_SRC_WARN_URL
+  );
+}
+
 function passScriptSource(
   allowances: ReadonlySet<PageScriptAllowance>,
   { pass }: CheckContext
@@ -232,7 +288,7 @@ export const CSP_CHECKS = createRegistry(CATEGORY)
     );
   })
   .add('security-csp-script-src', (payload, context) => {
-    const { skip, warn, notice } = context;
+    const { skip, notice } = context;
     const policy = readPagePolicy(payload);
     if (policy.status !== 'enforced') {
       return skipUnenforced(policy, STRINGS.SCRIPT_SRC_SKIP_TITLE, context);
@@ -241,19 +297,25 @@ export const CSP_CHECKS = createRegistry(CATEGORY)
     const adyenScripts = payload.page.scripts.filter((script) =>
       isAdyenCheckoutResource(script.src)
     );
-    if (adyenScripts.length === 0) {
+    const methodScripts = paymentMethodScripts(payload);
+    if (adyenScripts.length === 0 && methodScripts.length === 0) {
       return skip(STRINGS.SCRIPT_SRC_SKIP_TITLE, STRINGS.SCRIPT_SRC_NO_SCRIPTS_SKIP_REASON);
     }
 
     const allowances = new Set(adyenScripts.map((script) => policy.scriptAllowance(script)));
-    if (allowances.has('blocked')) {
-      return warn(
-        STRINGS.SCRIPT_SRC_WARN_TITLE,
-        STRINGS.SCRIPT_SRC_WARN_DETAIL,
-        STRINGS.SCRIPT_SRC_WARN_REMEDIATION,
-        STRINGS.SCRIPT_SRC_WARN_URL
-      );
+    const methodAllowances = methodScripts.map((method) => ({
+      ...method,
+      allowance: paymentMethodAllowance(policy, method.script),
+    }));
+    const blockedMethods = new Set(
+      methodAllowances
+        .filter(({ allowance }) => allowance === 'blocked')
+        .map(({ script, paymentMethod }) => `${paymentMethod} (${new URL(script.src).origin})`)
+    );
+    if (allowances.has('blocked') || blockedMethods.size > 0) {
+      return warnScriptSource(allowances.has('blocked'), [...blockedMethods], context);
     }
+    for (const { allowance } of methodAllowances) allowances.add(allowance);
     return allowances.has('needs-trusted-insertion')
       ? notice(
           STRINGS.SCRIPT_SRC_STRICT_DYNAMIC_NOTICE_TITLE,
