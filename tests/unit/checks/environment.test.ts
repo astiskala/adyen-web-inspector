@@ -341,3 +341,49 @@ describe('region edge cases', () => {
     expect(result.detail).toContain('request hostnames');
   });
 });
+
+describe('India live environments', () => {
+  it.each(['live', 'live-in', 'live-us'])('accepts a %s CDN with live-in configuration', (cdn) => {
+    const payload = makeAdyenPayload(
+      {},
+      { environment: 'live-in' },
+      {
+        capturedRequests: [
+          makeRequest(
+            `https://checkoutshopper-${cdn}.cdn.adyen.com/checkoutshopper/sdk/6.31.0/adyen.js`
+          ),
+        ],
+      }
+    );
+    expect(environmentCdnMismatch.run(payload).severity).toBe('pass');
+  });
+
+  it.each([
+    ['live_XXXX', 'pass'],
+    ['test_XXXX', 'fail'],
+  ])('checks %s against India live API', (clientKey, severity) => {
+    const payload = makeAdyenPayload(
+      {},
+      { clientKey },
+      {
+        capturedRequests: [makeRequest('https://checkout-live-in.adyenpayments.com/v71/sessions')],
+      }
+    );
+    expect(environmentKeyMismatch.run(payload).severity).toBe(severity);
+  });
+
+  it('accepts an India CDN with EU live configuration', () => {
+    const payload = makeAdyenPayload(
+      {},
+      { environment: 'live' },
+      {
+        capturedRequests: [
+          makeRequest(
+            'https://checkoutshopper-live-in.cdn.adyen.com/checkoutshopper/sdk/6.31.0/adyen.js'
+          ),
+        ],
+      }
+    );
+    expect(environmentCdnMismatch.run(payload).severity).toBe('pass');
+  });
+});

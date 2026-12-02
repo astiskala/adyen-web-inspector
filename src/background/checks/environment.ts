@@ -67,7 +67,7 @@ export const ENVIRONMENT_CHECKS = createRegistry(CATEGORY)
       return skip(STRINGS.CDN_SKIP_TITLE, STRINGS.CDN_ENV_UNKNOWN_SKIP_REASON);
     }
 
-    return cdnEnvironment === configuredEnvironment
+    return (cdnEnvironment === 'test') === (configuredEnvironment === 'test')
       ? pass(`CDN environment matches configured environment (${configuredEnvironment}).`)
       : fail(
           `CDN environment (${cdnEnvironment}) does not match configured environment (${configuredEnvironment}).`,
@@ -126,7 +126,7 @@ export const ENVIRONMENT_CHECKS = createRegistry(CATEGORY)
       return skip(STRINGS.KEY_SKIP_TITLE, STRINGS.KEY_NO_ENV_SKIP_REASON);
     }
 
-    return environmentFromKey === environmentFromRequests
+    return (environmentFromKey === 'test') === (environmentFromRequests === 'test')
       ? pass(STRINGS.KEY_PASS_TITLE)
       : fail(
           `Client key prefix (${environmentFromKey}) does not match API endpoint environment (${environmentFromRequests}).`,
