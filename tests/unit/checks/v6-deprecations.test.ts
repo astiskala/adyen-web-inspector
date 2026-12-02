@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { V6_DEPRECATION_CHECKS } from '../../../src/background/checks/v6-deprecations';
+import { readCheckoutOptions } from '../../../src/shared/checkout-config-schema';
 import type { ScanPayload } from '../../../src/shared/types';
 import {
   makeAdyenPayload,
@@ -96,6 +97,15 @@ describe('v6 Deprecation Checks', () => {
       expect(result.severity).toBe('warn');
       expect(result.title).toContain('installmentOptions');
       expect(result.detail).toContain('Card');
+    });
+
+    it('accepts supported Card installments mapped at component placement', () => {
+      const options = readCheckoutOptions(
+        { installmentOptions: { visa: { values: [1, 3] } } },
+        'component'
+      );
+      expect(options).not.toBeNull();
+      expect(check.run(makeV6AdyenPayload({}, options ?? {})).severity).toBe('pass');
     });
 
     it('warns when showBrandsUnderCardNumber is present', () => {

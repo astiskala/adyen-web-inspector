@@ -221,7 +221,9 @@ export function readCheckoutOptions(
   const analyticsEnabled = readModuleToggle(raw['analytics']);
   if (analyticsEnabled !== undefined) config.analyticsEnabled = analyticsEnabled;
   if (isPlainRecord(raw['session'])) config.hasSession = true;
-  if (isPlainRecord(raw['installmentOptions'])) config.installmentOptions = true;
+  if (placement === 'checkout' && isPlainRecord(raw['installmentOptions'])) {
+    config.installmentOptions = true;
+  }
   if (placement === 'checkout' && typeof raw['showPayButton'] === 'boolean') {
     config.showPayButton = raw['showPayButton'];
   }

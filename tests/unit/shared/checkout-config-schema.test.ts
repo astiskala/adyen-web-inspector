@@ -69,6 +69,12 @@ describe('readCheckoutOptions', () => {
     );
   });
 
+  it('does not flag supported Card-level installmentOptions as a global deprecation', () => {
+    expect(readCheckoutOptions({ installmentOptions: {} }, 'component')).toEqual({
+      stateDataOptions: { installments: false },
+    });
+  });
+
   it('copies boolean options only when they are booleans', () => {
     expect(
       readCheckoutOptions(
@@ -162,7 +168,6 @@ describe('readCheckoutOptions', () => {
       )
     ).toEqual({
       hasPaymentOrder: true,
-      installmentOptions: true,
       stateDataOptions: {
         enableStoreDetails: true,
         installments: true,
@@ -192,7 +197,7 @@ describe('readCheckoutOptions', () => {
         },
         'component'
       )
-    ).toEqual({ installmentOptions: true, stateDataOptions: { installments: false } });
+    ).toEqual({ stateDataOptions: { installments: false } });
     expect(readCheckoutOptions({ order: { pspReference: 'test-reference' } }, 'checkout')).toEqual(
       {}
     );
