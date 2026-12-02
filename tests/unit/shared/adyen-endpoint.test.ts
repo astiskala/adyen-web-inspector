@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   environmentOption,
   isAdyenCheckoutResource,
+  isSecuredFieldsResource,
   isCheckoutApiRequest,
   isSessionsRequest,
   readAdyenEndpoint,
@@ -154,6 +155,17 @@ describe('Adyen Web environment options', () => {
 });
 
 describe('Adyen Web paths', () => {
+  it('recognises the secured fields page only on Adyen hosts', () => {
+    expect(
+      isSecuredFieldsResource(
+        'https://checkoutshopper-live.adyen.com/checkoutshopper/securedfields/live_X/5.5.0/securedFields.html?type=card'
+      )
+    ).toBe(true);
+    expect(isSecuredFieldsResource('https://merchant.example/securedfields/x.html')).toBe(false);
+    expect(isSecuredFieldsResource('https://checkoutshopper-live.adyen.com/x.html')).toBe(false);
+    expect(isSecuredFieldsResource('not a url')).toBe(false);
+  });
+
   it('recognises Adyen-hosted SDK resources only on Adyen hosts', () => {
     expect(
       isAdyenCheckoutResource(

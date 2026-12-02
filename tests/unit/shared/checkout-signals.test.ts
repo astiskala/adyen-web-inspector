@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   checkoutStrength,
+  hasCardCheckout,
   hasCheckoutActivity,
   isMerchantDocument,
   readCheckoutDom,
@@ -155,6 +156,29 @@ describe('frame signals', () => {
     expect(isRenderingCheckout(makePageExtract({ hasCardDOM: true }))).toBe(true);
     expect(isRenderingCheckout(makePageExtract({ componentMountCount: 1 }))).toBe(true);
     expect(isRenderingCheckout(makePageExtract({ adyenMetadata }))).toBe(false);
+  });
+});
+
+function hasCardOnPage(page: Parameters<typeof makeCheckoutPage>[0]): boolean {
+  return hasCardCheckout(makeScanPayload({ page: makeCheckoutPage(page) }));
+}
+
+function hasCardInAnalytics(events: Parameters<typeof makeAnalytics>[1]): boolean {
+  return hasCardCheckout(makeScanPayload({ analytics: makeAnalytics({}, events) }));
+}
+
+describe('hasCardCheckout', () => {
+  const securedFields = {
+    src: 'https://checkoutshopper-test.adyen.com/checkoutshopper/securedfields/k/5.5.0/securedFields.html',
+  };
+  it('reads card DOM, secured fields iframes, and card components in analytics', () => {
+    expect(hasCardCheckout(makeScanPayload())).toBe(false);
+    expect(hasCardOnPage({ hasCardDOM: true })).toBe(true);
+    expect(hasCardOnPage({ hasNewCardFormDOM: true })).toBe(true);
+    expect(hasCardOnPage({ iframes: [{ name: 'other' }, securedFields] })).toBe(true);
+    const ideal = { paymentMethods: ['ideal'], rendered: [{ type: 'ideal', showPayButton: true }] };
+    expect(hasCardInAnalytics(ideal)).toBe(false);
+    expect(hasCardInAnalytics({ paymentMethods: ['customcard'] })).toBe(true);
   });
 });
 

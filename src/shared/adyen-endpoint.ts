@@ -315,6 +315,20 @@ export function readPaymentMethodScript(url: string): string | null {
     )?.[1] ?? null
   );
 }
+
+/**
+Returns true for the Adyen-hosted secured fields page that Card, Custom Card, and Drop-in card
+forms load into their iframes.
+*/
+export function isSecuredFieldsResource(url: string): boolean {
+  const parsed = parseUrl(url);
+  return (
+    parsed !== null &&
+    isAdyenHost(parsed.hostname) &&
+    parsed.pathname.toLowerCase().includes('/securedfields/')
+  );
+}
+
 /**
 Returns true for Adyen Sessions API paths, such as /v71/sessions, on any host.
 */

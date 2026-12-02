@@ -10,7 +10,11 @@ Content scripts bundle this module inline, so it may depend only on types,
 the Adyen endpoint reading, configuration evidence, and SDK presence.
 */
 
-import { isCheckoutApiRequest, readAdyenEndpoint } from './adyen-endpoint.js';
+import {
+  isCheckoutApiRequest,
+  isSecuredFieldsResource,
+  readAdyenEndpoint,
+} from './adyen-endpoint.js';
 import { checkoutConfigSources, hasCompleteCheckoutConfig } from './scan-evidence.js';
 import { hasAdyenScriptHint } from './sdk-presence.js';
 import type { PageExtractResult, ScanPayload } from './types.js';
@@ -197,6 +201,34 @@ Returns true when a frame renders checkout itself: complete AdyenCheckout option
 */
 export function isRenderingCheckout(frame: FrameSignals): boolean {
   return hasCompleteCheckoutConfig(frame) || hasMountedTree(frame);
+}
+
+/**
+Component types of card payment forms, as checkout analytics name them.
+*/
+const CARD_COMPONENT_TYPES: ReadonlySet<string> = new Set([
+  'card',
+  'scheme',
+  'storedCard',
+  'bcmc',
+  'customcard',
+]);
+
+/**
+Returns true when the Checkout page shows a card form: Card DOM, secured fields iframes (Custom
+Card included), or a card component in checkout analytics.
+*/
+export function hasCardCheckout(payload: ScanPayload): boolean {
+  const { page, analytics } = payload;
+  return (
+    page.hasCardDOM === true ||
+    page.hasNewCardFormDOM === true ||
+    page.iframes.some((frame) => frame.src !== undefined && isSecuredFieldsResource(frame.src)) ||
+    (analytics !== null &&
+      [...analytics.rendered.map((component) => component.type), ...analytics.paymentMethods].some(
+        (type) => CARD_COMPONENT_TYPES.has(type)
+      ))
+  );
 }
 
 /**

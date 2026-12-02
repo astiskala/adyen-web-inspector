@@ -3,6 +3,7 @@ Version lifecycle checks (`version-lifecycle`) — detected SDK version, release
 the Adyen Uplift co-badged card minimum.
 */
 
+import { hasCardCheckout } from '../../shared/checkout-signals.js';
 import type { SdkVersionSource, VersionInfo } from '../../shared/types.js';
 import {
   compareVersions,
@@ -65,6 +66,8 @@ const STRINGS = {
   UPLIFT_VERSION_SKIP_REASON: 'Could not determine the current SDK version.',
   UPLIFT_VERSION_NO_CHECKOUT_SKIP_REASON:
     'No active Drop-in or Components checkout could be verified.',
+  UPLIFT_VERSION_NO_CARD_SKIP_REASON:
+    'No card form was detected in this Components checkout, so the co-badged card requirement does not apply.',
   UPLIFT_VERSION_PASS_TITLE: 'SDK version supports the Adyen Uplift co-badged card requirement.',
   UPLIFT_VERSION_FAIL_TITLE:
     'SDK version does not support the Adyen Uplift co-badged card requirement.',
@@ -217,6 +220,12 @@ export const SDK_VERSION_CHECKS = createRegistry(CATEGORY)
         STRINGS.UPLIFT_VERSION_SKIP_TITLE,
         STRINGS.UPLIFT_VERSION_NO_CHECKOUT_SKIP_REASON
       );
+    }
+
+    // Drop-in renders only the selected method and offers whatever /paymentMethods returns, which
+    // usually includes cards, so it is assessed without card evidence.
+    if (flavor === 'Components' && !hasCardCheckout(payload)) {
+      return skip(STRINGS.UPLIFT_VERSION_SKIP_TITLE, STRINGS.UPLIFT_VERSION_NO_CARD_SKIP_REASON);
     }
 
     const requirement = meetsMinimumVersion(
