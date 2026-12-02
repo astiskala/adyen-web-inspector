@@ -17,13 +17,16 @@ import {
 } from './adyen-endpoint.js';
 import { checkoutConfigSources, hasCompleteCheckoutConfig } from './scan-evidence.js';
 import { hasAdyenScriptHint } from './sdk-presence.js';
-import type { PageExtractResult, ScanPayload } from './types.js';
+import type { CheckoutAnalytics, PageExtractResult, ScanPayload } from './types.js';
+
+const NEW_CARD_FORM = '.adyen-checkout__card__form:not(.adyen-checkout__card__form--oneClick)';
 
 const SELECTORS = {
   dropin: '.adyen-checkout__dropin',
   card: '.adyen-checkout__card-input',
   // Stored-card forms use the same wrapper, so only new-card forms count.
-  newCardForm: '.adyen-checkout__card__form:not(.adyen-checkout__card__form--oneClick)',
+  newCardForm: NEW_CARD_FORM,
+  nonBancontactForm: `${NEW_CARD_FORM}:not(.adyen-checkout__payment-method--bcmc *)`,
   cardHolderName: '.adyen-checkout__card__holderName',
   anyElement: '[class*="adyen-checkout"]',
 } as const;
@@ -35,6 +38,7 @@ export interface CheckoutDom {
   readonly dropin: boolean;
   readonly card: boolean;
   readonly newCardForm: boolean;
+  readonly bancontactOnlyForm: boolean;
   readonly cardHolderName: boolean;
   /**
   Any element with an adyen-checkout class, such as a mounted Component.
@@ -127,10 +131,12 @@ export function findCheckoutElements(root: ParentNode, shadowRootOf: ShadowRootL
 function readDom(roots: readonly ParentNode[]): CheckoutDom {
   const hasElement = (selector: string): boolean =>
     roots.some((root) => root.querySelector(selector) !== null);
+  const hasNewCardForm = hasElement(SELECTORS.newCardForm);
   return {
     dropin: hasElement(SELECTORS.dropin),
     card: hasElement(SELECTORS.card),
-    newCardForm: hasElement(SELECTORS.newCardForm),
+    newCardForm: hasNewCardForm,
+    bancontactOnlyForm: hasNewCardForm && !hasElement(SELECTORS.nonBancontactForm),
     cardHolderName: hasElement(SELECTORS.cardHolderName),
     anyElement: hasElement(SELECTORS.anyElement),
     adyenIframe: roots.some((root) =>
@@ -214,6 +220,22 @@ const CARD_COMPONENT_TYPES: ReadonlySet<string> = new Set([
   'customcard',
 ]);
 
+function cardComponentTypes(analytics: CheckoutAnalytics | null): string[] {
+  if (analytics === null) return [];
+  return [
+    ...analytics.rendered.map((component) => component.type),
+    ...analytics.paymentMethods,
+  ].filter((type) => CARD_COMPONENT_TYPES.has(type));
+}
+
+/**
+Returns true when Bancontact is the only card component type checkout analytics named.
+*/
+export function hasOnlyBancontactCard(payload: ScanPayload): boolean {
+  const types = cardComponentTypes(payload.analytics);
+  return types.length > 0 && types.every((type) => type === 'bcmc');
+}
+
 /**
 Returns true when the Checkout page shows a card form: Card DOM, secured fields iframes (Custom
 Card included), or a card component in checkout analytics.
@@ -224,10 +246,7 @@ export function hasCardCheckout(payload: ScanPayload): boolean {
     page.hasCardDOM === true ||
     page.hasNewCardFormDOM === true ||
     page.iframes.some((frame) => frame.src !== undefined && isSecuredFieldsResource(frame.src)) ||
-    (analytics !== null &&
-      [...analytics.rendered.map((component) => component.type), ...analytics.paymentMethods].some(
-        (type) => CARD_COMPONENT_TYPES.has(type)
-      ))
+    cardComponentTypes(analytics).length > 0
   );
 }
 

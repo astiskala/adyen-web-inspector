@@ -79,6 +79,14 @@ function readModuleToggle(value: unknown): boolean | undefined {
   return isPlainRecord(value) ? readBoolean(value['enabled']) : undefined;
 }
 
+function readHasHolderName(options: PlainRecord, placement: CallbackSource): boolean | undefined {
+  if (placement !== 'component') return undefined;
+  const methods = options['paymentMethodsConfiguration'];
+  const card = isPlainRecord(methods) ? methods['card'] : undefined;
+  const nested = isPlainRecord(card) ? readBoolean(card['hasHolderName']) : undefined;
+  return readBoolean(options['hasHolderName']) ?? nested;
+}
+
 /**
 Payment method types whose per-method configuration hides the pay button.
 */
@@ -266,6 +274,8 @@ export function readCheckoutOptions(
   if (placement === 'checkout') copyCheckoutOnlyOptions(raw, config);
   const analyticsEnabled = readModuleToggle(raw['analytics']);
   if (analyticsEnabled !== undefined) config.analyticsEnabled = analyticsEnabled;
+  const hasHolderName = readHasHolderName(raw, placement);
+  if (hasHolderName !== undefined) config.hasHolderName = hasHolderName;
   if (isPlainRecord(raw['session'])) config.hasSession = true;
   if (placement === 'component') {
     const hidden = readHiddenPayButtonMethods(raw['paymentMethodsConfiguration']);

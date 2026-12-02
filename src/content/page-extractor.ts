@@ -287,6 +287,7 @@ function extract(): PageExtractResult {
     ...(dom.dropin && { hasDropinDOM: true }),
     ...(dom.card && { hasCardDOM: true }),
     ...(dom.newCardForm && { hasNewCardFormDOM: true }),
+    ...(dom.bancontactOnlyForm && { hasOnlyBancontactFormDOM: true }),
     ...(dom.cardHolderName && { hasCardHolderNameDOM: true }),
     ...(isApiKeyDetected && { apiKeyDetected: true }),
     adyenStyles: extractAdyenStyles(),

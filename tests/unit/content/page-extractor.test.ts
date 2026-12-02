@@ -90,6 +90,17 @@ describe('page extractor in an iframe', () => {
 });
 
 describe('page extractor', () => {
+  it('publishes the selected document Bancontact-only form signal', async () => {
+    document.body.innerHTML = `
+      <div class="adyen-checkout__payment-method--bcmc">
+        <div class="adyen-checkout__card-input"><div class="adyen-checkout__card__form"></div></div>
+      </div>`;
+    await expect(extractPage()).resolves.toMatchObject({
+      hasNewCardFormDOM: true,
+      hasOnlyBancontactFormDOM: true,
+    });
+  });
+
   it('publishes a durable fingerprint sighting without a live iframe', async () => {
     pageGlobals[PAGE_GLOBALS.checkoutCapture] = { deviceFingerprintObserved: true };
     await expect(extractPage()).resolves.toMatchObject({

@@ -113,6 +113,17 @@ describe('mergeFrames field scope', () => {
     expect(page).toMatchObject({ checkoutInIframe: true, isParentSameOrigin: false });
   });
 
+  it('keeps the Bancontact-only signal scoped to the selected checkout document', () => {
+    const selected = makePageExtract({
+      observedConfig: { captured: makeCapturedCheckoutConfig() },
+    });
+    const other = makePageExtract({ hasOnlyBancontactFormDOM: true });
+    expect(merge(selected, other)).not.toHaveProperty('hasOnlyBancontactFormDOM');
+    expect(
+      merge({ ...selected, hasOnlyBancontactFormDOM: true }, other).hasOnlyBancontactFormDOM
+    ).toBe(true);
+  });
+
   it('keeps legacy checkout API evidence from any frame, not just the selected one', () => {
     const page = merge(
       makePageExtract({ adyenMetadata: makeAdyenMetadata({ version: '6.30.0' }) }),

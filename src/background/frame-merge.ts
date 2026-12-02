@@ -32,6 +32,7 @@ const FIELD_SCOPE = {
   hasDropinDOM: 'selected-or-merchant',
   hasCardDOM: 'selected-or-merchant',
   hasNewCardFormDOM: 'selected-or-merchant',
+  hasOnlyBancontactFormDOM: 'selected',
   hasCardHolderNameDOM: 'selected-or-merchant',
   scripts: 'selected',
   links: 'selected',

@@ -37,6 +37,16 @@ function deepShadowRoot(depth: number): ShadowRoot {
 }
 
 describe('readCheckoutDom', () => {
+  it('identifies Bancontact-only forms by their enclosing Drop-in payment method, not the shared CardInput class', () => {
+    document.body.innerHTML = `
+      <div class="adyen-checkout__payment-method--bcmc">
+        <div class="adyen-checkout__card-input"><div class="adyen-checkout__card__form"></div></div>
+      </div>`;
+    expect(readCheckoutDom(document).bancontactOnlyForm).toBe(true);
+    document.body.insertAdjacentHTML('beforeend', '<div class="adyen-checkout__card__form"></div>');
+    expect(readCheckoutDom(document).bancontactOnlyForm).toBe(false);
+  });
+
   it('finds checkout mounted deep inside nested open shadow roots', () => {
     const outer = deepShadowRoot(12);
     const host = document.createElement('checkout-widget');
@@ -76,6 +86,7 @@ describe('readCheckoutDom', () => {
       dropin: true,
       card: true,
       newCardForm: true,
+      bancontactOnlyForm: false,
       cardHolderName: true,
       anyElement: true,
       adyenIframe: false,

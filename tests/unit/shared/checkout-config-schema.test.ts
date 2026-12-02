@@ -19,6 +19,22 @@ const longOnSubmitHandler = Object.assign((): void => {}, {
 });
 
 describe('readCheckoutOptions', () => {
+  it('reads hasHolderName from Card or Drop-in component options, never checkout-level options', () => {
+    const dropin = { paymentMethodsConfiguration: { card: { hasHolderName: false } } };
+    expect(readCheckoutOptions({ hasHolderName: true }, 'component')).toEqual({
+      hasHolderName: true,
+    });
+    expect(readCheckoutOptions(dropin, 'component')).toEqual({ hasHolderName: false });
+    expect(readCheckoutOptions({ hasHolderName: true, ...dropin }, 'component')).toEqual({
+      hasHolderName: true,
+    });
+    expect(readCheckoutOptions({ hasHolderName: true, ...dropin }, 'checkout')).toEqual({});
+    expect(
+      readCheckoutOptions({ paymentMethodsConfiguration: { card: null } }, 'component')
+    ).toEqual({});
+    expect(readCheckoutOptions({ hasHolderName: 'yes' }, 'component')).toEqual({});
+  });
+
   it('returns null for values that are not options objects', () => {
     expect(readCheckoutOptions(null, 'checkout')).toBeNull();
     expect(readCheckoutOptions('options', 'checkout')).toBeNull();

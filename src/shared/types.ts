@@ -371,6 +371,10 @@ export interface PageExtractResult {
   */
   readonly hasNewCardFormDOM?: boolean;
   /**
+  True when every rendered new-card form in this frame belongs to Drop-in's Bancontact item.
+  */
+  readonly hasOnlyBancontactFormDOM?: true;
+  /**
   True when the Card component renders its cardholder name field.
   */
   readonly hasCardHolderNameDOM?: boolean;
@@ -512,6 +516,10 @@ export interface CheckoutConfig {
   Derived from checkout config analytics.enabled when present.
   */
   readonly analyticsEnabled?: boolean;
+  /**
+  Explicit Card hasHolderName, directly or in Drop-in paymentMethodsConfiguration.card.
+  */
+  readonly hasHolderName?: boolean;
   readonly onSubmit?: CallbackSource;
   readonly onAdditionalDetails?: CallbackSource;
   readonly onPaymentCompleted?: CallbackSource;

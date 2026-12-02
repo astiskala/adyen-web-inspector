@@ -6,6 +6,8 @@ import {
   makeCheckoutPage,
   makeCheckoutConfig,
   makeCapturedConfig,
+  makeAnalytics,
+  makeRequest,
 } from '../../fixtures/makeScanPayload';
 import { DF_IFRAME_NAME } from '../../../src/shared/constants';
 import { requireCheck } from './requireCheck';
@@ -14,6 +16,16 @@ const riskIframe = requireCheck(RISK_CHECKS, 'risk-df-iframe');
 const riskNotDisabled = requireCheck(RISK_CHECKS, 'risk-module-not-disabled');
 
 describe('risk-df-iframe', () => {
+  it('retains the fingerprint request fallback when the live iframe is gone', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({ hasDropinDOM: true }),
+      capturedRequests: [
+        makeRequest('https://checkoutshopper-test.adyen.com/assets/html/test_X/dfp.1.0.0.html'),
+      ],
+    });
+    expect(riskIframe.run(payload).severity).toBe('pass');
+  });
+
   it('passes for an iframe observed earlier and removed by the SDK', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({ hasDropinDOM: true, deviceFingerprintObserved: true }),
@@ -163,6 +175,71 @@ describe('component configuration fallback', () => {
 
 describe('risk-card-holder-name', () => {
   const riskHolderName = requireCheck(RISK_CHECKS, 'risk-card-holder-name');
+
+  it('skips Bancontact-only Drop-in markup without relying on analytics', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({ hasNewCardFormDOM: true, hasOnlyBancontactFormDOM: true }),
+    });
+    expect(riskHolderName.run(payload).detail).toContain('Bancontact');
+  });
+
+  it('skips a standalone Bancontact identified by checkout analytics', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({ hasNewCardFormDOM: true }),
+      analytics: makeAnalytics(
+        {},
+        { rendered: [{ type: 'bcmc', showPayButton: true }], paymentMethods: ['ideal', 'bcmc'] }
+      ),
+    });
+    expect(riskHolderName.run(payload).severity).toBe('skip');
+  });
+
+  it('still reviews scheme cards offered alongside Bancontact', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({ hasNewCardFormDOM: true }),
+      analytics: makeAnalytics({}, { paymentMethods: ['bcmc', 'scheme'] }),
+    });
+    expect(riskHolderName.run(payload).severity).toBe('notice');
+  });
+
+  it.each([true, false])(
+    'uses explicit hasHolderName=%s before the Drop-in card form opens',
+    (hasHolderName) => {
+      const payload = makeScanPayload({
+        page: makeCheckoutPage({
+          hasDropinDOM: true,
+          observedConfig: { captured: makeCapturedConfig({ hasHolderName }) },
+        }),
+      });
+      const result = riskHolderName.run(payload);
+      expect(result.severity).toBe(hasHolderName ? 'pass' : 'notice');
+      expect(result.title).toContain('configuration');
+    }
+  );
+
+  it('reads mounted Drop-in configuration too, but never option-shaped page JSON', () => {
+    const mounted = makeScanPayload({
+      page: makeCheckoutPage({ observedConfig: { component: { hasHolderName: true } } }),
+    });
+    const inferred = makeScanPayload({
+      page: makeCheckoutPage({
+        observedConfig: { inferred: { 'page-json': { hasHolderName: false } } },
+      }),
+    });
+    expect(riskHolderName.run(mounted).severity).toBe('pass');
+    expect(riskHolderName.run(inferred).severity).toBe('skip');
+  });
+
+  it('lets the rendered field win over configuration', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({
+        hasNewCardFormDOM: true,
+        hasCardHolderNameDOM: true,
+        observedConfig: { captured: makeCapturedConfig({ hasHolderName: false }) },
+      }),
+    });
+    expect(riskHolderName.run(payload).title).toBe('Card form collects the cardholder name.');
+  });
 
   it('skips when no new-card form is rendered', () => {
     expect(riskHolderName.run(makeScanPayload()).severity).toBe('skip');
