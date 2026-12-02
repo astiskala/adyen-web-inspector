@@ -104,7 +104,13 @@ describe('readCheckoutOptions', () => {
         'component'
       )
     ).toEqual({ hiddenPayButtonMethods: ['paypal', 'klarna_account'] });
-    expect(readCheckoutOptions({ paymentMethodsConfiguration: { card: {} } }, 'checkout')).toEqual(
+    expect(
+      readCheckoutOptions(
+        { paymentMethodsConfiguration: { paypal: { showPayButton: false } } },
+        'checkout'
+      )
+    ).toEqual({ paymentMethodsConfigurationOnCheckout: true });
+    expect(readCheckoutOptions({ paymentMethodsConfiguration: { card: {} } }, 'component')).toEqual(
       {}
     );
     expect(readCheckoutOptions({ paymentMethodsConfiguration: 'none' }, 'checkout')).toEqual({});

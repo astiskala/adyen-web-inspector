@@ -54,6 +54,12 @@ const DEPRECATED_PROPERTIES: readonly DeprecatedItem[] = [
     remediation: 'Move it into your Card component configuration.',
   },
   {
+    key: 'paymentMethodsConfigurationOnCheckout',
+    label: 'paymentMethodsConfiguration on AdyenCheckout',
+    remediation:
+      'Move it into your Dropin configuration; Adyen Web v6 ignores it on AdyenCheckout.',
+  },
+  {
     key: 'showBrandsUnderCardNumber',
     label: 'showBrandsUnderCardNumber',
     remediation: 'Remove it; this property is no longer used.',

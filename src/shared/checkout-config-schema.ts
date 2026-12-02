@@ -155,10 +155,9 @@ function copyStateDataOptions(
   ) {
     target.hasPaymentOrder = true;
   }
-  if (placement === 'component') {
-    const direct = readStateDataOptions(options);
-    if (direct !== undefined) target.stateDataOptions = direct;
-  }
+  if (placement === 'checkout') return;
+  const direct = readStateDataOptions(options);
+  if (direct !== undefined) target.stateDataOptions = direct;
   const methodOptions = options['paymentMethodsConfiguration'];
   if (!isPlainRecord(methodOptions)) return;
   const entries = Object.entries(methodOptions).flatMap(([method, value]) => {
@@ -208,12 +207,16 @@ function copyCallbacks(
 /**
 Options whose meaning depends on being set on AdyenCheckout: Adyen Web reads
 `risk` there only, `showPayButton` there applies to every component, and
-`installmentOptions` there is the global placement v6 removed.
+`installmentOptions` and `paymentMethodsConfiguration` there are placements v6
+ignores (only Card and Drop-in read them).
 */
 function copyCheckoutOnlyOptions(options: PlainRecord, target: MutableConfig): void {
   const riskEnabled = readModuleToggle(options['risk']);
   if (riskEnabled !== undefined) target.riskEnabled = riskEnabled;
   if (isPlainRecord(options['installmentOptions'])) target.installmentOptions = true;
+  if (isPlainRecord(options['paymentMethodsConfiguration'])) {
+    target.paymentMethodsConfigurationOnCheckout = true;
+  }
   if (typeof options['showPayButton'] === 'boolean') {
     target.showPayButton = options['showPayButton'];
   }
@@ -245,8 +248,10 @@ export function readCheckoutOptions(
   const analyticsEnabled = readModuleToggle(raw['analytics']);
   if (analyticsEnabled !== undefined) config.analyticsEnabled = analyticsEnabled;
   if (isPlainRecord(raw['session'])) config.hasSession = true;
-  const hiddenPayButtonMethods = readHiddenPayButtonMethods(raw['paymentMethodsConfiguration']);
-  if (hiddenPayButtonMethods.length > 0) config.hiddenPayButtonMethods = hiddenPayButtonMethods;
+  if (placement === 'component') {
+    const hidden = readHiddenPayButtonMethods(raw['paymentMethodsConfiguration']);
+    if (hidden.length > 0) config.hiddenPayButtonMethods = hidden;
+  }
 
   copyStateDataOptions(raw, placement, config);
   copyCallbacks(raw, placement, config);

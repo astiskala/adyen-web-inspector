@@ -545,6 +545,10 @@ export interface CheckoutConfig {
   */
   readonly installmentOptions?: true;
   /**
+  Ignored in v6 when set on AdyenCheckout: only Drop-in reads paymentMethodsConfiguration. Presence-only flag.
+  */
+  readonly paymentMethodsConfigurationOnCheckout?: true;
+  /**
   Deprecated in v6: no longer used.
   */
   readonly showBrandsUnderCardNumber?: boolean;

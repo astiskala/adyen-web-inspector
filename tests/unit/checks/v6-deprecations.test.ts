@@ -99,6 +99,18 @@ describe('v6 Deprecation Checks', () => {
       expect(result.detail).toContain('Card');
     });
 
+    it('warns when paymentMethodsConfiguration is set on AdyenCheckout, but not on Drop-in', () => {
+      const pmc = { paymentMethodsConfiguration: { card: { hasHolderName: true } } };
+      const checkout = check.run(
+        makeV6AdyenPayload({}, readCheckoutOptions(pmc, 'checkout') ?? {})
+      );
+      expect(checkout.severity).toBe('warn');
+      expect(checkout.title).toContain('paymentMethodsConfiguration on AdyenCheckout');
+      expect(checkout.detail).toContain('Dropin configuration');
+      const dropin = check.run(makeV6AdyenPayload({}, readCheckoutOptions(pmc, 'component') ?? {}));
+      expect(dropin.severity).toBe('pass');
+    });
+
     it('accepts supported Card installments mapped at component placement', () => {
       const options = readCheckoutOptions(
         { installmentOptions: { visa: { values: [1, 3] } } },

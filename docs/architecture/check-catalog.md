@@ -141,8 +141,12 @@ Current manual-review notice checks:
 | `third-party`       | `3p-no-sri`                                | Detect known third-party scripts missing SRI for PCI integrity review.                                                                                           | `pass`, `notice`                         |
 | `third-party`       | `3p-cookiebot-auto-blocking`               | Warn when Cookiebot auto-blocking could prevent Card or Drop-in card fields from loading.                                                                        | `pass`, `warn`, `skip`                   |
 | `sdk-identity`      | `styling-css-custom-props`                 | Detect CSS class overrides and recommend CSS custom properties for Adyen Web v6+ styling as a low-impact improvement.                                            | `pass`, `notice`, `skip`                 |
-| `version-lifecycle` | `v6-deprecated-properties`                 | Detect deprecated config properties (`setStatusAutomatically`, checkout-level `installmentOptions`, `showBrandsUnderCardNumber`, `showFormInstruction`).         | `pass`, `warn`, `skip`                   |
+| `version-lifecycle` | `v6-deprecated-properties`                 | Detect deprecated config properties (`setStatusAutomatically`, `showBrandsUnderCardNumber`, `showFormInstruction`, and the AdyenCheckout placements below).      | `pass`, `warn`, `skip`                   |
 | `version-lifecycle` | `v6-deprecated-callbacks`                  | Detect deprecated event handlers (`onValid`, `onOrderCreated`, `onShippingChange`, `onShopperDetails`).                                                          | `pass`, `warn`, `skip`                   |
+
+The v6 deprecated properties check also flags `installmentOptions` and `paymentMethodsConfiguration`
+set on AdyenCheckout, where Adyen Web v6 ignores them: set them on the Card component and in the
+Dropin configuration instead. On a component they are supported and not flagged.
 
 For Advanced flow, the state.data handling check looks for browser assignments or keys next to a
 `...state.data` spread that should come from the server: `amount`, `merchantAccount`, `reference`,
