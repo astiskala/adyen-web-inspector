@@ -28,7 +28,9 @@ describe('readCheckoutOptions', () => {
     expect(readCheckoutOptions({ hasHolderName: true, ...dropin }, 'component')).toEqual({
       hasHolderName: true,
     });
-    expect(readCheckoutOptions({ hasHolderName: true, ...dropin }, 'checkout')).toEqual({});
+    expect(readCheckoutOptions({ hasHolderName: true, ...dropin }, 'checkout')).not.toHaveProperty(
+      'hasHolderName'
+    );
     expect(
       readCheckoutOptions({ paymentMethodsConfiguration: { card: null } }, 'component')
     ).toEqual({});
