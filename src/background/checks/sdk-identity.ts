@@ -37,12 +37,18 @@ const STRINGS = {
   BUNDLE_TYPE_CDN_SKIP_REASON: 'Not applicable for CDN imports.',
   BUNDLE_TYPE_UNKNOWN_SKIP_TITLE: 'Could not determine bundle type.',
   BUNDLE_TYPE_UNKNOWN_SKIP_REASON: 'AdyenWebMetadata not available.',
+  BUNDLE_TYPE_ESLEGACY_SKIP_REASON:
+    'Checkout analytics report the es-legacy build, which the NPM auto bundle also uses, and AdyenWebMetadata is not exposed to tell them apart. Set exposeLibraryMetadata: true in your AdyenCheckout configuration to verify the bundle type.',
 
   BUNDLE_AUTO_NOTICE_TITLE: 'Using the NPM auto bundle.',
   BUNDLE_AUTO_NOTICE_DETAIL:
     'The auto bundle includes all payment methods, increasing bundle size. This is a flexible option if you expect to add new payment methods in the future.',
   BUNDLE_AUTO_NOTICE_REMEDIATION:
     'Consider switching to tree-shakable imports. Instead of importing the entire Adyen Web package, import only the specific payment method components your integration uses. This significantly reduces JavaScript bundle size and improves checkout page load time.',
+
+  BUNDLE_UMD_NOTICE_TITLE: 'Using a self-hosted UMD bundle.',
+  BUNDLE_UMD_NOTICE_DETAIL:
+    'The UMD bundle registers every payment method component, so the page downloads code for payment methods it never shows.',
 
   ANALYTICS_SKIP_TITLE: 'Analytics check skipped.',
   ANALYTICS_SKIP_REASON: 'SDK not active on this page.',
@@ -142,6 +148,7 @@ export const SDK_IDENTITY_CHECKS = createRegistry(CATEGORY)
         return skip(STRINGS.BUNDLE_TYPE_CDN_SKIP_TITLE, STRINGS.BUNDLE_TYPE_CDN_SKIP_REASON);
       }
 
+      const metadataBundleType = adyenMetadata?.bundleType;
       const analyticsBuildType = payload.analytics?.sdk.buildType;
       if (adyenMetadata === null && analyticsBuildType === undefined) {
         return skip(
@@ -149,14 +156,29 @@ export const SDK_IDENTITY_CHECKS = createRegistry(CATEGORY)
           STRINGS.BUNDLE_TYPE_UNKNOWN_SKIP_REASON
         );
       }
+      // The auto bundle changes only Core.metadata; analytics keep reporting the es-legacy build.
+      if (metadataBundleType === undefined && analyticsBuildType === 'eslegacy') {
+        return skip(
+          STRINGS.BUNDLE_TYPE_UNKNOWN_SKIP_TITLE,
+          STRINGS.BUNDLE_TYPE_ESLEGACY_SKIP_REASON
+        );
+      }
 
-      const bundleType = adyenMetadata?.bundleType ?? analyticsBuildType ?? 'unknown';
+      const bundleType = metadataBundleType ?? analyticsBuildType ?? 'unknown';
+      const documentationUrl = getFlowSensitiveBundleDocumentationUrl(attributes);
 
       if (bundleType === 'auto') {
-        const documentationUrl = getFlowSensitiveBundleDocumentationUrl(attributes);
         return notice(
           STRINGS.BUNDLE_AUTO_NOTICE_TITLE,
           STRINGS.BUNDLE_AUTO_NOTICE_DETAIL,
+          STRINGS.BUNDLE_AUTO_NOTICE_REMEDIATION,
+          documentationUrl
+        );
+      }
+      if (bundleType === 'umd') {
+        return notice(
+          STRINGS.BUNDLE_UMD_NOTICE_TITLE,
+          STRINGS.BUNDLE_UMD_NOTICE_DETAIL,
           STRINGS.BUNDLE_AUTO_NOTICE_REMEDIATION,
           documentationUrl
         );

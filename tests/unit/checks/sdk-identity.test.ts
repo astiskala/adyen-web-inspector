@@ -109,13 +109,32 @@ describe('sdk-bundle-type', () => {
     expect(result.severity).toBe('pass');
   });
 
-  it('returns pass when analytics reports eslegacy buildType (no metadata)', () => {
+  it('skips when only analytics report eslegacy, which the auto bundle also uses', () => {
     const payload = makeScanPayload({
       analytics: makeAnalytics({ buildType: 'eslegacy' }),
     });
     const result = sdkBundleType.run(payload);
-    expect(result.severity).toBe('pass');
-    expect(result.title).toContain('eslegacy');
+    expect(result.severity).toBe('skip');
+    expect(result.detail).toContain('exposeLibraryMetadata');
+  });
+
+  it('reads the auto bundle from metadata even when analytics report eslegacy', () => {
+    const payload = makeAdyenPayload(
+      { bundleType: 'auto' },
+      {},
+      { analytics: makeAnalytics({ buildType: 'eslegacy' }) }
+    );
+    expect(sdkBundleType.run(payload).severity).toBe('notice');
+  });
+
+  it('returns a notice for a self-hosted UMD bundle, from metadata or analytics', () => {
+    const fromMetadata = sdkBundleType.run(makeAdyenPayload({ bundleType: 'umd' }));
+    const fromAnalytics = sdkBundleType.run(
+      makeScanPayload({ analytics: makeAnalytics({ buildType: 'umd' }) })
+    );
+    expect(fromMetadata).toMatchObject({ severity: 'notice', impact: 'low' });
+    expect(fromMetadata.title).toContain('UMD');
+    expect(fromAnalytics.severity).toBe('notice');
   });
 
   it('returns notice when analytics reports auto buildType and uses sessions docs', () => {
