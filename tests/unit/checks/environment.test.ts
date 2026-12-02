@@ -209,18 +209,22 @@ describe('env-not-iframe', () => {
     );
   });
 
-  it('requests manual review when redirectFromTopWhenInIframe is enabled', () => {
-    const payload = makeScanPayload({
-      page: makeCheckoutPage({
-        checkoutInIframe: true,
-        observedConfig: {
-          captured: makeCapturedCheckoutConfig({ redirectFromTopWhenInIframe: true }),
-        },
-      }),
-    });
-    const result = environmentNotIframe.run(payload);
+  it('requests manual review when redirectFromTopWhenInIframe is enabled in a same-origin frame', () => {
+    const result = environmentNotIframe.run(topRedirectPayload(true));
     expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
     expect(result.detail).toContain('allow-top-navigation');
+  });
+
+  it('warns that redirectFromTopWhenInIframe has no effect in a cross-origin frame', () => {
+    const result = environmentNotIframe.run(topRedirectPayload(false));
+    expect(result.severity).toBe('warn');
+    expect(result.title).toContain('no effect');
+  });
+
+  it('says when the frame origin could not be compared', () => {
+    const result = environmentNotIframe.run(topRedirectPayload(undefined));
+    expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
+    expect(result.detail).toContain('could not tell');
   });
 
   it('still warns when redirectFromTopWhenInIframe is explicitly disabled', () => {
@@ -235,6 +239,20 @@ describe('env-not-iframe', () => {
     expect(environmentNotIframe.run(payload).severity).toBe('warn');
   });
 });
+
+function topRedirectPayload(
+  isParentSameOrigin: boolean | undefined
+): ReturnType<typeof makeScanPayload> {
+  return makeScanPayload({
+    page: makeCheckoutPage({
+      checkoutInIframe: true,
+      ...(isParentSameOrigin !== undefined && { isParentSameOrigin }),
+      observedConfig: {
+        captured: makeCapturedCheckoutConfig({ redirectFromTopWhenInIframe: true }),
+      },
+    }),
+  });
+}
 
 function regionlessLiveCdn(environment: string): ReturnType<typeof makeAdyenPayload> {
   return makeAdyenPayload(

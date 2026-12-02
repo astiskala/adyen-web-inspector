@@ -397,6 +397,11 @@ export interface PageExtractResult {
   True when this frame is not the top-level document.
   */
   readonly isInsideIframe: boolean;
+  /**
+  Inside an iframe: true when the frame can read its parent's location, the
+  test Adyen Web uses before `redirectFromTopWhenInIframe` redirects the top window.
+  */
+  readonly isParentSameOrigin?: boolean;
   readonly pageUrl: string;
   readonly pageProtocol: string;
 }

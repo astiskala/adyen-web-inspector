@@ -68,7 +68,7 @@ Current low-impact notice checks:
 
 Current manual-review notice checks:
 
-- `env-not-iframe` (embedded with `redirectFromTopWhenInIframe`)
+- `env-not-iframe` (embedded with `redirectFromTopWhenInIframe` in a same-origin or unknown frame)
 - `auth-country-code` (inferred-only value, or Sessions flow without a client `countryCode`)
 - `auth-locale` (inferred-only value, partial configuration, or Sessions flow without a client `locale`)
 - `callback-on-submit-filtering`
@@ -97,7 +97,7 @@ Current manual-review notice checks:
 | `environment`       | `env-region-mismatch`                      | Compare the region of Adyen CDN SDK requests (regionless live is EU) with the configured region; a mismatch is a low-impact warning (latency, residency).        | `pass`, `warn`, `skip`                   |
 | `environment`       | `env-region`                               | Determine region from config/network evidence (or unknown/test skip).                                                                                            | `info`, `skip`                           |
 | `environment`       | `env-key-mismatch`                         | Ensure client key prefix environment aligns with observed API environment.                                                                                       | `pass`, `fail`, `skip`                   |
-| `environment`       | `env-not-iframe`                           | Warn when checkout is embedded in a frame; request manual review when `redirectFromTopWhenInIframe` is enabled.                                                  | `pass`, `warn`, `notice`                 |
+| `environment`       | `env-not-iframe`                           | Warn when checkout is embedded in a frame, also when `redirectFromTopWhenInIframe` is set in a cross-origin frame; else that flag needs manual review.           | `pass`, `warn`, `notice`                 |
 | `auth`              | `auth-client-key`                          | Detect deprecated origin keys (`pub.v2.`) and enforce client-key usage.                                                                                          | `pass`, `warn`, `skip`                   |
 | `auth`              | `auth-client-key-rejected`                 | Fail when Adyen client-side endpoints return 401 or 403, which indicates an invalid client key or a missing allowed origin.                                      | `pass`, `fail`, `skip`                   |
 | `auth`              | `auth-country-code`                        | Check captured `countryCode`; incomplete or inferred-only config, or a Sessions client config without it (the session may set it), requires manual verification. | `pass`, `fail`, `notice`, `skip`         |

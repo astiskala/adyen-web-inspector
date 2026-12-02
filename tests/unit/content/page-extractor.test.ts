@@ -66,6 +66,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('page extractor in an iframe', () => {
+  it('reports a same-origin parent', async () => {
+    vi.spyOn(globalThis, 'top', 'get').mockReturnValue(null);
+    await expect(extractPage()).resolves.toMatchObject({
+      isInsideIframe: true,
+      isParentSameOrigin: true,
+    });
+  });
+
+  it('reports a cross-origin parent, whose location cannot be read', async () => {
+    vi.spyOn(globalThis, 'top', 'get').mockReturnValue(null);
+    vi.spyOn(globalThis, 'parent', 'get').mockReturnValue({
+      get location(): never {
+        throw new DOMException('Blocked a frame', 'SecurityError');
+      },
+    } as unknown as Window);
+    await expect(extractPage()).resolves.toMatchObject({
+      isInsideIframe: true,
+      isParentSameOrigin: false,
+    });
+  });
+});
+
 describe('page extractor', () => {
   it('publishes a durable fingerprint sighting without a live iframe', async () => {
     pageGlobals[PAGE_GLOBALS.checkoutCapture] = { deviceFingerprintObserved: true };

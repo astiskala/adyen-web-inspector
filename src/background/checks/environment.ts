@@ -42,7 +42,13 @@ const STRINGS = {
   IFRAME_TOP_REDIRECT_NOTICE_TITLE:
     'Checkout runs in an iframe with redirectFromTopWhenInIframe enabled.',
   IFRAME_TOP_REDIRECT_NOTICE_DETAIL:
-    'Adyen Web will redirect the top-level window for redirect payment methods. Browsers can still block top-level navigation from a cross-origin iframe, for example when the iframe sandbox omits allow-top-navigation, and cookies or storage in the frame may be partitioned.',
+    'The checkout frame is same-origin with its parent, so Adyen Web redirects the top-level window for redirect payment methods. An iframe sandbox without allow-top-navigation can still block that navigation, and cookies or storage in the frame may be partitioned.',
+  IFRAME_TOP_REDIRECT_UNKNOWN_NOTICE_DETAIL:
+    'Adyen Web redirects the top-level window only when the checkout frame is same-origin with its parent; otherwise it redirects the frame itself. The inspector could not tell which applies here.',
+  IFRAME_TOP_REDIRECT_CROSS_ORIGIN_WARN_TITLE:
+    'Checkout runs in a cross-origin iframe, where redirectFromTopWhenInIframe has no effect.',
+  IFRAME_TOP_REDIRECT_CROSS_ORIGIN_WARN_DETAIL:
+    'Adyen Web redirects the top-level window only when the checkout frame is same-origin with its parent. Here the parent is on another origin, so redirect payment methods and 3DS redirects navigate the frame instead of the page.',
   IFRAME_TOP_REDIRECT_NOTICE_REMEDIATION:
     'Test redirect payment methods and 3DS end to end in this embedded setup, including the return to your checkout. Prefer rendering checkout in the top-level page where possible.',
 
@@ -142,19 +148,30 @@ export const ENVIRONMENT_CHECKS = createRegistry(CATEGORY)
   .add('env-not-iframe', (payload, { pass, warn, notice }) => {
     if (payload.page.checkoutInIframe) {
       const topRedirect = readCheckoutField(payload, 'redirectFromTopWhenInIframe');
-      return topRedirect.state === 'present' && topRedirect.value
-        ? notice(
-            STRINGS.IFRAME_TOP_REDIRECT_NOTICE_TITLE,
-            STRINGS.IFRAME_TOP_REDIRECT_NOTICE_DETAIL,
-            STRINGS.IFRAME_TOP_REDIRECT_NOTICE_REMEDIATION,
-            STRINGS.IFRAME_WARN_URL
-          )
-        : warn(
-            STRINGS.IFRAME_WARN_TITLE,
-            STRINGS.IFRAME_WARN_DETAIL,
-            STRINGS.IFRAME_WARN_REMEDIATION,
-            STRINGS.IFRAME_WARN_URL
-          );
+      if (topRedirect.state !== 'present' || !topRedirect.value) {
+        return warn(
+          STRINGS.IFRAME_WARN_TITLE,
+          STRINGS.IFRAME_WARN_DETAIL,
+          STRINGS.IFRAME_WARN_REMEDIATION,
+          STRINGS.IFRAME_WARN_URL
+        );
+      }
+      if (payload.page.isParentSameOrigin === false) {
+        return warn(
+          STRINGS.IFRAME_TOP_REDIRECT_CROSS_ORIGIN_WARN_TITLE,
+          STRINGS.IFRAME_TOP_REDIRECT_CROSS_ORIGIN_WARN_DETAIL,
+          STRINGS.IFRAME_WARN_REMEDIATION,
+          STRINGS.IFRAME_WARN_URL
+        );
+      }
+      return notice(
+        STRINGS.IFRAME_TOP_REDIRECT_NOTICE_TITLE,
+        payload.page.isParentSameOrigin === true
+          ? STRINGS.IFRAME_TOP_REDIRECT_NOTICE_DETAIL
+          : STRINGS.IFRAME_TOP_REDIRECT_UNKNOWN_NOTICE_DETAIL,
+        STRINGS.IFRAME_TOP_REDIRECT_NOTICE_REMEDIATION,
+        STRINGS.IFRAME_WARN_URL
+      );
     }
 
     return pass(STRINGS.IFRAME_PASS_TITLE);

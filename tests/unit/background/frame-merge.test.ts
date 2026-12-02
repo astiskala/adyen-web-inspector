@@ -100,6 +100,19 @@ describe('mergeFrames frame selection', () => {
 });
 
 describe('mergeFrames field scope', () => {
+  it('reads whether the parent is same-origin from the selected checkout frame', () => {
+    const page = merge(
+      makePageExtract({ pageUrl: 'https://merchant.example/' }),
+      makePageExtract({
+        observedConfig: { captured: makeCapturedCheckoutConfig() },
+        pageUrl: 'https://pay.example/checkout',
+        isInsideIframe: true,
+        isParentSameOrigin: false,
+      })
+    );
+    expect(page).toMatchObject({ checkoutInIframe: true, isParentSameOrigin: false });
+  });
+
   it('keeps legacy checkout API evidence from any frame, not just the selected one', () => {
     const page = merge(
       makePageExtract({ adyenMetadata: makeAdyenMetadata({ version: '6.30.0' }) }),

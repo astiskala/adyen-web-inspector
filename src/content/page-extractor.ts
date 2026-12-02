@@ -224,6 +224,17 @@ function extractAdyenStyles(): AdyenStyleInfo {
   };
 }
 
+/**
+Mirrors Adyen Web's same-origin iframe test: reading a cross-origin parent's location throws.
+*/
+function isParentSameOrigin(): boolean {
+  try {
+    return globalThis.parent.location.href !== '';
+  } catch {
+    return false;
+  }
+}
+
 function extract(): PageExtractResult {
   const g = globalThis as GlobalWithAdyen;
 
@@ -238,6 +249,7 @@ function extract(): PageExtractResult {
   const isApiKeyDetected = isApiKeyExposed(capture);
   const dom = readCheckoutDom(document, shadowRootOf);
   const analytics = reportedAnalytics(capture.analytics);
+  const isInsideIframe = globalThis.self !== globalThis.top;
 
   return {
     adyenMetadata: metadata,
@@ -263,7 +275,8 @@ function extract(): PageExtractResult {
     ...(dom.cardHolderName && { hasCardHolderNameDOM: true }),
     ...(isApiKeyDetected && { apiKeyDetected: true }),
     adyenStyles: extractAdyenStyles(),
-    isInsideIframe: globalThis.self !== globalThis.top,
+    isInsideIframe,
+    ...(isInsideIframe && { isParentSameOrigin: isParentSameOrigin() }),
     pageUrl: globalThis.location.href,
     pageProtocol: globalThis.location.protocol,
   };

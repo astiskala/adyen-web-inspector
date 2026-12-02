@@ -42,6 +42,7 @@ const FIELD_SCOPE = {
   legacyCheckoutApi: 'all-frames',
   adyenStyles: 'selected',
   isInsideIframe: 'merchant-frames',
+  isParentSameOrigin: 'selected',
   pageUrl: 'selected',
   pageProtocol: 'selected',
 } as const satisfies Record<keyof PageExtractResult, FieldScope>;
