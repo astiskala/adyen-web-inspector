@@ -65,6 +65,29 @@ describe('readPagePolicy', () => {
     );
   });
 
+  it('records report-only presence without enforcing its policy', () => {
+    const reportOnly = makeHeader(
+      'Content-Security-Policy-Report-Only',
+      "default-src 'none'; report-to csp"
+    );
+    const payload = makeScanPayload({ documentHeaders: makeDocumentHeaders([reportOnly]) });
+    expect(readPagePolicy(payload)).toEqual({ status: 'absent', reportOnly: true });
+    const emptyHeaders = makeDocumentHeaders([
+      makeHeader('content-security-policy-report-only', ' '),
+    ]);
+    const empty = makeScanPayload({ documentHeaders: emptyHeaders });
+    expect(readPagePolicy(empty)).toEqual({ status: 'absent' });
+
+    const enforcedHeaders = makeDocumentHeaders([
+      reportOnly,
+      makeHeader('content-security-policy', 'connect-src *'),
+    ]);
+    const enforced = readPagePolicy(makeScanPayload({ documentHeaders: enforcedHeaders }));
+    if (enforced.status !== 'enforced') throw new Error('Expected an enforced policy');
+    expect(enforced.allows('connect-src', 'https://example.com')).toBe(true);
+    expect(enforced.declares('report-to')).toBe(false);
+  });
+
   it('treats every source that allows all HTTPS origins as unrestrictive', () => {
     for (const broad of ['https://*', 'HTTP:', 'http://*', '*', 'https:']) {
       const policy = policyFor(`frame-src ${broad}`);

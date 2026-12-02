@@ -207,6 +207,11 @@ policy restricts it to listed origins: `*` and scheme sources such as `https:` l
 checkout. Browsers ignore `X-Frame-Options` once a policy declares `frame-ancestors`, so such a
 policy warns even with `X-Frame-Options: DENY`.
 
+`Content-Security-Policy-Report-Only` never counts as enforcement. When it is the only policy,
+`security-csp-present` warns and `security-csp-reporting` informs that CSP is
+"not enforced (report-only)" rather than missing. Its sources and reporting directives never
+restrict or supply reporting for an enforced policy.
+
 ## Maintenance Checklist
 
 When adding, removing, or renaming a check:

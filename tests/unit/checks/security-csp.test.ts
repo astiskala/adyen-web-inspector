@@ -49,6 +49,24 @@ describe('csp-present', () => {
     expect(result.detail).toContain('PCI compliance');
   });
 
+  it('names report-only CSP without counting it as enforcement or configured reporting', () => {
+    const payload = makeScanPayload({
+      documentHeaders: makeDocumentHeaders([
+        makeHeader('Content-Security-Policy-Report-Only', "default-src 'none'; report-to csp"),
+        makeHeader('Reporting-Endpoints', 'csp="https://example.com/reports"'),
+      ]),
+    });
+    const presence = cspPresent.run(payload);
+    expect(presence.severity).toBe('warn');
+    expect(presence.title).toBe('Content-Security-Policy is not enforced (report-only).');
+    expect(presence.detail).toContain('does not block');
+    const reporting = cspReporting.run(payload);
+    expect(reporting.severity).toBe('info');
+    expect(reporting.title).toBe(presence.title);
+    expect(cspScriptSource.run(payload).severity).toBe('skip');
+    expect(cspFrameAncestors.run(payload).severity).toBe('warn');
+  });
+
   it('skips CSP checks when response headers could not be captured', () => {
     const payload = makeScanPayload({
       documentHeaders: UNAVAILABLE_DOCUMENT_HEADERS,

@@ -37,6 +37,9 @@ const STRINGS = {
   CSP_PRESENT_META_PASS_DETAIL:
     'Browsers ignore frame-ancestors, report-to, report-uri, and sandbox in a meta tag policy, so set those in a Content-Security-Policy response header.',
   CSP_PRESENT_WARN_TITLE: 'Content-Security-Policy header is missing.',
+  CSP_REPORT_ONLY_TITLE: 'Content-Security-Policy is not enforced (report-only).',
+  CSP_REPORT_ONLY_DETAIL:
+    'Content-Security-Policy-Report-Only can report violations but does not block scripts, connections, or framing. Set an enforced Content-Security-Policy header after testing the policy.',
   CSP_PRESENT_WARN_DETAIL: `A CSP helps prevent XSS and data injection attacks on checkout pages. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
   CSP_PRESENT_WARN_REMEDIATION:
     'Add a Content-Security-Policy header to your checkout page HTTP response.',
@@ -292,8 +295,8 @@ export const CSP_CHECKS = createRegistry(CATEGORY)
         : pass(STRINGS.CSP_PRESENT_META_PASS_TITLE, STRINGS.CSP_PRESENT_META_PASS_DETAIL);
     }
     return warn(
-      STRINGS.CSP_PRESENT_WARN_TITLE,
-      STRINGS.CSP_PRESENT_WARN_DETAIL,
+      policy.reportOnly === true ? STRINGS.CSP_REPORT_ONLY_TITLE : STRINGS.CSP_PRESENT_WARN_TITLE,
+      policy.reportOnly === true ? STRINGS.CSP_REPORT_ONLY_DETAIL : STRINGS.CSP_PRESENT_WARN_DETAIL,
       STRINGS.CSP_PRESENT_WARN_REMEDIATION,
       STRINGS.CSP_PRESENT_WARN_URL
     );
@@ -450,7 +453,9 @@ export const CSP_CHECKS = createRegistry(CATEGORY)
       return skip(STRINGS.REPORTING_SKIP_TITLE, SKIP_REASONS.HEADERS_UNAVAILABLE);
     }
     if (policy.status === 'absent') {
-      return info(STRINGS.REPORTING_SKIP_INFO_TITLE);
+      return policy.reportOnly === true
+        ? info(STRINGS.CSP_REPORT_ONLY_TITLE, STRINGS.CSP_REPORT_ONLY_DETAIL)
+        : info(STRINGS.REPORTING_SKIP_INFO_TITLE);
     }
 
     const reportingEndpoints = readDocumentHeader(payload, 'reporting-endpoints');

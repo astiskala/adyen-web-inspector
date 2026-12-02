@@ -67,10 +67,13 @@ sources is taken as allowed without comparing the nonce.
 export type PageScriptAllowance = ScriptAllowance | 'unverified-nonce';
 
 /**
-The checkout document's policy: headers unavailable, no policy, or enforced policies.
+The checkout document's policy: headers unavailable, no enforcement (possibly report-only),
+or enforced policies. Report-only policies never restrict resources.
 */
 export type PagePolicy =
-  EnforcedPagePolicy | { readonly status: 'unavailable' } | { readonly status: 'absent' };
+  | EnforcedPagePolicy
+  | { readonly status: 'unavailable' }
+  | { readonly status: 'absent'; readonly reportOnly?: true };
 
 type ObservedHeaders = Extract<ScanPayload['documentHeaders'], { status: 'observed' }>;
 
@@ -175,7 +178,12 @@ export function readPagePolicy(payload: ScanPayload): PagePolicy {
     .filter((csp) => Object.keys(csp.directives).length > 0)
     .map((csp) => ({ csp, isNonceComparable: true }));
   const enforced: readonly EnforcedCsp[] = [...headerPolicies, ...metaPolicies];
-  if (enforced.length === 0) return { status: 'absent' };
+  if (enforced.length === 0) {
+    const hasReportOnly = headerValues(documentHeaders, 'content-security-policy-report-only').some(
+      (value) => value.trim() !== ''
+    );
+    return hasReportOnly ? { status: 'absent', reportOnly: true } : { status: 'absent' };
+  }
   const policies = enforced.map(({ csp }) => csp);
 
   const governing = (directive: CspDirective): (GoverningSources | null)[] =>
