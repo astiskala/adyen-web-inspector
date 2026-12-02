@@ -4,13 +4,13 @@ handlers that were removed or renamed in Adyen Web v6 and may remain after an up
 @see https://docs.adyen.com/online-payments/upgrade-your-integration/upgrade-to-web-v6
 */
 
-import type { CheckoutConfig, ScanPayload } from '../../shared/types.js';
+import type { CheckoutConfig, ScanPayload } from '../shared/types.js';
 import {
   CALLBACK_KEYS,
   DEPRECATED_CALLBACK_KEYS,
   STRING_OPTION_KEYS,
-} from '../../shared/checkout-config-schema.js';
-import { readCheckoutField } from '../../shared/scan-evidence.js';
+} from '../shared/checkout-config-schema.js';
+import { readCheckoutField } from '../shared/scan-evidence.js';
 import { SKIP_REASONS } from './constants.js';
 import { createRegistry, type CheckContext, type CheckOutcome } from './registry.js';
 

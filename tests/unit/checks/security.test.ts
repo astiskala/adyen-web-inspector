@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SECURITY_CHECKS } from '../../../src/background/checks/security';
+import { SECURITY_CHECKS } from '../../../src/checks/security';
 import {
   makeScanPayload,
   makeAdyenPayload,

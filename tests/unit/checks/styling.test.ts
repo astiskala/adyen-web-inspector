@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { STYLING_CHECKS } from '../../../src/background/checks/styling';
+import { STYLING_CHECKS } from '../../../src/checks/styling';
 import {
   makeAdyenPayload,
   makeCheckoutPage,

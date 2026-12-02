@@ -1,4 +1,4 @@
-import { runChecks } from '../../src/background/checks/index';
+import { runChecks } from '../../src/checks/index';
 import { calculateHealthScore } from '../../src/shared/health';
 import { readSdkSupport } from '../../src/shared/sdk-support';
 import { computeStandardCompliance } from '../../src/shared/standard-compliance';

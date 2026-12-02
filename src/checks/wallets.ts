@@ -4,7 +4,7 @@ and the observed Google Pay script load. Only apply to a wallet observed in
 the same frame. These checks do not test shopper eligibility or registration.
 */
 
-import type { ScanPayload, WalletFrameEvidence, WalletMethod } from '../../shared/types.js';
+import type { ScanPayload, WalletFrameEvidence, WalletMethod } from '../shared/types.js';
 import { createRegistry, type CheckContext, type CheckOutcome } from './registry.js';
 
 const CATEGORY = 'security';

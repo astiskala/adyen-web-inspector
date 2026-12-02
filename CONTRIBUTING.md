@@ -106,7 +106,7 @@ Module boundaries are enforced by [dependency-cruiser](https://github.com/sverwe
 - `devtools/` may only import from `popup/components/` within `popup/`
 - `content/` cannot import from `background/`, `popup/`, or `devtools/`
 - `shared/` cannot import from any other layer
-- Check modules (`background/checks/`) may only import from `shared/` and `background/checks/`
+- Check modules (`src/checks/`) may only import from `shared/` and other check modules; only the scan assessment imports their entry point in production
 - The Scan (`scan-orchestrator.ts`, `scan-assessment.ts`, `frame-merge.ts`, `captured-traffic.ts`) reaches the browser only through the `ScanBrowser` port in `scan-browser.ts`, and the tab state (`tab-state.ts`) only through its `TabStateBrowser` port; only the service worker imports the Chrome adapters (`chrome-scan-browser.ts`, `chrome-tab-state-browser.ts`), and only the Chrome scan adapter imports the network recorder and npm registry
 - Only the popup and DevTools panel roots import the Chrome tab state client (`popup/components/chrome-tab-state-client.ts`)
 - The config field schema (`shared/checkout-config-schema.ts`), the Adyen endpoint reading (`shared/adyen-endpoint.ts`), and the port (`scan-browser.ts`) may import `shared/types.ts` only; the other shared modules that content scripts inline (capture record, configuration evidence, SDK presence, checkout signals) have their own allow-lists
@@ -116,7 +116,7 @@ Run `pnpm depcruise` to verify.
 ESLint enforces the seams that dependency-cruiser cannot see:
 
 - Checks and the implementation-attribute rules read checkout configuration through `shared/scan-evidence.ts`, never through a page's raw `observedConfig`.
-- Checks read response headers through `readDocumentHeader()` and CSP through `readPagePolicy()` (`background/checks/page-policy.ts`), never `payload.documentHeaders`.
+- Checks read response headers through `readDocumentHeader()` and CSP through `readPagePolicy()` (`src/checks/page-policy.ts`), never `payload.documentHeaders`.
 - Checks, the Scan, and the tab state do not use `chrome`, `fetch`, `setTimeout`, or `Date.now`; the scan lifecycle hook does not use `chrome`.
 - Popup, DevTools, and the worker read `ScanResult.sdkPresence` and do not reference the `sdk-detected` check.
 - Popup, DevTools, and the worker read `ScanResult.attributes` and render issue rows from the finding projection; they do not import the implementation-attribute rules, `shared/results.ts`, or the `STORAGE_*` key prefixes.
@@ -133,7 +133,7 @@ Read the SDK presence verdict and implementation attributes (integration flavor 
 
 ### 1. Create the check
 
-Add or extend a file in `src/background/checks/`. Each check implements:
+Add or extend a module in [`src/checks/`](src/checks/index.ts). Each check implements:
 
 ```typescript
 interface Check {
@@ -158,14 +158,16 @@ export const SECURITY_CHECKS = createRegistry('security')
 
 ### 2. Register the check
 
-Add it to the module's exported array (e.g. `SECURITY_CHECKS` or `CSP_CHECKS`), add its ID to `CheckId` in `src/shared/types.ts`, and ensure the array is included in `src/background/checks/index.ts` → `ALL_CHECKS`.
+Add the ID under its category in `CheckIdsByCategory` in `src/shared/types.ts`, then register the check in the appropriate module. `createRegistry` only accepts IDs belonging to that category. If you add a module, include its exported array in `ALL_CHECKS` in `src/checks/index.ts`.
+
+Treat the ID as a public reference: it appears in JSON exports and is the catalog anchor. Keep warning or notice impact overrides beside the rule, using the `warnImpact` or `noticeImpact` policy when it applies to every outcome of that severity.
 
 ### 3. Write tests
 
 Create or update a test file in `tests/unit/checks/`. Use the fixture factories from `tests/fixtures/makeScanPayload.ts`:
 
 ```typescript
-import { SECURITY_CHECKS } from '../../../src/background/checks/security';
+import { SECURITY_CHECKS } from '../../../src/checks/security';
 import {
   makeCapturedConfig,
   makeCheckoutConfig,
@@ -191,8 +193,9 @@ it('fails for live checkout over HTTP', () => {
 
 ### 4. Update the check catalog
 
-Add the check to `docs/architecture/check-catalog.md`.
-`tests/unit/docs/check-catalog.test.ts` checks the catalog's inventory, category counts, and notice lists against `ALL_CHECKS`. `tests/unit/docs/documentation.test.ts` checks local links, documented pnpm commands, README health tiers, and manifest/Sonar/package version parity. Both run in the standard unit-test gate.
+Add an entry under the rule's category in the [check catalog](docs/architecture/check-catalog.md). Use `### <id>` as the heading: the extension links to that exact anchor. Explain what evidence the rule reads, what triggers a finding, and what it cannot verify. List its outcomes (including notice impact) and link to its source.
+
+`tests/unit/docs/check-catalog.test.ts` checks that registered IDs have unique catalog entries in the right category and that each entry links to its defining module. It also checks documented outcomes against representative scan evidence. `tests/unit/docs/documentation.test.ts` checks local links, documented pnpm commands, README health tiers, and manifest/Sonar/package version parity.
 
 ---
 
@@ -263,6 +266,7 @@ Please open a GitHub issue with:
 
 - Steps to reproduce
 - Expected vs actual behaviour
+- Inspector rule ID if you are reporting a finding
 - Chrome version and OS
 - Extension version (from `public/manifest.json`)
 

@@ -2,7 +2,7 @@
 Styling checks (`sdk-identity`) — CSS custom properties vs class overrides.
 */
 
-import type { AdyenStyleInfo } from '../../shared/types.js';
+import type { AdyenStyleInfo } from '../shared/types.js';
 import { createRegistry } from './registry.js';
 
 const CATEGORY = 'sdk-identity' as const;

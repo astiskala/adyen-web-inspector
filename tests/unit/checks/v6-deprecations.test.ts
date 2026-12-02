@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { V6_DEPRECATION_CHECKS } from '../../../src/background/checks/v6-deprecations';
+import { V6_DEPRECATION_CHECKS } from '../../../src/checks/v6-deprecations';
 import { readCheckoutOptions } from '../../../src/shared/checkout-config-schema';
 import type { ScanPayload } from '../../../src/shared/types';
 import {

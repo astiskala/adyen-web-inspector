@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { THIRD_PARTY_CHECKS } from '../../../src/background/checks/third-party-scripts';
+import { THIRD_PARTY_CHECKS } from '../../../src/checks/third-party-scripts';
 import { makeScanPayload, makeCheckoutPage } from '../../fixtures/makeScanPayload';
 import { requireCheck } from './requireCheck';
 

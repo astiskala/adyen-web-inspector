@@ -1,4 +1,4 @@
-import { runChecks } from '../../../src/background/checks/index';
+import { runChecks } from '../../../src/checks/index';
 import type { Check, CheckId, CheckResult, ScanPayload } from '../../../src/shared/types';
 
 /**

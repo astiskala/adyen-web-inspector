@@ -2,14 +2,14 @@
 Security checks (`security`) — Content-Security-Policy compatibility with Adyen Web.
 */
 
-import type { ScanPayload, ScriptTag } from '../../shared/types.js';
+import type { ScanPayload, ScriptTag } from '../shared/types.js';
 import {
   isAdyenCheckoutResource,
   readAdyenWebRequests,
   readPaymentMethodScript,
-} from '../../shared/adyen-endpoint.js';
-import { ADYEN_WEB_TRANSLATION_LOCALES } from '../../shared/constants.js';
-import { readCheckoutField } from '../../shared/scan-evidence.js';
+} from '../shared/adyen-endpoint.js';
+import { ADYEN_WEB_TRANSLATION_LOCALES } from '../shared/constants.js';
+import { readCheckoutField } from '../shared/scan-evidence.js';
 import { COMMON_DETAILS, SKIP_REASONS } from './constants.js';
 import {
   readDocumentHeader,

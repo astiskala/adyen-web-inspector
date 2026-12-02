@@ -10,9 +10,9 @@ so configuration stands in for methods that did not render. Click to Pay
 always renders its own button independently of showPayButton.
 */
 
-import { EMPTY_CHECKOUT_ANALYTICS } from '../../shared/checkout-analytics.js';
-import { readCheckoutField } from '../../shared/scan-evidence.js';
-import type { ScanPayload } from '../../shared/types.js';
+import { EMPTY_CHECKOUT_ANALYTICS } from '../shared/checkout-analytics.js';
+import { readCheckoutField } from '../shared/scan-evidence.js';
+import type { ScanPayload } from '../shared/types.js';
 
 /**
 Payment methods that need the pay button their component renders.

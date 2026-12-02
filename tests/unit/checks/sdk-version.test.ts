@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SDK_VERSION_CHECKS } from '../../../src/background/checks/sdk-version';
+import { SDK_VERSION_CHECKS } from '../../../src/checks/sdk-version';
 import {
   makeAdyenPayload,
   makeAnalytics,

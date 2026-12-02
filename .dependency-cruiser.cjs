@@ -34,18 +34,25 @@ const LAYER_BOUNDARY_RULES = [
     to: { path: '^src/', pathNot: '^src/(content|shared)/' },
   },
   {
-    name: 'background-core-allowlist',
-    comment: 'background/ (excluding checks/) may only import from background/ and shared/',
+    name: 'background-allowlist',
+    comment: 'background/ may import from background/, shared/, and the checks entry point',
     severity: 'error',
-    from: { path: '^src/background/', pathNot: '^src/background/checks/' },
-    to: { path: '^src/', pathNot: '^src/(background|shared)/' },
+    from: { path: '^src/background/' },
+    to: { path: '^src/', pathNot: '^src/((background|shared)/|checks/index\\.ts$)' },
   },
   {
-    name: 'background-checks-allowlist',
-    comment: 'background/checks/ may only import from background/checks/ and shared/',
+    name: 'checks-allowlist',
+    comment: 'checks/ may only import from checks/ and shared/',
     severity: 'error',
-    from: { path: '^src/background/checks/' },
-    to: { path: '^src/', pathNot: '^src/(background/checks|shared)/' },
+    from: { path: '^src/checks/' },
+    to: { path: '^src/', pathNot: '^src/(checks|shared)/' },
+  },
+  {
+    name: 'checks-run-by-assessment',
+    comment: 'Only the scan assessment may import the check layer from outside it',
+    severity: 'error',
+    from: { path: '^src/', pathNot: '^src/(checks/|background/scan-assessment\\.ts$)' },
+    to: { path: '^src/checks/' },
   },
 ];
 

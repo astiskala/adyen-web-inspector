@@ -316,7 +316,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/background/checks/**/*.ts'],
+    files: ['src/checks/**/*.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...SEAM_SYNTAX, DOCUMENT_HEADERS_RULE],
       'no-restricted-globals': restrictGlobals(
@@ -332,7 +332,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/background/checks/page-policy.ts'],
+    files: ['src/checks/page-policy.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...SEAM_SYNTAX],
     },
@@ -358,8 +358,8 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/background/checks/**/*.ts'],
-    ignores: ['src/background/checks/page-policy.ts'],
+    files: ['src/checks/**/*.ts'],
+    ignores: ['src/checks/page-policy.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

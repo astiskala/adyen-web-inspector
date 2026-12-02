@@ -227,6 +227,7 @@ describe('Report', () => {
     expect(text).toContain('No inferred config captured.');
     expect([...host.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       'https://docs.adyen.com/standard',
+      'https://github.com/astiskala/adyen-web-inspector/blob/main/docs/architecture/check-catalog.md#security-https',
       'https://docs.adyen.com/online-payments/web-best-practices/',
     ]);
   });
@@ -281,8 +282,8 @@ describe('Report skipped checks', () => {
       })
     ).querySelectorAll('td');
 
-    expect([...cells].map((cell) => cell.textContent)).toEqual(
-      expect.arrayContaining(['SRI skipped', '—'])
-    );
+    expect(cells[0]?.textContent).toContain('SRI skipped');
+    expect(cells[0]?.querySelector('a')?.textContent).toBe('3p-no-sri');
+    expect(cells[1]?.textContent).toBe('—');
   });
 });

@@ -8,14 +8,14 @@ import type {
   ImplementationAttributes,
   IntegrationFlow,
   ScanPayload,
-} from '../../shared/types.js';
-import type { CALLBACK_KEYS } from '../../shared/checkout-config-schema.js';
-import { INTEGRATION_FLOW_LABELS } from '../../shared/constants.js';
+} from '../shared/types.js';
+import type { CALLBACK_KEYS } from '../shared/checkout-config-schema.js';
+import { INTEGRATION_FLOW_LABELS } from '../shared/constants.js';
 import {
   hasCapturedCheckoutConfig,
   readCheckoutField,
   type CheckoutFieldEvidence,
-} from '../../shared/scan-evidence.js';
+} from '../shared/scan-evidence.js';
 import { readOnSubmitSource, readSubmissionGuard, type OnSubmitSource } from './callback-source.js';
 import { documentationIntegration, SKIP_REASONS } from './constants.js';
 import { readPayButtonVisibility, hasOnlyBuiltInPayButtons, type HiddenBy } from './pay-button.js';

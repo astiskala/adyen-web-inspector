@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { runChecks } from '../../../src/background/checks/index';
-import { WALLET_CHECKS } from '../../../src/background/checks/wallets';
+import { runChecks } from '../../../src/checks/index';
+import { WALLET_CHECKS } from '../../../src/checks/wallets';
 import { mergeFrames } from '../../../src/background/frame-merge';
 import { calculateHealthScore } from '../../../src/shared/health';
 import type {

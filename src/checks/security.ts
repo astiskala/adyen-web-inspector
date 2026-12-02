@@ -3,8 +3,8 @@ Security checks (`security`) — HTTPS, Subresource Integrity, response headers,
 referrer policy, and API key exposure.
 */
 
-import type { ImplementationAttributes } from '../../shared/types.js';
-import { isAdyenCheckoutResource, readAdyenEndpoint } from '../../shared/adyen-endpoint.js';
+import type { ImplementationAttributes } from '../shared/types.js';
+import { isAdyenCheckoutResource, readAdyenEndpoint } from '../shared/adyen-endpoint.js';
 import { SKIP_REASONS } from './constants.js';
 import { readDocumentHeader, type DocumentHeaderEvidence } from './page-policy.js';
 import { createRegistry } from './registry.js';

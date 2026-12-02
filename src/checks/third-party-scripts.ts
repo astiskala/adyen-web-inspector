@@ -3,15 +3,15 @@ Third-party script checks (`third-party`) — tag managers, session replay, ad p
 integrity, and Cookiebot blocking.
 */
 
-import type { ScanPayload } from '../../shared/types.js';
-import { hasCardCheckout } from '../../shared/checkout-signals.js';
+import type { ScanPayload } from '../shared/types.js';
+import { hasCardCheckout } from '../shared/checkout-signals.js';
 import {
   AD_PIXEL_PATTERNS,
   ANALYTICS_PATTERNS,
   SESSION_REPLAY_PATTERNS,
   TAG_MANAGER_PATTERNS,
-} from '../../shared/constants.js';
-import { extractHostname } from '../../shared/utilities.js';
+} from '../shared/constants.js';
+import { extractHostname } from '../shared/utilities.js';
 import { COMMON_DETAILS } from './constants.js';
 import { createRegistry, type CheckContext, type CheckOutcome } from './registry.js';
 

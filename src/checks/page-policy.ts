@@ -7,14 +7,14 @@ than absent. Every enforced policy applies, so a resource is allowed only
 when all of them allow it.
 */
 
-import type { ScanPayload, ScriptTag } from '../../shared/types.js';
+import type { ScanPayload, ScriptTag } from '../shared/types.js';
 import {
   isUrlAllowedByCsp,
   getEffectiveCspSources,
   parseCsp,
   readScriptAllowance,
   type ScriptAllowance,
-} from '../../shared/csp-utilities.js';
+} from '../shared/csp-utilities.js';
 
 type CspDirective = Parameters<typeof getEffectiveCspSources>[1];
 type GoverningSources = NonNullable<ReturnType<typeof getEffectiveCspSources>>;

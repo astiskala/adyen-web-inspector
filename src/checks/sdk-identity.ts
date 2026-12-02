@@ -3,9 +3,9 @@ SDK identity checks (`sdk-identity`) — SDK presence, integration flavor, impor
 type, analytics, and initialisation count.
 */
 
-import type { ImplementationAttributes } from '../../shared/types.js';
-import { isAdyenCheckoutResource } from '../../shared/adyen-endpoint.js';
-import { readCheckoutField } from '../../shared/scan-evidence.js';
+import type { ImplementationAttributes } from '../shared/types.js';
+import { isAdyenCheckoutResource } from '../shared/adyen-endpoint.js';
+import { readCheckoutField } from '../shared/scan-evidence.js';
 import { documentationIntegration } from './constants.js';
 import { createRegistry } from './registry.js';
 

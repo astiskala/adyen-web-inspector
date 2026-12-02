@@ -9,7 +9,7 @@ that modules compose correctly and produce coherent end-to-end results.
 */
 
 import { describe, it, expect } from 'vitest';
-import { ALL_CHECKS } from '../../src/background/checks/index';
+import { ALL_CHECKS } from '../../src/checks/index';
 import { assessScan } from '../../src/background/scan-assessment';
 import type { ScanPayload, ScanResult } from '../../src/shared/types';
 import {

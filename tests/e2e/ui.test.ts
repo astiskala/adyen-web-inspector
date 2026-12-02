@@ -22,6 +22,8 @@ import {
 
 const CHECKOUT_FIXTURE = 'dummy-merchant.html?scenario=sessions-dropin';
 const SCAN_TIMEOUT_MS = 15_000;
+const CHECK_CATALOG_URL =
+  'https://github.com/astiskala/adyen-web-inspector/blob/main/docs/architecture/check-catalog.md';
 
 async function requireStoredResult(
   context: BrowserContext,
@@ -101,6 +103,7 @@ test.describe('Popup', () => {
       popup.getByText(`${passing} of ${total} checks passing`, { exact: true })
     ).toBeVisible();
     await expect(popup.getByText('Implementation attributes')).toHaveCount(0);
+    await expect(popup.getByRole('link', { name: 'security-csp-present' })).toHaveCount(0);
 
     await popup.getByRole('button', { name: 'Settings' }).click();
     await popup.getByRole('radio', { name: /^Detailed/ }).check();
@@ -122,6 +125,8 @@ test.describe('Popup', () => {
     await expect(
       issue.locator('..').getByRole('link', { name: 'Read documentation' })
     ).toBeVisible();
+    const rule = issue.locator('..').getByRole('link', { name: 'security-csp-present' });
+    await expect(rule).toHaveAttribute('href', `${CHECK_CATALOG_URL}#security-csp-present`);
 
     const bounds = await popup.getByRole('main').boundingBox();
     expect(bounds?.width).toBe(380);
@@ -129,6 +134,15 @@ test.describe('Popup', () => {
     await expect(
       popup.getByRole('button', { name: 'Open full report', exact: true })
     ).toBeVisible();
+
+    // Keep the browser test offline; the catalog test checks the real heading and source link.
+    await context.route(CHECK_CATALOG_URL, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>Check catalog</title>' })
+    );
+    const catalogOpened = context.waitForEvent('page');
+    await rule.click();
+    const catalog = await catalogOpened;
+    await expect(catalog).toHaveURL(`${CHECK_CATALOG_URL}#security-csp-present`);
   });
 });
 
@@ -182,14 +196,27 @@ test.describe('DevTools panel', () => {
 
     await panel.getByRole('tab', { name: 'Overview', exact: true }).press('ArrowRight');
     await expect(panel.getByRole('tab', { name: 'Best practices' })).toBeFocused();
+    await expect(
+      panel
+        .getByRole('table', { name: 'Successful checks' })
+        .getByRole('link', { name: 'env-not-iframe' })
+    ).toHaveAttribute('href', `${CHECK_CATALOG_URL}#env-not-iframe`);
     await panel.getByRole('tab', { name: 'Best practices' }).press('ArrowRight');
     const cspFinding = requireCheck(result, 'security-csp-present');
     await expect(panel.getByText(cspFinding.title, { exact: true })).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'security-csp-present' })).toHaveAttribute(
+      'href',
+      `${CHECK_CATALOG_URL}#security-csp-present`
+    );
 
     await panel.getByRole('tab', { name: 'Skipped checks', exact: true }).click();
     const skippedFinding = requireCheck(result, 'auth-client-key-rejected');
     expect(skippedFinding.severity).toBe('skip');
     await expect(panel.getByText(skippedFinding.title, { exact: true })).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'auth-client-key-rejected' })).toHaveAttribute(
+      'href',
+      `${CHECK_CATALOG_URL}#auth-client-key-rejected`
+    );
 
     await panel.getByRole('tab', { name: 'Extracted config', exact: true }).click();
     await expect(panel.locator('pre').first()).toContainText('"clientKey": "test_dummy"');
@@ -243,12 +270,15 @@ test('opens the full report, filters findings and exports at narrow widths', asy
   const warningRows = findings.locator('tr[data-severity="warn"]');
   const failRows = findings.locator('tr[data-severity="fail"]');
   const noticeRows = findings.locator('tr[data-severity="notice"]');
+  const rule = findings.getByRole('link', { name: 'security-csp-present' });
+  await expect(rule).toHaveAttribute('href', `${CHECK_CATALOG_URL}#security-csp-present`);
   await expect(warningRows.first()).toBeVisible();
   await expect(failRows.first()).toBeVisible();
   await findings.getByRole('button', { name: /^Notice/ }).click();
   await expect(noticeRows.first()).toBeVisible();
   await expect(warningRows.first()).toBeHidden();
   await expect(failRows.first()).toBeHidden();
+  await expect(rule).toBeHidden();
 
   const downloaded = report.waitForEvent('download');
   await report.getByRole('button', { name: 'Export JSON' }).click();
@@ -261,6 +291,7 @@ test('opens the full report, filters findings and exports at narrow widths', asy
   await expect(report.getByRole('button', { name: 'Export PDF' })).toBeHidden();
   await expect(warningRows.first()).toBeVisible();
   await expect(failRows.first()).toBeVisible();
+  await expect(rule).toBeVisible();
   await expect(report.getByText('SDK Metadata', { exact: true })).toBeVisible();
   const pdf = await report.pdf({
     path: testInfo.outputPath('integration-report.pdf'),

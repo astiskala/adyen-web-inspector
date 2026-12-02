@@ -2,7 +2,7 @@
 Cross-module constants and helpers shared across multiple check files.
 */
 
-import type { ImplementationAttributes } from '../../shared/types.js';
+import type { ImplementationAttributes } from '../shared/types.js';
 
 /**
 The Adyen docs integration tab for the scan: Drop-in, or Components for every other flavor.

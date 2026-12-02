@@ -5,6 +5,7 @@ import {
   type IssueRow,
 } from '../../shared/export-report.js';
 import type { CheckResult } from '../../shared/types.js';
+import { CheckReference } from './CheckReference.js';
 import { StatusTag } from './StatusTag.js';
 
 type Projection = ReturnType<typeof buildFindingProjection>;
@@ -38,6 +39,7 @@ export function FindingGrid({
             <td>
               <strong>{issue.title}</strong>
               {issue.detail !== null && <small>{issue.detail}</small>}
+              <CheckReference id={issue.id} />
             </td>
             <td>
               {issue.remediation}
@@ -78,7 +80,10 @@ export function SuccessGrid({
             <td>
               <StatusTag tone="pass">Pass</StatusTag>
             </td>
-            <td>{check.title}</td>
+            <td>
+              <span>{check.title}</span>
+              <CheckReference id={check.id} />
+            </td>
           </tr>
         ))}
       </tbody>
@@ -106,7 +111,10 @@ export function SkippedGrid({
       <tbody>
         {checks.map((check) => (
           <tr key={check.id}>
-            <td>{check.title}</td>
+            <td>
+              <span>{check.title}</span>
+              <CheckReference id={check.id} />
+            </td>
             <td class="muted">{check.reason ?? '—'}</td>
           </tr>
         ))}

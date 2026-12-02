@@ -3,10 +3,10 @@ Check registry — every registered check, and the one way to run checks:
 the Scan's conclusions are drawn once from the payload and shared by all.
 */
 
-import { readImplementationAttributes } from '../../shared/implementation-attributes.js';
-import { detectSdkPresence } from '../../shared/sdk-presence.js';
-import { hasCapturedCheckoutConfig } from '../../shared/scan-evidence.js';
-import type { Check, CheckResult, ScanConclusions, ScanPayload } from '../../shared/types.js';
+import { readImplementationAttributes } from '../shared/implementation-attributes.js';
+import { detectSdkPresence } from '../shared/sdk-presence.js';
+import { hasCapturedCheckoutConfig } from '../shared/scan-evidence.js';
+import type { Check, CheckResult, ScanConclusions, ScanPayload } from '../shared/types.js';
 import { SDK_IDENTITY_CHECKS } from './sdk-identity.js';
 import { SDK_VERSION_CHECKS } from './sdk-version.js';
 import { ENVIRONMENT_CHECKS } from './environment.js';
@@ -20,7 +20,7 @@ import { STYLING_CHECKS } from './styling.js';
 import { V6_DEPRECATION_CHECKS } from './v6-deprecations.js';
 import { WALLET_CHECKS } from './wallets.js';
 
-export const ALL_CHECKS: Check[] = [
+export const ALL_CHECKS: readonly Check[] = [
   ...SDK_IDENTITY_CHECKS,
   ...SDK_VERSION_CHECKS,
   ...ENVIRONMENT_CHECKS,

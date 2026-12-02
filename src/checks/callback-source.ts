@@ -7,9 +7,9 @@ The patterns are heuristics: they cannot verify runtime callback behaviour,
 so each check keeps its own severity decision.
 */
 
-import { CALLBACK_SOURCE_LIMIT } from '../../shared/checkout-config-schema.js';
-import { hasCapturedCheckoutConfig, readCheckoutField } from '../../shared/scan-evidence.js';
-import type { IntegrationFlow, ScanPayload } from '../../shared/types.js';
+import { CALLBACK_SOURCE_LIMIT } from '../shared/checkout-config-schema.js';
+import { hasCapturedCheckoutConfig, readCheckoutField } from '../shared/scan-evidence.js';
+import type { IntegrationFlow, ScanPayload } from '../shared/types.js';
 
 interface UnhandledOnSubmitFilters {
   readonly paymentMethod: boolean;

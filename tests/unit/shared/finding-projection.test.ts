@@ -157,7 +157,7 @@ describe('buildFindingProjection', () => {
     ];
     const printed = rows
       .filter((row) => row.cells.length === 3)
-      .map((row) => row.cells[1]?.textContent.trim());
+      .map((row) => row.cells[1]?.querySelector('strong')?.textContent.trim());
 
     expect(grouped.map((group) => group.label)).toEqual([
       'High impact',

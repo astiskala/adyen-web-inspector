@@ -10,7 +10,7 @@ Run with `RUN_LINK_CHECKS=1 pnpm test` to check external links.
 */
 
 function collectDocumentationUrls(): Set<string> {
-  const checksDirectory = resolve(__dirname, '../../../src/background/checks');
+  const checksDirectory = resolve(__dirname, '../../../src/checks');
   const allUrls = new Set<string>();
   // Match URLs in docsUrl properties and string constant assignments.
   const urlPattern = /['"`](https?:\/\/[^'"`\s]+)['"`]/g;

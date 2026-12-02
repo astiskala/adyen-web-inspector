@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CSP_CHECKS } from '../../../src/background/checks/security-csp';
+import { CSP_CHECKS } from '../../../src/checks/security-csp';
 import type { CheckoutConfig, ScanPayload, ScriptTag } from '../../../src/shared/types';
 import {
   makeScanPayload,

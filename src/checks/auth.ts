@@ -3,11 +3,11 @@ Authentication checks (`auth`) — client key, rejected client-side requests, co
 and locale.
 */
 
-import { readAdyenEndpoint } from '../../shared/adyen-endpoint.js';
-import { ORIGIN_KEY_PREFIX } from '../../shared/constants.js';
-import { resolveCheckoutLocale } from '../../shared/checkout-locale.js';
-import { readCheckoutField } from '../../shared/scan-evidence.js';
-import type { InferenceSignal } from '../../shared/types.js';
+import { readAdyenEndpoint } from '../shared/adyen-endpoint.js';
+import { ORIGIN_KEY_PREFIX } from '../shared/constants.js';
+import { resolveCheckoutLocale } from '../shared/checkout-locale.js';
+import { readCheckoutField } from '../shared/scan-evidence.js';
+import type { InferenceSignal } from '../shared/types.js';
 import { SKIP_REASONS } from './constants.js';
 import { createRegistry } from './registry.js';
 

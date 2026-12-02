@@ -5,13 +5,13 @@ Check registry helper — provides a concise way to define groups of checks.
 import type {
   Check,
   CheckCategory,
-  CheckId,
+  CheckIdsByCategory,
   CheckImpact,
   ScanConclusions,
   ScanPayload,
   Severity,
-} from '../../shared/types.js';
-import { getDefaultImpact } from '../../shared/results.js';
+} from '../shared/types.js';
+import { getDefaultImpact } from '../shared/results.js';
 
 /**
 Result of a check runner before ID and Category are injected.
@@ -74,15 +74,15 @@ function buildOutcome(
   };
 }
 
-class CheckRegistry {
+class CheckRegistry<Category extends CheckCategory> {
   private readonly checks: Check[] = [];
-  private readonly category: CheckCategory;
+  private readonly category: Category;
 
-  constructor(category: CheckCategory) {
+  constructor(category: Category) {
     this.category = category;
   }
 
-  add(id: CheckId, run: CheckRunner, policy: CheckImpactPolicy = {}): this {
+  add(id: CheckIdsByCategory[Category], run: CheckRunner, policy: CheckImpactPolicy = {}): this {
     const category = this.category;
 
     const helpers: Omit<CheckContext, keyof ScanConclusions> = {
@@ -114,7 +114,7 @@ class CheckRegistry {
     return this;
   }
 
-  getChecks(): Check[] {
+  getChecks(): readonly Check[] {
     return this.checks;
   }
 }
@@ -122,6 +122,8 @@ class CheckRegistry {
 /**
 Utility to create a category-scoped registry.
 */
-export function createRegistry(category: CheckCategory): CheckRegistry {
+export function createRegistry<Category extends CheckCategory>(
+  category: Category
+): CheckRegistry<Category> {
   return new CheckRegistry(category);
 }

@@ -5,7 +5,7 @@ import { resolveVersionInfo } from '../shared/sdk-version.js';
 import { readSdkSupport } from '../shared/sdk-support.js';
 import { computeStandardCompliance } from '../shared/standard-compliance.js';
 import type { CapturedTraffic } from './captured-traffic.js';
-import { ALL_CHECKS, runChecks } from './checks/index.js';
+import { ALL_CHECKS, runChecks } from '../checks/index.js';
 
 interface ScanEvidence {
   readonly tabId: number;

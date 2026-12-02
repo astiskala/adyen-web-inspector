@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { assessScan } from '../../../src/background/scan-assessment';
-import { ALL_CHECKS } from '../../../src/background/checks/index';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeAdyenMetadata,
   makeAnalytics,

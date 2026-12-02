@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CALLBACK_CHECKS } from '../../../src/background/checks/callbacks';
+import { CALLBACK_CHECKS } from '../../../src/checks/callbacks';
 import {
   makeScanPayload,
   makeAdyenPayload,

@@ -3,10 +3,10 @@ Expected top-level fields in Advanced-flow state.data, based on Adyen Web
 v6.40.1's component formatData() methods and BaseElement.data.
 */
 
-import { EMPTY_CHECKOUT_ANALYTICS } from '../../shared/checkout-analytics.js';
-import { DF_IFRAME_NAME, DF_IFRAME_URL_PATTERN } from '../../shared/constants.js';
-import { readCheckoutField } from '../../shared/scan-evidence.js';
-import type { ScanPayload, StateDataOptions } from '../../shared/types.js';
+import { EMPTY_CHECKOUT_ANALYTICS } from '../shared/checkout-analytics.js';
+import { DF_IFRAME_NAME, DF_IFRAME_URL_PATTERN } from '../shared/constants.js';
+import { readCheckoutField } from '../shared/scan-evidence.js';
+import type { ScanPayload, StateDataOptions } from '../shared/types.js';
 
 const CARD = /^(?:card|scheme|bcmc|storedcard)$/;
 const ORIGIN = /^(?:card|scheme|bcmc|storedcard|customcard|googlepay|paywithgoogle|clicktopay)$/;

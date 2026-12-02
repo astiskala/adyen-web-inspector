@@ -8,7 +8,7 @@ Adyen Web Inspector is a Chrome Manifest V3 extension that inspects `adyen-web` 
 
 - Infers SDK version, integration flavor and flow, environment, region, and visible script origin; unavailable signals remain unknown.
 - Runs browser-visible checks across SDK setup, callbacks, auth, risk, security, and third-party scripts.
-- Provides findings with remediation and documentation links, including items requiring manual review.
+- Explains findings with remediation guidance and links to the Inspector rule that produced them.
 - Shows a health score with tiering (`excellent`, `issues`, `critical`); `info`, `notice`, and `skip` results do not affect the score.
 - Exports scan results as JSON and printable PDF reports.
 
@@ -53,6 +53,13 @@ pnpm build
 
 The inspector supports Adyen Web v6+. The Scan itself refuses inspection in both the popup and DevTools panel when a trusted version (metadata, analytics, script URL, or request URL) is below v6, or when the legacy checkout `create()` API or v5-shaped mounted tree is observed without a trusted v6+ version. Bundle-text versions are hints only and never gate inspection; unknown versions can still be scanned. Unsupported pages show an upgrade message instead of findings or export actions. Scans are snapshots of browser-visible signals, not proof of server-side settings or payment success. Findings marked for manual review require independent verification. Treat exported results as sensitive if the inspected page exposes sensitive URLs or configuration.
 
+### Why did a check report this?
+
+Follow the **Inspector rule** link in the Detailed popup, DevTools panel, or full report.
+The [check catalog](docs/architecture/check-catalog.md) explains the evidence and outcomes for each rule and links to its source.
+If you have a JSON export, look up its `id` in the same catalog.
+Use **Read documentation** in a finding for remediation guidance.
+
 **Wallet diagnostics.** The scan checks for browser blockers only where it observes Apple Pay or Google Pay component creation or a wallet-specific Adyen analytics event in the same frame. An unused wallet in the API payment methods response does not count. If no wallet is observed, those checks do not affect the health score. Missing buttons, shopper eligibility, and merchant registration are not automatically graded.
 
 Open **Wallets** in the DevTools panel to check an Apple Pay association file without running a scan. Enter the exact registered hostname (which may be the checkout iframe's hostname) and choose the certificate setup. The check makes a credential-free HTTPS request without following redirects; for Adyen's live certificate it also compares bytes with Adyen's reference. This does not test reachability from Apple, TLS cipher support, registration, or payment success. No merchant hostname is sent to a TLS testing service.
@@ -93,7 +100,7 @@ Contributor workflow and coding conventions: [CONTRIBUTING.md](CONTRIBUTING.md)
 - `src/background/frame-merge.ts`: turns every frame's page extraction into the Checkout page.
 - `src/background/chrome-scan-browser.ts`: Chrome adapter for the browser port (tabs, scripting, webRequest, fetch).
 - `src/background/scan-assessment.ts`: payload assembly and assessment.
-- `src/background/checks/*`: pure check modules.
+- [`src/checks/`](src/checks/index.ts): pure check modules. The scan assessment calls the runner; the rules do not collect evidence or depend on Chrome.
 - `src/content/config-interceptor.ts`: MAIN-world config capture (CDN and NPM).
 - `src/content/detector.ts`: passive checkout activity detection.
 - `src/content/page-extractor.ts`: on-demand page-world extraction.

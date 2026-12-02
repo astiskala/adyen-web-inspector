@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SDK_IDENTITY_CHECKS } from '../../../src/background/checks/sdk-identity';
+import { SDK_IDENTITY_CHECKS } from '../../../src/checks/sdk-identity';
 import {
   makeScanPayload,
   makeAdyenPayload,

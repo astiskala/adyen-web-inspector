@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  readOnSubmitSource,
-  readSubmissionGuard,
-} from '../../../src/background/checks/callback-source';
+import { readOnSubmitSource, readSubmissionGuard } from '../../../src/checks/callback-source';
 import { CALLBACK_SOURCE_LIMIT } from '../../../src/shared/checkout-config-schema';
 import type { CheckoutConfig, ScanPayload } from '../../../src/shared/types';
 import {

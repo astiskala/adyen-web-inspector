@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readDocumentHeader, readPagePolicy } from '../../../src/background/checks/page-policy';
+import { readDocumentHeader, readPagePolicy } from '../../../src/checks/page-policy';
 import {
   makeCheckoutPage,
   makeHeader,

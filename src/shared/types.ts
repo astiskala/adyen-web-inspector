@@ -1,6 +1,6 @@
 /**
 Core type definitions shared across all extension components.
-This module must not import from background/, content/, popup/, or devtools/.
+This module does not depend on any implementation layer.
 */
 
 // ─── Severity ────────────────────────────────────────────────────────────────
@@ -8,94 +8,78 @@ This module must not import from background/, content/, popup/, or devtools/.
 export type Severity = 'pass' | 'warn' | 'fail' | 'notice' | 'info' | 'skip';
 export type CheckImpact = 'high' | 'medium' | 'low' | 'manual';
 
-// ─── Check Categories ─────────────────────────────────────────────────────────
+/**
+Stable rule IDs as used in scan results, JSON exports, and check catalog anchors.
+*/
+export interface CheckIdsByCategory {
+  readonly 'sdk-identity':
+    | 'sdk-detected'
+    | 'sdk-flavor'
+    | 'sdk-import-method'
+    | 'sdk-bundle-type'
+    | 'sdk-analytics'
+    | 'sdk-multi-init'
+    | 'styling-css-custom-props';
+  readonly 'version-lifecycle':
+    | 'version-detected'
+    | 'version-latest'
+    | 'uplift-cobadged-version'
+    | 'v6-deprecated-properties'
+    | 'v6-deprecated-callbacks';
+  readonly environment:
+    | 'env-region'
+    | 'env-cdn-mismatch'
+    | 'env-region-mismatch'
+    | 'env-key-mismatch'
+    | 'env-not-iframe';
+  readonly auth:
+    'auth-client-key' | 'auth-client-key-rejected' | 'auth-country-code' | 'auth-locale';
+  readonly callbacks:
+    | 'flow-type'
+    | 'callback-on-submit'
+    | 'callback-on-submit-filtering'
+    | 'callback-on-submit-state-data'
+    | 'callback-on-submit-state-data-fields'
+    | 'callback-on-additional-details'
+    | 'callback-on-payment-completed'
+    | 'callback-on-payment-failed'
+    | 'callback-on-error'
+    | 'callback-before-submit'
+    | 'callback-actions-pattern'
+    | 'callback-multiple-submissions'
+    | 'callback-custom-pay-button-compatibility';
+  readonly risk: 'risk-df-iframe' | 'risk-module-not-disabled' | 'risk-card-holder-name';
+  readonly security:
+    | 'security-https'
+    | 'security-sri-script'
+    | 'security-sri-css'
+    | 'security-csp-present'
+    | 'security-csp-script-src'
+    | 'security-csp-frame-src'
+    | 'security-csp-connect-src'
+    | 'security-csp-img-src'
+    | 'security-csp-form-action'
+    | 'security-csp-frame-ancestors'
+    | 'security-csp-reporting'
+    | 'security-referrer-policy'
+    | 'security-x-content-type'
+    | 'security-xss-protection'
+    | 'security-hsts'
+    | 'security-iframe-referrerpolicy'
+    | 'security-api-key-exposed'
+    | 'wallet-apple-pay-context'
+    | 'wallet-google-pay-context'
+    | 'wallet-google-pay-script';
+  readonly 'third-party':
+    | '3p-tag-manager'
+    | '3p-session-replay'
+    | '3p-ad-pixels'
+    | '3p-no-sri'
+    | '3p-cookiebot-auto-blocking';
+}
 
-export type CheckCategory =
-  | 'sdk-identity'
-  | 'version-lifecycle'
-  | 'environment'
-  | 'auth'
-  | 'callbacks'
-  | 'risk'
-  | 'security'
-  | 'third-party';
-
-// ─── Check IDs ───────────────────────────────────────────────────────────────
-
-export type CheckId =
-  // SDK Identity
-  | 'sdk-detected'
-  | 'sdk-flavor'
-  | 'sdk-import-method'
-  | 'sdk-bundle-type'
-  | 'sdk-analytics'
-  | 'sdk-multi-init'
-  // Version & Lifecycle
-  | 'version-detected'
-  | 'version-latest'
-  | 'uplift-cobadged-version'
-  // Environment & Region
-  | 'env-region'
-  | 'env-cdn-mismatch'
-  | 'env-region-mismatch'
-  | 'env-key-mismatch'
-  | 'env-not-iframe'
-  // Auth
-  | 'auth-client-key'
-  | 'auth-client-key-rejected'
-  | 'auth-country-code'
-  | 'auth-locale'
-  // Callbacks
-  | 'flow-type'
-  | 'callback-on-submit'
-  | 'callback-on-submit-filtering'
-  | 'callback-on-submit-state-data'
-  | 'callback-on-submit-state-data-fields'
-  | 'callback-on-additional-details'
-  | 'callback-on-payment-completed'
-  | 'callback-on-payment-failed'
-  | 'callback-on-error'
-  | 'callback-before-submit'
-  | 'callback-actions-pattern'
-  | 'callback-multiple-submissions'
-  | 'callback-custom-pay-button-compatibility'
-  // Risk
-  | 'risk-df-iframe'
-  | 'risk-module-not-disabled'
-  | 'risk-card-holder-name'
-  // Security
-  | 'security-https'
-  | 'security-sri-script'
-  | 'security-sri-css'
-  | 'security-csp-present'
-  | 'security-csp-script-src'
-  | 'security-csp-frame-src'
-  | 'security-csp-connect-src'
-  | 'security-csp-img-src'
-  | 'security-csp-form-action'
-  | 'security-csp-frame-ancestors'
-  | 'security-csp-reporting'
-  | 'security-referrer-policy'
-  | 'security-x-content-type'
-  | 'security-xss-protection'
-  | 'security-hsts'
-  | 'security-iframe-referrerpolicy'
-  | 'wallet-apple-pay-context'
-  | 'wallet-google-pay-context'
-  | 'wallet-google-pay-script'
-  // Third-party Scripts
-  | '3p-tag-manager'
-  | '3p-session-replay'
-  | '3p-ad-pixels'
-  | '3p-no-sri'
-  | '3p-cookiebot-auto-blocking'
-  // API Key Exposure
-  | 'security-api-key-exposed'
-  // Styling
-  | 'styling-css-custom-props'
-  // v6 Upgrade Deprecations
-  | 'v6-deprecated-properties'
-  | 'v6-deprecated-callbacks';
+export type CheckCategory = keyof CheckIdsByCategory;
+export type CheckId = CheckIdsByCategory[CheckCategory];
 
 // ─── Check Result ─────────────────────────────────────────────────────────────
 

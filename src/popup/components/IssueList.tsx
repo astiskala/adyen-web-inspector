@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { groupIssuesByImpact, ISSUE_STATUSES, type IssueRow } from '../../shared/export-report.js';
 import type { CheckResult } from '../../shared/types.js';
+import { CheckReference } from './CheckReference.js';
 import { StatusTag } from './StatusTag.js';
 import styles from './IssueList.module.css';
 import { cssModule } from './css-module.js';
@@ -34,6 +35,7 @@ function IssueItem({
           <a href={issue.docsUrl} target="_blank" rel="noopener noreferrer">
             Read documentation
           </a>
+          <CheckReference id={issue.id} />
         </div>
       </details>
     </li>

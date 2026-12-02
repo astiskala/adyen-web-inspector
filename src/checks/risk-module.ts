@@ -3,9 +3,9 @@ Risk checks (`risk`) — device fingerprinting, risk data collection, and the ca
 field.
 */
 
-import { DF_IFRAME_NAME, DF_IFRAME_URL_PATTERN } from '../../shared/constants.js';
-import { hasOnlyBancontactCard } from '../../shared/checkout-signals.js';
-import { readCheckoutField } from '../../shared/scan-evidence.js';
+import { DF_IFRAME_NAME, DF_IFRAME_URL_PATTERN } from '../shared/constants.js';
+import { hasOnlyBancontactCard } from '../shared/checkout-signals.js';
+import { readCheckoutField } from '../shared/scan-evidence.js';
 import { SKIP_REASONS } from './constants.js';
 import { createRegistry } from './registry.js';
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ALL_CHECKS } from '../../../src/background/checks/index';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import { getImpactLevel } from '../../../src/shared/results';
 import {
   makeAdyenPayload,
