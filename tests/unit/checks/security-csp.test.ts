@@ -33,6 +33,15 @@ describe('csp-present', () => {
     expect(cspPresent.run(payload).severity).toBe('pass');
   });
 
+  it('passes a policy set only in a meta tag, naming what a meta tag cannot set', () => {
+    const result = cspPresent.run(
+      makeScanPayload({ page: makeCheckoutPage({ metaCsp: ["script-src 'self'"] }) })
+    );
+    expect(result.severity).toBe('pass');
+    expect(result.title).toBe('Content-Security-Policy is set in a meta tag.');
+    expect(result.detail).toContain('frame-ancestors');
+  });
+
   it('warns when no CSP header', () => {
     const payload = makeScanPayload({ documentHeaders: makeDocumentHeaders([]) });
     const result = cspPresent.run(payload);

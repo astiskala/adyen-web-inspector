@@ -1,6 +1,7 @@
 /**
 Page policy — the checkout document's response headers as checks read them:
-the evidence for each header, and the Content-Security-Policy it enforces.
+the evidence for each header, and the Content-Security-Policy it enforces,
+from its headers and the meta tags of its head.
 Headers can be unavailable, and then a missing header is unknown rather
 than absent. Every enforced policy applies, so a resource is allowed only
 when all of them allow it.
@@ -29,6 +30,10 @@ export type DocumentHeaderEvidence =
 
 interface EnforcedPagePolicy {
   readonly status: 'enforced';
+  /**
+  `header` when the response headers set a policy, else `meta`: only meta tags set one.
+  */
+  readonly delivery: 'header' | 'meta';
   /**
   Returns true when every enforced policy allows the URL for a directive other than script-src.
   */
@@ -111,40 +116,80 @@ function hasNonceSource(policy: ParsedCsp): boolean {
   );
 }
 
+const META_IGNORED_DIRECTIVES: ReadonlySet<string> = new Set([
+  'frame-ancestors',
+  'report-uri',
+  'report-to',
+  'sandbox',
+]);
+
 /**
-Reads the enforced Content-Security-Policy from the checkout document headers.
+Browsers ignore some directives in a meta tag policy.
+*/
+function parseMetaCsp(content: string): ParsedCsp {
+  const { directives } = parseCsp(content);
+  return {
+    directives: Object.fromEntries(
+      Object.entries(directives).filter(([name]) => !META_IGNORED_DIRECTIVES.has(name))
+    ),
+  };
+}
+
+/**
+One enforced policy, and whether a script's nonce can be compared with it:
+a meta tag policy is read from the page as loaded, and so is the tab's own
+response, but a separate request receives another nonce.
+*/
+interface EnforcedCsp {
+  readonly csp: ParsedCsp;
+  readonly isNonceComparable: boolean;
+}
+
+/**
+Reads the enforced Content-Security-Policy of the checkout document: its
+response headers, and the meta tags of its head. A policy is unavailable
+when the headers are, since a header policy could restrict further.
 */
 export function readPagePolicy(payload: ScanPayload): PagePolicy {
   const { documentHeaders } = payload;
   if (documentHeaders.status === 'unavailable') return { status: 'unavailable' };
-  const values = headerValues(documentHeaders, 'content-security-policy');
+  const isHeaderNonceComparable = documentHeaders.source === 'captured';
 
-  const policies = values
+  const headerPolicies = headerValues(documentHeaders, 'content-security-policy')
     .flatMap((value) => value.split(','))
     .map((value) => value.trim())
     .filter((value) => value !== '')
-    .map(parseCsp);
-  if (policies.length === 0) return { status: 'absent' };
+    .map((value) => ({ csp: parseCsp(value), isNonceComparable: isHeaderNonceComparable }));
+  const metaPolicies = (payload.page.metaCsp ?? [])
+    .map(parseMetaCsp)
+    .filter((csp) => Object.keys(csp.directives).length > 0)
+    .map((csp) => ({ csp, isNonceComparable: true }));
+  const enforced: readonly EnforcedCsp[] = [...headerPolicies, ...metaPolicies];
+  if (enforced.length === 0) return { status: 'absent' };
+  const policies = enforced.map(({ csp }) => csp);
 
   const governing = (directive: CspDirective): (GoverningSources | null)[] =>
     policies.map((policy) => getEffectiveCspSources(policy, directive));
-  const isNonceComparable = documentHeaders.source === 'captured';
-  const scriptAllowanceUnder = (policy: ParsedCsp, script: ScriptTag): PageScriptAllowance => {
-    const allowance = readScriptAllowance(policy, script.src, payload.pageUrl, script);
+  const scriptAllowanceUnder = (
+    { csp, isNonceComparable }: EnforcedCsp,
+    script: ScriptTag
+  ): PageScriptAllowance => {
+    const allowance = readScriptAllowance(csp, script.src, payload.pageUrl, script);
     return allowance !== 'allowed' &&
       !isNonceComparable &&
       script.nonce !== undefined &&
-      hasNonceSource(policy)
+      hasNonceSource(csp)
       ? 'unverified-nonce'
       : allowance;
   };
 
   return {
     status: 'enforced',
+    delivery: headerPolicies.length > 0 ? 'header' : 'meta',
     allows: (directive, url) =>
       policies.every((policy) => isUrlAllowedByCsp(policy, directive, url, payload.pageUrl)),
     scriptAllowance: (script) =>
-      combineScriptAllowances(policies.map((policy) => scriptAllowanceUnder(policy, script))),
+      combineScriptAllowances(enforced.map((policy) => scriptAllowanceUnder(policy, script))),
     governing,
     restrictive: (directive) =>
       governing(directive).find(

@@ -36,6 +36,7 @@ const FIELD_SCOPE = {
   scripts: 'selected',
   links: 'selected',
   iframes: 'selected',
+  metaCsp: 'selected',
   observedRequests: 'selected',
   checkoutInitCount: 'selected',
   apiKeyDetected: 'all-frames',

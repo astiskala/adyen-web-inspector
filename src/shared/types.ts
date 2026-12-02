@@ -378,6 +378,10 @@ export interface PageExtractResult {
   readonly links: LinkTag[];
   readonly iframes: IframeInfo[];
   /**
+  Policies of the `<meta http-equiv="Content-Security-Policy">` tags in the document head, in order.
+  */
+  readonly metaCsp?: string[];
+  /**
   Resource timing entries observed in the current document.
   */
   readonly observedRequests?: ObservedRequest[];

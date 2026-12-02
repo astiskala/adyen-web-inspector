@@ -246,6 +246,17 @@ describe('page extractor', () => {
     ]);
   });
 
+  it('reads CSP meta tags of the head, which browsers enforce, and nothing else', async () => {
+    document.head.innerHTML = `
+      <meta http-equiv="Content-Security-Policy" content="script-src 'self'">
+      <meta http-equiv="content-security-policy" content=" ">
+      <meta http-equiv="Content-Security-Policy-Report-Only" content="img-src 'none'">`;
+    document.body.innerHTML =
+      '<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'">';
+
+    await expect(extractPage()).resolves.toMatchObject({ metaCsp: ["script-src 'self'"] });
+  });
+
   it('flags a rendered Drop-in, a new-card form, and the cardholder name field', async () => {
     document.body.innerHTML = `
       <div class="adyen-checkout__dropin">

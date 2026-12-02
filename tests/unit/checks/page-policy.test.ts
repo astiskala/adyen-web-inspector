@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readDocumentHeader, readPagePolicy } from '../../../src/background/checks/page-policy';
 import {
+  makeCheckoutPage,
   makeHeader,
   makeScanPayload,
   makeDocumentHeaders,
@@ -80,5 +81,65 @@ describe('readPagePolicy', () => {
     expect(policy.restrictive('form-action')).toBeUndefined();
     expect(policy.declares('report-to')).toBe(true);
     expect(policy.declares('frame-ancestors')).toBe(false);
+  });
+
+  it('enforces meta tag policies alongside the headers, without the directives meta ignores', () => {
+    const withMeta = (
+      headers: string[],
+      ...metaCsp: string[]
+    ): ReturnType<typeof readPagePolicy> => {
+      const documentHeaders = makeDocumentHeaders(
+        headers.map((value) => makeHeader('Content-Security-Policy', value))
+      );
+      const page = makeCheckoutPage({ metaCsp });
+      return readPagePolicy(
+        makeScanPayload({ pageUrl: 'https://merchant.example/checkout', page, documentHeaders })
+      );
+    };
+
+    const metaOnly = withMeta(
+      [],
+      "connect-src 'self'; frame-ancestors 'none'; report-to csp; sandbox; report-uri /r"
+    );
+    if (metaOnly.status !== 'enforced') throw new Error('Expected an enforced policy');
+    expect(metaOnly.delivery).toBe('meta');
+    expect(metaOnly.allows('connect-src', 'https://checkoutshopper-live.adyen.com/v1/')).toBe(
+      false
+    );
+    for (const ignored of ['frame-ancestors', 'report-to', 'sandbox', 'report-uri']) {
+      expect(metaOnly.declares(ignored)).toBe(false);
+    }
+
+    const both = withMeta(['connect-src *'], "connect-src 'self'");
+    if (both.status !== 'enforced') throw new Error('Expected an enforced policy');
+    expect(both.delivery).toBe('header');
+    expect(both.allows('connect-src', 'https://checkoutshopper-live.adyen.com/v1/')).toBe(false);
+
+    expect(withMeta([], "frame-ancestors 'none'")).toEqual({ status: 'absent' });
+    const metaPage = makeCheckoutPage({ metaCsp: ["script-src 'self'"] });
+    const unavailable = makeScanPayload({
+      page: metaPage,
+      documentHeaders: UNAVAILABLE_DOCUMENT_HEADERS,
+    });
+    expect(readPagePolicy(unavailable)).toEqual({ status: 'unavailable' });
+  });
+
+  it("compares a meta tag policy's nonce exactly even when the headers were refetched", () => {
+    const script = { src: 'https://checkoutshopper-live.cdn.adyen.com/x.js', nonce: 'page' };
+    const policy = readPagePolicy(
+      makeScanPayload({
+        page: makeCheckoutPage({ metaCsp: ["script-src 'nonce-other'"] }),
+        documentHeaders: {
+          status: 'observed',
+          url: 'https://example.com/checkout',
+          source: 'fetched',
+          headers: [makeHeader('Content-Security-Policy', "script-src 'nonce-refetched'")],
+        },
+      })
+    );
+    if (policy.status !== 'enforced') throw new Error('Expected an enforced policy');
+
+    expect(policy.scriptAllowance(script)).toBe('blocked');
+    expect(policy.scriptAllowance({ ...script, nonce: 'other' })).toBe('unverified-nonce');
   });
 });

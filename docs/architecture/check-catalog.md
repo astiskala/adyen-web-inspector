@@ -127,7 +127,7 @@ Current manual-review notice checks:
 | `security`          | `security-hsts`                            | Ensure HSTS is present on live environments.                                                                                                                     | `pass`, `notice`, `skip`                 |
 | `security`          | `security-iframe-referrerpolicy`           | Check Adyen iframe `referrerpolicy` usage.                                                                                                                       | `pass`, `info`                           |
 | `security`          | `security-api-key-exposed`                 | Detect Adyen API keys accidentally exposed in frontend code.                                                                                                     | `pass`, `fail`                           |
-| `security`          | `security-csp-present`                     | Require a CSP header when document response headers were captured.                                                                                               | `pass`, `warn`, `skip`                   |
+| `security`          | `security-csp-present`                     | Require a CSP header or head meta tag policy when document response headers were captured.                                                                       | `pass`, `warn`, `skip`                   |
 | `security`          | `security-csp-script-src`                  | Check each enforced CSP policy against observed Adyen script URLs, nonces, and integrity hashes; under `'strict-dynamic'` without either, ask for manual review. | `pass`, `warn`, `notice`, `skip`         |
 | `security`          | `security-csp-frame-src`                   | Ensure each enforced CSP iframe policy, including an inherited `default-src`, allows HTTPS issuer 3DS iframes.                                                   | `pass`, `warn`, `skip`                   |
 | `security`          | `security-csp-connect-src`                 | Ensure CSP `connect-src` (or `default-src`) allows the Adyen Web API, analytics, and translation origins for the configured environment.                         | `pass`, `warn`, `skip`                   |
@@ -171,6 +171,12 @@ response, so under refetched headers `security-csp-script-src` cannot compare a 
 with the policy the page loaded with: a script that carries a nonce counts as allowed when every
 policy that does not otherwise allow it lists nonce sources, and the pass says so. Headers from
 the tab's own response are compared exactly.
+
+Policies in `<meta http-equiv="Content-Security-Policy">` tags of the checkout document's head
+are enforced alongside the header policies, without `frame-ancestors`, `report-to`, `report-uri`,
+and `sandbox`, which browsers ignore in a meta tag. They are read from the page as loaded, so
+their nonces are compared exactly. When the headers are unavailable, the policy is unavailable
+too, because a header policy could restrict further.
 
 ## Maintenance Checklist
 

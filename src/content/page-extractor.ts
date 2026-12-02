@@ -89,6 +89,19 @@ function extractIframes(): IframeInfo[] {
 }
 
 /**
+Browsers enforce a CSP meta tag only in the document head.
+*/
+function extractMetaCsp(): string[] {
+  return [
+    ...document.querySelectorAll<HTMLMetaElement>(
+      'head > meta[http-equiv="content-security-policy" i]'
+    ),
+  ]
+    .map((meta) => meta.content)
+    .filter((content) => content.trim() !== '');
+}
+
+/**
 Checkout-related Resource Timing entries, from the page's buffer and from
 what the config interceptor recorded: Chrome keeps only 250 entries by
 default, so on busy pages later checkout requests are missing from the buffer.
@@ -250,6 +263,7 @@ function extract(): PageExtractResult {
   const dom = readCheckoutDom(document, shadowRootOf);
   const analytics = reportedAnalytics(capture.analytics);
   const isInsideIframe = globalThis.self !== globalThis.top;
+  const metaCsp = extractMetaCsp();
 
   return {
     adyenMetadata: metadata,
@@ -265,6 +279,7 @@ function extract(): PageExtractResult {
     scripts: extractScripts(),
     links: extractLinks(),
     iframes: extractIframes(),
+    ...(metaCsp.length > 0 && { metaCsp }),
     observedRequests: extractObservedRequests(),
     ...(capture.initCount > 0 && { checkoutInitCount: capture.initCount }),
     ...(mountCount > 0 && { componentMountCount: mountCount }),

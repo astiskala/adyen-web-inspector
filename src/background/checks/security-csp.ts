@@ -29,6 +29,9 @@ const STRINGS = {
 
   CSP_PRESENT_SKIP_TITLE: 'CSP presence check skipped.',
   CSP_PRESENT_PASS_TITLE: 'Content-Security-Policy header is present.',
+  CSP_PRESENT_META_PASS_TITLE: 'Content-Security-Policy is set in a meta tag.',
+  CSP_PRESENT_META_PASS_DETAIL:
+    'Browsers ignore frame-ancestors, report-to, report-uri, and sandbox in a meta tag policy, so set those in a Content-Security-Policy response header.',
   CSP_PRESENT_WARN_TITLE: 'Content-Security-Policy header is missing.',
   CSP_PRESENT_WARN_DETAIL: `A CSP helps prevent XSS and data injection attacks on checkout pages. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
   CSP_PRESENT_WARN_REMEDIATION:
@@ -216,14 +219,17 @@ export const CSP_CHECKS = createRegistry(CATEGORY)
     if (policy.status === 'unavailable') {
       return skip(STRINGS.CSP_PRESENT_SKIP_TITLE, SKIP_REASONS.HEADERS_UNAVAILABLE);
     }
-    return policy.status === 'enforced'
-      ? pass(STRINGS.CSP_PRESENT_PASS_TITLE)
-      : warn(
-          STRINGS.CSP_PRESENT_WARN_TITLE,
-          STRINGS.CSP_PRESENT_WARN_DETAIL,
-          STRINGS.CSP_PRESENT_WARN_REMEDIATION,
-          STRINGS.CSP_PRESENT_WARN_URL
-        );
+    if (policy.status === 'enforced') {
+      return policy.delivery === 'header'
+        ? pass(STRINGS.CSP_PRESENT_PASS_TITLE)
+        : pass(STRINGS.CSP_PRESENT_META_PASS_TITLE, STRINGS.CSP_PRESENT_META_PASS_DETAIL);
+    }
+    return warn(
+      STRINGS.CSP_PRESENT_WARN_TITLE,
+      STRINGS.CSP_PRESENT_WARN_DETAIL,
+      STRINGS.CSP_PRESENT_WARN_REMEDIATION,
+      STRINGS.CSP_PRESENT_WARN_URL
+    );
   })
   .add('security-csp-script-src', (payload, context) => {
     const { skip, warn, notice } = context;
