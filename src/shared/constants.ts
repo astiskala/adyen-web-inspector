@@ -58,32 +58,40 @@ export const ADYEN_WEB_TRANSLATION_LOCALES = [
 // ─── Third-party Script Patterns ──────────────────────────────────────────────
 
 export const SESSION_REPLAY_PATTERNS = [
-  { name: 'Hotjar', pattern: /hotjar\.com|hjid|hjsv/ },
-  { name: 'FullStory', pattern: /fullstory\.com|FS\.identify/ },
-  { name: 'Microsoft Clarity', pattern: /clarity\.ms/ },
-  { name: 'Mouseflow', pattern: /mouseflow\.com/ },
-  { name: 'LogRocket', pattern: /logrocket\.com|LogRocket\.init/ },
-  { name: 'Inspectlet', pattern: /inspectlet\.com/ },
-  { name: 'Smartlook', pattern: /smartlook\.com/ },
+  { name: 'Hotjar', pattern: /(?:^|\.)hotjar\.com$/ },
+  { name: 'FullStory', pattern: /(?:^|\.)fullstory\.com$/ },
+  { name: 'Microsoft Clarity', pattern: /(?:^|\.)clarity\.ms$/ },
+  { name: 'Mouseflow', pattern: /(?:^|\.)mouseflow\.com$/ },
+  {
+    name: 'LogRocket',
+    pattern: /(?:^|\.)logrocket\.com$|^cdn\.(?:(?:logr-in|lr-in)\.com|lr-ingest\.io)$/,
+  },
+  { name: 'Inspectlet', pattern: /(?:^|\.)inspectlet\.com$/ },
+  { name: 'Smartlook', pattern: /(?:^|\.)smartlook\.com$/ },
+  { name: 'Contentsquare', pattern: /^t\.contentsquare\.net$/ },
 ] as const;
 
 export const TAG_MANAGER_PATTERNS = [
-  { name: 'Google Tag Manager', pattern: /googletagmanager\.com|gtm\.js/ },
-  { name: 'Tealium', pattern: /tealiumiq\.com|utag\.js/ },
-  { name: 'Adobe Launch', pattern: /assets\.adobedtm\.com/ },
-  { name: 'Segment', pattern: /segment\.com|analytics\.js/ },
+  { name: 'Google Tag Manager', pattern: /(?:^|\.)googletagmanager\.com$/, path: /^\/gtm\.js$/ },
+  { name: 'Google tag / GA4', pattern: /(?:^|\.)googletagmanager\.com$/, path: /^\/gtag\/js$/ },
+  { name: 'Tealium', pattern: /(?:^|\.)tealiumiq\.com$/ },
+  { name: 'Adobe Launch', pattern: /^assets\.adobedtm\.com$/ },
+  { name: 'Segment', pattern: /(?:^|\.)(?:segment\.com|segment\.io)$/ },
 ] as const;
 
 export const ANALYTICS_PATTERNS = [
-  { name: 'Google Analytics', pattern: /google-analytics\.com\/analytics\.js|gtag\/js/ },
-  { name: 'GA4', pattern: /googletagmanager\.com\/gtag\/js/ },
+  { name: 'Google Analytics', pattern: /(?:^|\.)google-analytics\.com$/ },
 ] as const;
 
 export const AD_PIXEL_PATTERNS = [
-  { name: 'Meta Pixel', pattern: /connect\.facebook\.net|fbq\(/ },
-  { name: 'TikTok Pixel', pattern: /analytics\.tiktok\.com/ },
-  { name: 'LinkedIn Insight', pattern: /snap\.licdn\.com/ },
-  { name: 'Twitter/X Pixel', pattern: /static\.ads-twitter\.com/ },
+  { name: 'Meta Pixel', pattern: /^connect\.facebook\.net$/ },
+  { name: 'TikTok Pixel', pattern: /^analytics\.tiktok\.com$/ },
+  { name: 'LinkedIn Insight', pattern: /^snap\.licdn\.com$/ },
+  { name: 'Twitter/X Pixel', pattern: /^static\.ads-twitter\.com$/ },
+  { name: 'Google Ads', pattern: /(?:^|\.)googleadservices\.com$/ },
+  { name: 'Microsoft/Bing UET', pattern: /^bat\.bing\.com$/ },
+  { name: 'Pinterest', pattern: /^s\.pinimg\.com$/, path: /^\/ct(?:\/|$)/ },
+  { name: 'Snap', pattern: /(?:^|\.)sc-static\.net$/ },
 ] as const;
 
 // ─── Risk Module ──────────────────────────────────────────────────────────────

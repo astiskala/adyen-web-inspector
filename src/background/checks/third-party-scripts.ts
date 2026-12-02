@@ -4,6 +4,7 @@ integrity, and Cookiebot blocking.
 */
 
 import type { ScanPayload } from '../../shared/types.js';
+import { hasCardCheckout } from '../../shared/checkout-signals.js';
 import {
   AD_PIXEL_PATTERNS,
   ANALYTICS_PATTERNS,
@@ -25,7 +26,7 @@ const THIRD_PARTY_SCRIPT_PATTERNS = [
 ] as const;
 
 const STRINGS = {
-  TAG_MANAGER_DETECTED_PREFIX: 'Tag manager(s) detected',
+  TAG_MANAGER_DETECTED_PREFIX: 'Tag manager(s) or Google tag detected',
   TAG_MANAGER_DETAIL:
     'Tag managers can dynamically load unreviewed scripts on the payment page, bypassing the script inventory and authorization required by PCI DSS requirement 6.4.3.',
   TAG_MANAGER_REMEDIATION:
@@ -54,7 +55,7 @@ const STRINGS = {
     'Add integrity and crossorigin attributes to each third-party script tag on the payment page.',
 
   COOKIEBOT_SKIP_TITLE: 'Cookiebot card-field check skipped.',
-  COOKIEBOT_SKIP_REASON: 'No mounted Card or Drop-in detected.',
+  COOKIEBOT_SKIP_REASON: 'No Card, secured fields, or mounted Drop-in detected.',
   COOKIEBOT_PASS_TITLE: 'No Cookiebot auto-blocking script tag detected.',
   COOKIEBOT_WARN_TITLE: 'Cookiebot automatic blocking may prevent Adyen card fields from loading.',
   COOKIEBOT_WARN_DETAIL:
@@ -65,7 +66,7 @@ const STRINGS = {
     'https://docs.adyen.com/online-payments/web-best-practices/#prevent-cookiebot-from-blocking-card-fields',
 } as const;
 
-type ThirdPartyPattern = Readonly<{ name: string; pattern: RegExp }>;
+type ThirdPartyPattern = Readonly<{ name: string; pattern: RegExp; path?: RegExp }>;
 
 interface PatternCheckOptions {
   readonly patterns: readonly ThirdPartyPattern[];
@@ -83,19 +84,28 @@ function getScriptSources(payload: ScanPayload): string[] {
 
 function findMatchingScripts(srcs: string[], patterns: readonly ThirdPartyPattern[]): string[] {
   const matches: string[] = [];
-  for (const { name, pattern } of patterns) {
-    if (srcs.some((source) => pattern.test(source))) {
-      matches.push(name);
+  for (const entry of patterns) {
+    if (srcs.some((source) => isScriptMatchingPattern(source, entry))) {
+      matches.push(entry.name);
     }
   }
   return matches;
+}
+
+function isScriptMatchingPattern(source: string, entry: ThirdPartyPattern): boolean {
+  const hostname = extractHostname(source);
+  return (
+    hostname !== null &&
+    entry.pattern.test(hostname) &&
+    (entry.path === undefined || entry.path.test(new URL(source).pathname))
+  );
 }
 
 function isScriptMatchingAnyPattern(
   source: string,
   patterns: readonly ThirdPartyPattern[]
 ): boolean {
-  return patterns.some(({ pattern }) => pattern.test(source));
+  return patterns.some((entry) => isScriptMatchingPattern(source, entry));
 }
 
 function runPatternCheck(
@@ -184,14 +194,16 @@ export const THIRD_PARTY_CHECKS = createRegistry(CATEGORY)
   })
   .add('3p-cookiebot-auto-blocking', (payload, { skip, pass, warn }) => {
     const { page } = payload;
-    if (page.hasCardDOM !== true && page.hasDropinDOM !== true) {
+    if (!hasCardCheckout(payload) && page.hasDropinDOM !== true) {
       return skip(STRINGS.COOKIEBOT_SKIP_TITLE, STRINGS.COOKIEBOT_SKIP_REASON);
     }
 
     const isAutoBlocking = page.scripts.some(
       (script) =>
         script.blockingMode?.trim().toLowerCase() === 'auto' &&
-        extractHostname(script.src) === 'consent.cookiebot.com'
+        ['consent.cookiebot.com', 'consent.cookiebot.eu'].includes(
+          extractHostname(script.src) ?? ''
+        )
     );
     return isAutoBlocking
       ? warn(

@@ -16,6 +16,33 @@ function makeScriptPage(srcs: string[]): ReturnType<typeof makeCheckoutPage> {
 }
 
 describe('3p-tag-manager', () => {
+  it.each(['https://cdn.segment.com/analytics.js', 'https://cdn.segment.io/analytics.js'])(
+    'identifies Segment on %s',
+    (source) => {
+      const payload = makeScanPayload({ page: makeScriptPage([source]) });
+      expect(tagManager.run(payload).title).toContain('Segment');
+    }
+  );
+
+  it('labels the Google tag separately from Google Tag Manager', () => {
+    const result = tagManager.run(
+      makeScanPayload({ page: makeScriptPage(['https://www.googletagmanager.com/gtag/js?id=G-X']) })
+    );
+    expect(result.title).toContain('Google tag / GA4');
+    expect(result.title).not.toContain('Google Tag Manager');
+  });
+
+  it.each([
+    'https://www.google-analytics.com/analytics.js',
+    'https://merchant.example/analytics.js',
+    'https://merchant.example/gtm.js?host=cdn.segment.com',
+    'https://cdn.segment.com.evil.example/analytics.js',
+    'not a URL',
+  ])('does not confuse other scripts with tag managers: %s', (source) => {
+    const payload = makeScanPayload({ page: makeScriptPage([source]) });
+    expect(tagManager.run(payload).severity).toBe('pass');
+  });
+
   it('passes when no tag manager scripts are present', () => {
     const payload = makeScanPayload({ page: makeScriptPage([]) });
     expect(tagManager.run(payload).severity).toBe('pass');
@@ -39,6 +66,23 @@ describe('3p-tag-manager', () => {
 });
 
 describe('3p-session-replay', () => {
+  it.each(['cdn.logr-in.com', 'cdn.lr-ingest.io', 'cdn.lr-in.com', 't.contentsquare.net'])(
+    'detects replay host %s',
+    (host) => {
+      const payload = makeScanPayload({ page: makeScriptPage([`https://${host}/script.js`]) });
+      expect(sessionReplay.run(payload).severity).toBe('warn');
+    }
+  );
+
+  it('ignores code markers and vendor names in paths and query strings', () => {
+    const payload = makeScanPayload({
+      page: makeScriptPage([
+        'https://merchant.example/hjid/FS.identify/LogRocket.init.js?url=static.hotjar.com',
+      ]),
+    });
+    expect(sessionReplay.run(payload).severity).toBe('pass');
+  });
+
   it('passes when no session replay tools are present', () => {
     const payload = makeScanPayload({ page: makeScriptPage([]) });
     expect(sessionReplay.run(payload).severity).toBe('pass');
@@ -62,6 +106,26 @@ describe('3p-session-replay', () => {
 });
 
 describe('3p-ad-pixels', () => {
+  it.each([
+    'https://www.googleadservices.com/pagead/conversion.js',
+    'https://bat.bing.com/bat.js',
+    'https://s.pinimg.com/ct/core.js',
+    'https://sc-static.net/scevent.min.js',
+  ])('detects advertising loader %s', (source) => {
+    const payload = makeScanPayload({ page: makeScriptPage([source]) });
+    expect(adPixels.run(payload).severity).toBe('warn');
+  });
+
+  it('does not call non-tracking Pinterest assets or URL markers ad pixels', () => {
+    const payload = makeScanPayload({
+      page: makeScriptPage([
+        'https://s.pinimg.com/images/icon.js',
+        'https://merchant.example/fbq(',
+      ]),
+    });
+    expect(adPixels.run(payload).severity).toBe('pass');
+  });
+
   it('passes when no ad pixels are present', () => {
     const payload = makeScanPayload({ page: makeScriptPage([]) });
     expect(adPixels.run(payload).severity).toBe('pass');
@@ -135,6 +199,30 @@ describe('3p-no-sri', () => {
 
 describe('3p-cookiebot-auto-blocking', () => {
   const autoScript = { src: 'https://consent.cookiebot.com/uc.js', blockingMode: 'auto' };
+
+  it('warns for Cookiebot EU with Custom Card secured fields and no Adyen card markup', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({
+        iframes: [
+          {
+            src: 'https://checkoutshopper-test.adyen.com/checkoutshopper/securedfields/test_X/5.5.0/securedFields.html',
+          },
+        ],
+        scripts: [{ src: 'https://consent.cookiebot.eu/uc.js', blockingMode: ' AUTO ' }],
+      }),
+    });
+    expect(cookiebotAutoBlocking.run(payload).severity).toBe('warn');
+  });
+
+  it('ignores an invalid script URL', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({
+        hasCardDOM: true,
+        scripts: [{ src: 'bad URL', blockingMode: 'auto' }],
+      }),
+    });
+    expect(cookiebotAutoBlocking.run(payload).severity).toBe('pass');
+  });
 
   it('warns when Cookiebot automatic blocking could affect Card fields', () => {
     const payload = makeScanPayload({
