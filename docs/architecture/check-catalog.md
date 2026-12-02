@@ -74,7 +74,7 @@ Current manual-review notice checks:
 - `callback-on-submit-filtering`
 - `callback-on-submit-state-data` (whole `state.data` or truncated callback source)
 - `callback-on-submit-state-data-fields` (truncated callback source)
-- `callback-multiple-submissions`
+- `callback-multiple-submissions` (no guard in callback source, unless every rendered component shows its own pay button)
 - `security-csp-script-src` (`'strict-dynamic'` without a listed nonce or hash)
 - `risk-card-holder-name`
 - `3p-tag-manager`
@@ -113,7 +113,7 @@ Current manual-review notice checks:
 | `callbacks`         | `callback-on-error`                        | Verify technical error handler is present.                                                                                                                       | `pass`, `fail`, `skip`                   |
 | `callbacks`         | `callback-before-submit`                   | Sessions flow: detect optional `beforeSubmit`, which runs before the session's `/payments` call; warn in Advanced flow, where it never runs.                     | `pass`, `warn`, `info`, `skip`           |
 | `callbacks`         | `callback-actions-pattern`                 | Detect v6 `actions.resolve/reject` vs legacy v5 callback style in `onSubmit`.                                                                                    | `pass`, `warn`, `info`, `skip`           |
-| `callbacks`         | `callback-multiple-submissions`            | Report a possible duplicate-submission guard from callback source, or request manual review; do not verify runtime behavior.                                     | `info`, `notice`, `skip`                 |
+| `callbacks`         | `callback-multiple-submissions`            | Report a possible submission guard in callback source or built-in pay buttons only; otherwise request manual review.                                             | `info`, `notice`, `skip`                 |
 | `callbacks`         | `callback-custom-pay-button-compatibility` | Detect PayPal (fail) or Klarna (warn) rendered or configured with `showPayButton: false`; Click to Pay always renders its own button.                            | `pass`, `warn`, `fail`, `skip`           |
 | `risk`              | `risk-df-iframe`                           | Detect current or durably observed device-fingerprint iframe activity; recommend reload/rescan when unseen, and skip when config disables risk.                  | `pass`, `warn`, `skip`                   |
 | `risk`              | `risk-module-not-disabled`                 | Ensure browser risk data collection is not explicitly disabled with `risk.enabled` on AdyenCheckout.                                                             | `pass`, `warn`, `skip`                   |

@@ -18,7 +18,7 @@ import {
 } from '../../shared/scan-evidence.js';
 import { readOnSubmitSource, readSubmissionGuard, type OnSubmitSource } from './callback-source.js';
 import { documentationIntegration, SKIP_REASONS } from './constants.js';
-import { readPayButtonVisibility, type HiddenBy } from './pay-button.js';
+import { readPayButtonVisibility, hasOnlyBuiltInPayButtons, type HiddenBy } from './pay-button.js';
 import { createRegistry, type CheckContext, type CheckOutcome } from './registry.js';
 import { expectedStateDataFields } from './state-data-fields.js';
 
@@ -255,6 +255,10 @@ const STRINGS = {
     'A possible duplicate-submission guard was found in callback source.',
   MULTIPLE_SUBMISSIONS_INFO_DETAIL:
     'A source pattern suggests a guard may be present; its runtime behavior cannot be verified automatically.',
+  MULTIPLE_SUBMISSIONS_BUILT_IN_INFO_TITLE:
+    'The pay buttons Adyen Web renders are disabled while a payment is submitted.',
+  MULTIPLE_SUBMISSIONS_BUILT_IN_INFO_DETAIL:
+    'Every rendered component reported its own pay button, and Adyen Web sets the component to loading before calling onSubmit, which disables that button. If you also call submit() from your own button, disable it while a payment is in progress.',
   MULTIPLE_SUBMISSIONS_NOTICE_TITLE: 'Ensure your checkout prevents multiple submissions.',
   MULTIPLE_SUBMISSIONS_DETAIL:
     'To prevent duplicate orders, you should disable your pay button as soon as a payment attempt is made.',
@@ -625,8 +629,17 @@ export const CALLBACK_CHECKS = createRegistry(CATEGORY)
       );
     }
 
-    return guard.guarded
-      ? info(STRINGS.MULTIPLE_SUBMISSIONS_INFO_TITLE, STRINGS.MULTIPLE_SUBMISSIONS_INFO_DETAIL)
+    if (guard.guarded) {
+      return info(
+        STRINGS.MULTIPLE_SUBMISSIONS_INFO_TITLE,
+        STRINGS.MULTIPLE_SUBMISSIONS_INFO_DETAIL
+      );
+    }
+    return hasOnlyBuiltInPayButtons(payload)
+      ? info(
+          STRINGS.MULTIPLE_SUBMISSIONS_BUILT_IN_INFO_TITLE,
+          STRINGS.MULTIPLE_SUBMISSIONS_BUILT_IN_INFO_DETAIL
+        )
       : notice(
           STRINGS.MULTIPLE_SUBMISSIONS_NOTICE_TITLE,
           STRINGS.MULTIPLE_SUBMISSIONS_DETAIL,

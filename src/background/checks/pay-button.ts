@@ -84,3 +84,20 @@ export function readPayButtonVisibility(payload: ScanPayload): PayButtonVisibili
     reported: events.rendered.length > 0,
   };
 }
+
+/**
+True when every rendered component reported its own pay button and no
+configuration hides one. Adyen Web sets the component to loading before
+onSubmit, which disables that button, so only a custom button can submit twice.
+*/
+export function hasOnlyBuiltInPayButtons(payload: ScanPayload): boolean {
+  const { rendered } = payload.analytics ?? EMPTY_CHECKOUT_ANALYTICS;
+  const checkoutConfig = readCheckoutField(payload, 'showPayButton', CAPTURED_ONLY);
+  const methodConfig = readCheckoutField(payload, 'hiddenPayButtonMethods', CAPTURED_ONLY);
+  return (
+    rendered.length > 0 &&
+    rendered.every((component) => component.showPayButton) &&
+    (checkoutConfig.state !== 'present' || checkoutConfig.value) &&
+    methodConfig.state !== 'present'
+  );
+}

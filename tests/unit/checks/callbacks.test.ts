@@ -1131,6 +1131,45 @@ describe('callback-multiple-submissions', () => {
     );
     expect(multipleSubmissions.run(payload).severity).toBe('notice');
   });
+
+  it.each<[string, Parameters<typeof makeCheckoutConfig>[0], RenderedComponent[]]>([
+    ['a component rendered without its button', {}, [rendered('scheme', false)]],
+    ['AdyenCheckout hides pay buttons', { showPayButton: false }, [rendered('scheme', true)]],
+    [
+      'a method configuration hides its button',
+      { hiddenPayButtonMethods: ['paypal'] },
+      [rendered('scheme', true)],
+    ],
+    ['no component reported its button', {}, []],
+  ])('keeps the manual-review notice when %s', (_case, config, components) => {
+    const payload = makeAdyenPayload(
+      {},
+      { ...config, onSubmitSources: ['(state, component, actions) => { actions.resolve(r); }'] },
+      { analytics: makeAnalytics({}, { rendered: components }) }
+    );
+    expect(multipleSubmissions.run(payload).severity).toBe('notice');
+  });
+
+  it('reports the built-in pay button guard when every component shows its own button', () => {
+    const payload = makeAdyenPayload(
+      {},
+      {
+        showPayButton: true,
+        onSubmitSources: ['(state, component, actions) => { actions.resolve(r); }'],
+      },
+      {
+        analytics: makeAnalytics(
+          {},
+          { rendered: [rendered('scheme', true), rendered('paypal', true)] }
+        ),
+      }
+    );
+    const result = multipleSubmissions.run(payload);
+    expect(result.severity).toBe('info');
+    expect(result.title).toBe(
+      'The pay buttons Adyen Web renders are disabled while a payment is submitted.'
+    );
+  });
 });
 
 function rendered(type: string, isPayButtonShown: boolean): RenderedComponent {
