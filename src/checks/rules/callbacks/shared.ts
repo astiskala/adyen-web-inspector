@@ -1,6 +1,7 @@
 /**
 What the callback rules share: where Adyen documents each callback, how a callback's registration
-is read, and the two registration rules that several callbacks follow.
+is read, and the two outcomes every registration rule reports the same way (registered only on a
+component, and absence that cannot be verified). Each rule decides its outcomes in its own file.
 */
 
 import type {
@@ -17,7 +18,7 @@ import type { CheckContext, CheckOutcome } from '../../define-check.js';
 
 type CallbackKey = (typeof CALLBACK_KEYS)[number];
 
-const SESSIONS_FLOW_SKIP_REASON = 'Sessions flow detected.';
+export const SESSIONS_FLOW_SKIP_REASON = 'Sessions flow detected.';
 const CALLBACK_ABSENCE_UNVERIFIED_REASON =
   'Callback absence could not be verified in partial config.';
 
@@ -124,92 +125,4 @@ export function callbackAbsenceUnverified(
   { skip }: Pick<CheckContext, 'skip'>
 ): CheckOutcome {
   return skip(`${label} check skipped.`, CALLBACK_ABSENCE_UNVERIFIED_REASON);
-}
-
-interface AdvancedRequiredCallback {
-  readonly key: CallbackKey;
-  readonly presentTitle: string;
-  readonly missingTitle: string;
-  readonly missingDetail?: string;
-  readonly remediation: string;
-}
-
-/**
-A callback the Advanced flow requires: skipped for Sessions, failed when verifiably missing.
-*/
-export function runAdvancedRequiredCallback(
-  payload: ScanPayload,
-  callback: AdvancedRequiredCallback,
-  context: Pick<CheckContext, 'attributes' | 'pass' | 'warn' | 'fail' | 'skip'>
-): CheckOutcome {
-  const { attributes, fail, skip } = context;
-  const label = callback.key;
-  const evidence = readCallback(payload, label);
-
-  if (isConfigMissing(evidence)) {
-    return skip(`${label} check skipped.`, SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
-  }
-  if (attributes.flow.value === 'sessions') {
-    return skip(`${label} check skipped.`, SESSIONS_FLOW_SKIP_REASON);
-  }
-
-  const documentationUrl = callbackDocumentationUrl(attributes, 'advanced');
-  if (evidence.state === 'present') {
-    return callbackPresent(
-      label,
-      evidence.value,
-      { presentTitle: callback.presentTitle, documentationUrl },
-      context
-    );
-  }
-  return evidence.state === 'unobserved'
-    ? callbackAbsenceUnverified(label, context)
-    : fail({
-        title: callback.missingTitle,
-        detail: callback.missingDetail,
-        remediation: callback.remediation,
-        docsUrl: documentationUrl,
-      });
-}
-
-interface OutcomeCallback {
-  readonly key: CallbackKey;
-  readonly presentTitle: string;
-  readonly missingTitle: string;
-  readonly sessions: { readonly detail: string; readonly remediation: string };
-  readonly advanced: { readonly detail: string; readonly remediation: string };
-}
-
-/**
-A payment-outcome callback: failed when verifiably missing in Sessions, where Adyen Web reports
-the outcome only through it, and warned otherwise.
-*/
-export function runOutcomeCallback(
-  payload: ScanPayload,
-  callback: OutcomeCallback,
-  context: Pick<CheckContext, 'attributes' | 'pass' | 'warn' | 'fail' | 'skip'>
-): CheckOutcome {
-  const { attributes, fail, skip, warn } = context;
-  const label = callback.key;
-  const evidence = readCallback(payload, label);
-
-  if (isConfigMissing(evidence)) {
-    return skip(`${label} check skipped.`, SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
-  }
-
-  const flow = attributes.flow.value === 'sessions' ? 'sessions' : 'advanced';
-  const documentationUrl = callbackDocumentationUrl(attributes, flow);
-  if (evidence.state === 'present') {
-    return callbackPresent(
-      label,
-      evidence.value,
-      { presentTitle: callback.presentTitle, documentationUrl },
-      context
-    );
-  }
-  if (evidence.state === 'unobserved') {
-    return callbackAbsenceUnverified(label, context);
-  }
-  const report = flow === 'sessions' ? fail : warn;
-  return report({ title: callback.missingTitle, ...callback[flow], docsUrl: documentationUrl });
 }

@@ -1,6 +1,13 @@
 import { DEPRECATED_CALLBACK_KEYS } from '../../../shared/checkout-config-schema.js';
+import { SKIP_REASONS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
-import { runDeprecationCheck, type DeprecatedItem } from './shared.js';
+import {
+  canVerifyAbsence,
+  describeDeprecated,
+  findDeprecated,
+  UPGRADE_DOCS_URL,
+  type DeprecatedItem,
+} from './shared.js';
 
 const GUIDANCE: Record<(typeof DEPRECATED_CALLBACK_KEYS)[number], Omit<DeprecatedItem, 'key'>> = {
   onValid: {
@@ -34,18 +41,21 @@ export const v6DeprecatedCallbacks = defineCheck({
     'Warns on observed `onValid`, `onOrderCreated`, `onShippingChange`, or `onShopperDetails` handlers. The finding lists which ones it saw and their replacements where applicable. Skips without usable config evidence.',
   ],
   outcomes: { pass: true, warn: 'medium', skip: true },
-  run: (payload, context) =>
-    runDeprecationCheck(
-      payload,
-      {
-        items: DEPRECATED_CALLBACKS,
-        skipTitle: 'v6 deprecated callbacks check skipped.',
-        passTitle: 'No deprecated event handlers detected.',
-        singular: 'event handler',
-        plural: 'event handlers',
-        remediation:
-          'Remove or rename the deprecated event handlers listed above. See the Adyen v6 upgrade guide for details.',
-      },
-      context
-    ),
+  run: (payload, { pass, skip, warn }) => {
+    const found = findDeprecated(payload, DEPRECATED_CALLBACKS);
+    if (found.length === 0) {
+      return canVerifyAbsence(payload, DEPRECATED_CALLBACKS)
+        ? pass('No deprecated event handlers detected.')
+        : skip('v6 deprecated callbacks check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+    }
+
+    const { names, detail } = describeDeprecated(found);
+    return warn({
+      title: `Deprecated v6 ${found.length === 1 ? 'event handler' : 'event handlers'} detected: ${names}.`,
+      detail,
+      remediation:
+        'Remove or rename the deprecated event handlers listed above. See the Adyen v6 upgrade guide for details.',
+      docsUrl: UPGRADE_DOCS_URL,
+    });
+  },
 });

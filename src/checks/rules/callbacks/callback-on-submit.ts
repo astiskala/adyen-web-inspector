@@ -1,5 +1,14 @@
+import { SKIP_REASONS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
-import { callbackDocumentationUrl, runAdvancedRequiredCallback, sessionSignals } from './shared.js';
+import {
+  callbackAbsenceUnverified,
+  callbackDocumentationUrl,
+  callbackPresent,
+  isConfigMissing,
+  readCallback,
+  SESSIONS_FLOW_SKIP_REASON,
+  sessionSignals,
+} from './shared.js';
 
 export const callbackOnSubmit = defineCheck({
   id: 'callback-on-submit',
@@ -9,28 +18,44 @@ export const callbackOnSubmit = defineCheck({
   ],
   outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
   run: (payload, context) => {
-    const { flow } = context.attributes;
+    const { attributes, fail, skip, warn } = context;
+    const { flow } = attributes;
     if (flow.value === 'advanced' && sessionSignals(flow.signals).length > 0) {
-      return context.warn({
+      return warn({
         title: 'onSubmit overrides the Sessions flow.',
         detail:
           "A session was detected, but Adyen Web calls onSubmit instead of making the session's /payments request whenever onSubmit is set, so payments follow the Advanced flow and the session does not handle them.",
         remediation:
           'Choose one flow: remove onSubmit so the session makes payments, or stop creating a session and implement the Advanced flow, including onAdditionalDetails.',
-        docsUrl: callbackDocumentationUrl(context.attributes, 'sessions'),
+        docsUrl: callbackDocumentationUrl(attributes, 'sessions'),
       });
     }
-    return runAdvancedRequiredCallback(
-      payload,
-      {
-        key: 'onSubmit',
-        presentTitle: 'onSubmit callback is present.',
-        missingTitle: 'onSubmit callback is missing.',
-        missingDetail: 'Advanced flow requires handling onSubmit to call your /payments endpoint.',
-        remediation:
-          "Add an onSubmit handler to your AdyenCheckout configuration. When the shopper submits payment details, forward the payment state to your server's /payments endpoint and then call actions.resolve() with the result or actions.reject() if the request fails.",
-      },
-      context
-    );
+
+    const evidence = readCallback(payload, 'onSubmit');
+    if (isConfigMissing(evidence)) {
+      return skip('onSubmit check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+    }
+    if (flow.value === 'sessions') {
+      return skip('onSubmit check skipped.', SESSIONS_FLOW_SKIP_REASON);
+    }
+
+    const documentationUrl = callbackDocumentationUrl(attributes, 'advanced');
+    if (evidence.state === 'present') {
+      return callbackPresent(
+        'onSubmit',
+        evidence.value,
+        { presentTitle: 'onSubmit callback is present.', documentationUrl },
+        context
+      );
+    }
+    return evidence.state === 'unobserved'
+      ? callbackAbsenceUnverified('onSubmit', context)
+      : fail({
+          title: 'onSubmit callback is missing.',
+          detail: 'Advanced flow requires handling onSubmit to call your /payments endpoint.',
+          remediation:
+            "Add an onSubmit handler to your AdyenCheckout configuration. When the shopper submits payment details, forward the payment state to your server's /payments endpoint and then call actions.resolve() with the result or actions.reject() if the request fails.",
+          docsUrl: documentationUrl,
+        });
   },
 });

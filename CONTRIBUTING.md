@@ -165,7 +165,7 @@ export const securityHttps = defineCheck({
 - `description` becomes the rule's catalog entry, one string per paragraph. Explain what evidence it reads, what each outcome means, and what it cannot verify. Link repository files from the root (`/src/...`) and other rules by anchor (`#rule-id`).
 - `outcomes` declares every severity the rule can report, and the impact of each issue: `warn: 'medium' | 'high' | 'low'`, and `notice: 'manual' | 'low'`, or both as `['low', 'manual']`, in which case each `notice({ …, impact })` names one. A `fail` is always high impact.
 - The runner receives a helper only for each declared severity: `pass(title, detail?)`, `info(title, detail?)`, `skip(title, reason)`, and `fail`/`warn`/`notice({ title, detail?, remediation?, docsUrl? })`. Write each finding's text where it is returned, so a merchant can search the file for the title they saw.
-- Put helpers that several rules in a category share in that folder's `shared.ts`.
+- Decide every outcome in the rule's own `run`, even when a sibling rule follows the same steps: a reader should not have to open another file to see why a rule reported a result. Put readings and wording that several rules in a category share in that folder's `shared.ts`; a shared helper may return an outcome only when every rule words it the same way (for example `callbackPresent()`).
 
 ### 2. Register the rule
 
@@ -175,17 +175,17 @@ Treat the ID as a public reference: it appears in JSON exports, is the catalog a
 
 ### 3. Write tests
 
-Create or update a test file in `tests/unit/checks/`. Use the fixture factories from `tests/fixtures/makeScanPayload.ts`:
+Each rule's tests are one file that mirrors its source, `tests/unit/checks/rules/<category>/<id>.test.ts`, with a top-level `describe('<id>', …)`; the catalog entry links it as worked examples. Use the fixture factories from `tests/fixtures/makeScanPayload.ts`:
 
 ```typescript
-import { ALL_CHECKS } from '../../../src/checks/index';
+import { ALL_CHECKS } from '../../../../../src/checks/index';
 import {
   makeCapturedConfig,
   makeCheckoutConfig,
   makeCheckoutPage,
   makeScanPayload,
-} from '../../fixtures/makeScanPayload';
-import { requireCheck } from './requireCheck';
+} from '../../../../fixtures/makeScanPayload';
+import { requireCheck } from '../../requireCheck';
 
 const httpsCheck = requireCheck(ALL_CHECKS, 'security-https');
 
@@ -212,7 +212,7 @@ pnpm docs:catalog
 
 The [check catalog](docs/architecture/check-catalog.md)'s rule entries are generated from each rule's description and outcomes, under a `### <id>` heading the extension links to, with a link to the rule's file. Write page-level prose (category introductions, shared sections) by hand outside the generated blocks.
 
-`tests/unit/docs/check-catalog.test.ts` fails when the catalog differs from the rules, and checks that each rule is in the file its ID names. `tests/unit/docs/documentation.test.ts` checks local links, documented pnpm commands, README health tiers, and manifest/Sonar/package version parity.
+`tests/unit/docs/check-catalog.test.ts` fails when the catalog differs from the rules, and checks that each rule and its tests are in the files its ID names. `tests/unit/docs/documentation.test.ts` checks local links, documented pnpm commands, README health tiers, and manifest/Sonar/package version parity.
 
 ---
 

@@ -25,6 +25,14 @@ describe('ALL_CHECKS registry', () => {
     }
   });
 
+  it('registers exactly 2 v6 deprecation checks, in the version-lifecycle category', () => {
+    const checks = ALL_CHECKS.filter(({ id }) => id.startsWith('v6-'));
+    expect(checks.map(({ category }) => category)).toEqual([
+      'version-lifecycle',
+      'version-lifecycle',
+    ]);
+  });
+
   it('every check exposes a run function', () => {
     for (const check of ALL_CHECKS) {
       expect(typeof check.run).toBe('function');

@@ -16,6 +16,7 @@ const ROOT = process.cwd();
 const CATALOG_PATH = resolve(ROOT, 'docs/architecture/check-catalog.md');
 const CATALOG = readFileSync(CATALOG_PATH, 'utf8');
 const RULES_DIRECTORY = resolve(ROOT, 'src/checks/rules');
+const TESTS_DIRECTORY = resolve(ROOT, 'tests/unit/checks/rules');
 const GENERATED_BLOCK =
   /(<!-- generated-rules: ([a-z-]+) -->\n)[\s\S]*?(<!-- \/generated-rules -->)/g;
 const OUTCOME_ORDER = ['pass', 'info', 'notice', 'warn', 'fail', 'skip'] as const;
@@ -47,6 +48,10 @@ function sourcePath({ category, id }: DefinedCheck): string {
   return `src/checks/rules/${category}/${id}.ts`;
 }
 
+function testPath({ category, id }: DefinedCheck): string {
+  return `tests/unit/checks/rules/${category}/${id}.test.ts`;
+}
+
 /**
 Rule descriptions link repository files from the root; the catalog links them from docs/architecture/.
 */
@@ -55,7 +60,7 @@ function renderRule(check: DefinedCheck): string {
     .map((paragraph) => paragraph.replaceAll('](/', '](../../'))
     .join('\n\n');
   const outcomes = formatOutcomes(check.outcomes);
-  return `### ${check.id}\n\n${description}\n\n**Outcomes:** ${outcomes} · [Source](../../${sourcePath(check)})\n`;
+  return `### ${check.id}\n\n${description}\n\n**Outcomes:** ${outcomes} · [Source](../../${sourcePath(check)}) · [Tests](../../${testPath(check)})\n`;
 }
 
 function renderCatalog(markdown: string): string {
@@ -106,6 +111,21 @@ describe('check catalog', () => {
         const path = `src/checks/rules/${category}/${file}`;
         if (file !== 'shared.ts') expect(registered, path).toContain(path);
       }
+    }
+  });
+
+  it("keeps each rule's tests in one file, named by its ID, in its category folder", () => {
+    const expected = ALL_CHECKS.map(testPath).toSorted(byText);
+    const found = readdirSync(TESTS_DIRECTORY).flatMap((category) =>
+      readdirSync(resolve(TESTS_DIRECTORY, category)).map(
+        (file) => `tests/unit/checks/rules/${category}/${file}`
+      )
+    );
+    expect(found.toSorted(byText)).toEqual(expected);
+
+    for (const check of ALL_CHECKS) {
+      const tests = readFileSync(resolve(ROOT, testPath(check)), 'utf8');
+      expect(tests, check.id).toContain(`describe('${check.id}'`);
     }
   });
 

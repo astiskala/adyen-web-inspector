@@ -1,5 +1,12 @@
+import { SKIP_REASONS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
-import { runDeprecationCheck, type DeprecatedItem } from './shared.js';
+import {
+  canVerifyAbsence,
+  describeDeprecated,
+  findDeprecated,
+  UPGRADE_DOCS_URL,
+  type DeprecatedItem,
+} from './shared.js';
 
 const DEPRECATED_PROPERTIES: readonly DeprecatedItem[] = [
   {
@@ -37,18 +44,24 @@ export const v6DeprecatedProperties = defineCheck({
     'Warns when observed options set `setStatusAutomatically`, `showBrandsUnderCardNumber`, or `showFormInstruction`. It also flags `installmentOptions` or `paymentMethodsConfiguration` on AdyenCheckout; use Card or Drop-in configuration, respectively. It does not flag supported component placements. Skips without usable config evidence.',
   ],
   outcomes: { pass: true, warn: 'medium', skip: true },
-  run: (payload, context) =>
-    runDeprecationCheck(
-      payload,
-      {
-        items: DEPRECATED_PROPERTIES,
-        skipTitle: 'v6 deprecated properties check skipped.',
-        passTitle: 'No deprecated configuration properties detected.',
-        singular: 'configuration property',
-        plural: 'configuration properties',
-        remediation:
-          'Remove or migrate the deprecated properties listed above. See the Adyen v6 upgrade guide for details.',
-      },
-      context
-    ),
+  run: (payload, { pass, skip, warn }) => {
+    const found = findDeprecated(payload, DEPRECATED_PROPERTIES);
+    if (found.length === 0) {
+      return canVerifyAbsence(payload, DEPRECATED_PROPERTIES)
+        ? pass('No deprecated configuration properties detected.')
+        : skip(
+            'v6 deprecated properties check skipped.',
+            SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED
+          );
+    }
+
+    const { names, detail } = describeDeprecated(found);
+    return warn({
+      title: `Deprecated v6 ${found.length === 1 ? 'configuration property' : 'configuration properties'} detected: ${names}.`,
+      detail,
+      remediation:
+        'Remove or migrate the deprecated properties listed above. See the Adyen v6 upgrade guide for details.',
+      docsUrl: UPGRADE_DOCS_URL,
+    });
+  },
 });

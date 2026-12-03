@@ -56,7 +56,7 @@ The inspector supports Adyen Web v6+. The Scan itself refuses inspection in both
 ### Why did a check report this?
 
 Follow the **Inspector rule** link in the Detailed popup, DevTools panel, or full report.
-The [check catalog](docs/architecture/check-catalog.md) explains the evidence and outcomes for each rule and links to its source file, `src/checks/rules/<category>/<id>.ts`, where each finding's title is written next to the logic that returns it.
+The [check catalog](docs/architecture/check-catalog.md) explains the evidence and outcomes for each rule and links to its source file, `src/checks/rules/<category>/<id>.ts`, where each finding's title is written next to the logic that returns it. [`src/checks/`](src/checks/README.md) explains how to read a rule file.
 If you have a JSON export, look up its `id` in the same catalog.
 Use **Read documentation** in a finding for remediation guidance.
 
@@ -129,6 +129,7 @@ The scan runs every browser operation through the `ScanBrowser` port, so steps 1
 ## Additional Docs
 
 - Check catalog and rule logic: [docs/architecture/check-catalog.md](docs/architecture/check-catalog.md)
+- How to read a rule's source: [src/checks/README.md](src/checks/README.md)
 - Contributor workflow: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Security policy: [SECURITY.md](SECURITY.md)
 - Privacy policy: [docs/legal/privacy-policy.md](docs/legal/privacy-policy.md)

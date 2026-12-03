@@ -333,7 +333,7 @@ export default defineConfig([
   },
   {
     // A rule file is named by its public check ID, which may abbreviate (env-, -src, -props).
-    files: ['src/checks/rules/**/*.ts'],
+    files: ['src/checks/rules/**/*.ts', 'tests/unit/checks/rules/**/*.ts'],
     rules: {
       'unicorn/name-replacements': ['error', { checkFilenames: false }],
     },

@@ -1,15 +1,13 @@
 /**
-The v6 deprecation rules: each lists options Adyen Web v6 removed or renamed, and warns when
-observed checkout configuration still sets one.
+What the v6 deprecation rules share: each lists options Adyen Web v6 removed or renamed, and
+these read which of them captured checkout configuration still sets.
 */
 
 import type { CheckoutConfig, ScanPayload } from '../../../shared/types.js';
 import { CALLBACK_KEYS, STRING_OPTION_KEYS } from '../../../shared/checkout-config-schema.js';
 import { readCheckoutField } from '../../../shared/scan-evidence.js';
-import { SKIP_REASONS } from '../../constants.js';
-import type { CheckContext, CheckOutcome } from '../../define-check.js';
 
-const UPGRADE_DOCS_URL =
+export const UPGRADE_DOCS_URL =
   'https://docs.adyen.com/online-payments/upgrade-your-integration/upgrade-to-web-v6';
 
 type ConfigKey = keyof CheckoutConfig;
@@ -35,7 +33,20 @@ function isCaptured(payload: ScanPayload, key: ConfigKey): boolean {
   return readCheckoutField(payload, key, { includeInferred: false }).state === 'present';
 }
 
-function canVerifyAbsence(payload: ScanPayload, items: readonly DeprecatedItem[]): boolean {
+/**
+The listed items that captured configuration sets.
+*/
+export function findDeprecated(
+  payload: ScanPayload,
+  items: readonly DeprecatedItem[]
+): readonly DeprecatedItem[] {
+  return items.filter((item) => isCaptured(payload, item.key));
+}
+
+/**
+Whether captured configuration shows that none of the listed items is set.
+*/
+export function canVerifyAbsence(payload: ScanPayload, items: readonly DeprecatedItem[]): boolean {
   return (
     items.every(
       (item) => readCheckoutField(payload, item.key, { includeInferred: false }).state === 'absent'
@@ -43,36 +54,15 @@ function canVerifyAbsence(payload: ScanPayload, items: readonly DeprecatedItem[]
   );
 }
 
-interface DeprecationCheck {
-  readonly items: readonly DeprecatedItem[];
-  readonly skipTitle: string;
-  readonly passTitle: string;
-  readonly singular: string;
-  readonly plural: string;
-  readonly remediation: string;
-}
-
 /**
-Warns for each listed item observed in captured configuration, passes when absence is verified,
-and skips otherwise.
+The names of the items found, and what to do about each, one per line.
 */
-export function runDeprecationCheck(
-  payload: ScanPayload,
-  check: DeprecationCheck,
-  { warn, skip, pass }: Pick<CheckContext, 'warn' | 'skip' | 'pass'>
-): CheckOutcome {
-  const found = check.items.filter((item) => isCaptured(payload, item.key));
-  if (found.length === 0) {
-    return canVerifyAbsence(payload, check.items)
-      ? pass(check.passTitle)
-      : skip(check.skipTitle, SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
-  }
-
-  const names = found.map((item) => item.label).join(', ');
-  return warn({
-    title: `Deprecated v6 ${found.length === 1 ? check.singular : check.plural} detected: ${names}.`,
+export function describeDeprecated(found: readonly DeprecatedItem[]): {
+  names: string;
+  detail: string;
+} {
+  return {
+    names: found.map((item) => item.label).join(', '),
     detail: found.map((item) => `${item.label}: ${item.remediation}`).join('\n'),
-    remediation: check.remediation,
-    docsUrl: UPGRADE_DOCS_URL,
-  });
+  };
 }

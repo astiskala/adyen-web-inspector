@@ -1,6 +1,7 @@
 /**
-What the security rules share: response header and Subresource Integrity readings, the
-Content-Security-Policy directive rules, and the wallet browser-context rules.
+What the security rules share: response header and Subresource Integrity readings, how a
+Content-Security-Policy is compared with the requests Adyen Web makes, and where a wallet was
+observed. Each rule decides its own outcomes in its own file.
 */
 
 import type {
@@ -14,7 +15,7 @@ import { ADYEN_WEB_TRANSLATION_LOCALES } from '../../../shared/constants.js';
 import { readCheckoutField } from '../../../shared/scan-evidence.js';
 import { SKIP_REASONS } from '../../constants.js';
 import type { CheckContext, CheckOutcome } from '../../define-check.js';
-import { readPagePolicy, type DocumentHeaderEvidence, type PagePolicy } from '../../page-policy.js';
+import type { DocumentHeaderEvidence, PagePolicy } from '../../page-policy.js';
 
 // ─── Headers and Subresource Integrity ────────────────────────────────────────
 
@@ -110,58 +111,31 @@ function areCdnTranslationsFetched(payload: ScanPayload): boolean {
   return language !== 'en' && CDN_TRANSLATION_LANGUAGES.has(language);
 }
 
-interface RequestCheckText {
-  readonly skipTitle: string;
-  readonly passTitle: string;
-  readonly warnTitle: string;
-  readonly warnConsequence: string;
-  readonly warnRemediation: string;
-}
+export const ADYEN_WEB_ENVIRONMENT_UNKNOWN = 'The Adyen Web environment could not be determined.';
 
 /**
-Checks that the policy allows the requests Adyen Web makes under one directive for the
-configured environment (see `readAdyenWebRequests()` in `shared/adyen-endpoint.ts`).
+The requests Adyen Web makes under one directive for the configured environment (see
+`readAdyenWebRequests()` in `shared/adyen-endpoint.ts`) that the policy does not allow, each as
+its origin and purpose; null when the environment is unknown.
 */
-export function runRequestCheck(
+export function blockedAdyenWebRequests(
   directive: 'connect-src' | 'img-src',
-  text: RequestCheckText,
+  policy: EnforcedPolicy,
   payload: ScanPayload,
-  context: Pick<CheckContext, 'attributes' | 'pass' | 'warn' | 'skip'>
-): CheckOutcome {
-  const { skip, pass, warn } = context;
-  const policy = readPagePolicy(payload);
-  if (policy.status !== 'enforced') return skipUnenforced(policy, text.skipTitle, context);
-  const environment = adyenWebEnvironment(payload, context.attributes);
-  if (environment === null) {
-    return skip(text.skipTitle, 'The Adyen Web environment could not be determined.');
-  }
-
-  const requests = readAdyenWebRequests(environment, areCdnTranslationsFetched(payload));
-  const blocked = requests[directive].filter(({ url }) => !policy.allows(directive, url));
-  if (blocked.length === 0) return pass(text.passTitle);
-  const origins = blocked.map(({ url, purpose }) => `${new URL(url).origin} (${purpose})`);
-  return warn({
-    title: text.warnTitle,
-    detail: `The policy does not allow ${origins.join(', ')}. ${text.warnConsequence}`,
-    remediation: text.warnRemediation,
-    docsUrl: PCI_EXTERNAL_SOURCES_DOCS_URL,
-  });
+  attributes: ImplementationAttributes
+): string[] | null {
+  const environment = adyenWebEnvironment(payload, attributes);
+  return environment === null
+    ? null
+    : readAdyenWebRequests(environment, areCdnTranslationsFetched(payload))
+        [directive].filter(({ url }) => !policy.allows(directive, url))
+        .map(({ url, purpose }) => `${new URL(url).origin} (${purpose})`);
 }
 
 // ─── Wallets ──────────────────────────────────────────────────────────────────
 
-const WALLETS = {
-  applepay: {
-    name: 'Apple Pay',
-    docs: 'https://docs.adyen.com/payment-methods/apple-pay/web-drop-in#apple-pay-with-iframes',
-  },
-  googlepay: {
-    name: 'Google Pay',
-    docs: 'https://developers.google.com/pay/api/web/guides/tutorial#js-load',
-  },
-} as const;
-
-export const GOOGLE_PAY_DOCS_URL = WALLETS.googlepay.docs;
+export const GOOGLE_PAY_DOCS_URL =
+  'https://developers.google.com/pay/api/web/guides/tutorial#js-load';
 export const WALLET_NOT_OBSERVED = 'The wallet was not observed in the inspected checkout.';
 
 /**
@@ -174,65 +148,10 @@ export function walletFrames(
   return (page.walletFrames ?? []).filter(({ methods }) => methods.includes(method));
 }
 
-function frameLabel({ hostname, embedded }: WalletFrameEvidence): string {
+/**
+Names a wallet frame in a finding by where it runs, without echoing its URL.
+*/
+export function walletFrameLabel({ hostname, embedded }: WalletFrameEvidence): string {
   const location = embedded ? 'checkout iframe' : 'top-level checkout';
   return hostname === '' ? `The ${location}` : `The ${location} on ${hostname}`;
-}
-
-/**
-Checks the wallet's frames for a secure context and, where the wallet needs it, payment
-permission. Chrome cannot grade Apple Pay's permission, so a denial there asks for review.
-*/
-export function checkWalletContext(
-  payload: ScanPayload,
-  { pass, fail, skip, notice }: Pick<CheckContext, 'pass' | 'fail' | 'skip' | 'notice'>,
-  method: WalletMethod
-): CheckOutcome {
-  const { name, docs } = WALLETS[method];
-  const frames = walletFrames(payload, method);
-  if (frames.length === 0) return skip(`${name} browser context`, WALLET_NOT_OBSERVED);
-  const insecure = frames.find(({ secureContext }) => secureContext === false);
-  if (insecure !== undefined) {
-    return fail({
-      title: `${name} is not in a secure context`,
-      detail: `${frameLabel(insecure)} is not a secure context in Chrome.`,
-      remediation: 'Serve the checkout and every page embedding it over trusted HTTPS.',
-      docsUrl: docs,
-    });
-  }
-
-  const denied = frames.find(
-    ({ embedded, paymentAllowed }) =>
-      paymentAllowed === false && (method === 'googlepay' || embedded)
-  );
-  if (denied !== undefined) {
-    const detail = `${frameLabel(denied)} does not have payment permission in Chrome.`;
-    return method === 'googlepay'
-      ? fail({
-          title: 'Google Pay is blocked by payment permission',
-          detail,
-          remediation:
-            'Delegate payment to the checkout iframe with allow="payment". Check the Permissions-Policy header and every ancestor iframe for restrictions.',
-          docsUrl: docs,
-        })
-      : notice({
-          title: 'Verify payment permission for Apple Pay',
-          detail,
-          remediation:
-            'Verify payment permission for the checkout iframe in a supported Safari version.',
-          docsUrl: docs,
-        });
-  }
-  const isUnknown = frames.some(
-    ({ secureContext, paymentAllowed }) =>
-      secureContext !== true || (method === 'googlepay' && paymentAllowed !== true)
-  );
-  return isUnknown
-    ? notice({
-        title: `Verify the ${name} browser context`,
-        detail:
-          'Chrome did not expose the browser context or payment permission for every wallet frame.',
-        docsUrl: docs,
-      })
-    : pass(`${name} browser context checked`);
 }
