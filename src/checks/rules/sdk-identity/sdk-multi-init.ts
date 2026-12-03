@@ -35,7 +35,7 @@ export const sdkMultiInit = defineCheck({
           ...finding,
           title: `${initCount} distinct checkout instances are currently mounted.`,
           detail:
-            'Mounted trees expose multiple distinct checkout instances. Components that share one checkout count once. Multiple AdyenCheckout instances link several checkout attempt IDs to one session, so the conversion rate looks lower than it is. Unintended overlapping instances can also duplicate event listeners.',
+            'Mounted trees expose multiple distinct checkout instances. Components that share one checkout count once. AdyenCheckout instances that initialize at the same time can each request their own checkout attempt ID, so the conversion rate can look lower than it is. Unintended overlapping instances can also duplicate event listeners.',
         })
       : notice({
           ...finding,

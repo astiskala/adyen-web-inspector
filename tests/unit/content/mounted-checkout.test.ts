@@ -155,6 +155,34 @@ describe('readMountedCheckout', () => {
     });
   });
 
+  it('reads the core from the screen reader panel when no rendered component carries it', () => {
+    // A standalone Google Pay button: its providers get the panel, and nothing gets the core.
+    const options = { countryCode: 'NL', onSubmit: globalSubmit };
+    mountTree('<div class="adyen-checkout__paywithgoogle"></div>', {
+      __c: { props: { srPanel: { core: { options } } } },
+      __k: { __c: { props: { buttonColor: 'black' } } },
+    });
+
+    expect(readPage()).toMatchObject({
+      config: { countryCode: 'NL', onSubmit: 'checkout' },
+      mountCount: 1,
+    });
+  });
+
+  it('prefers the props that carry the core over the panel above them', () => {
+    const core = { options: { countryCode: 'NL' } };
+    mountTree('<div class="adyen-checkout__dropin"></div>', {
+      __c: { props: { srPanel: { core } } },
+      __k: {
+        __c: {
+          props: { core, paymentMethodsConfiguration: { paypal: { showPayButton: false } } },
+        },
+      },
+    });
+
+    expect(readPage().config).toEqual({ countryCode: 'NL', hiddenPayButtonMethods: ['paypal'] });
+  });
+
   it('counts components created from one AdyenCheckout as one instance', () => {
     const shared = coreOptions({ countryCode: 'NL' });
     mountTree('<div class="adyen-checkout__card-input"></div>', shared);

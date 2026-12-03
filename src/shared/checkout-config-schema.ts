@@ -233,13 +233,15 @@ function copyCallbacks(
 
 /**
 Options whose meaning depends on being set on AdyenCheckout: Adyen Web reads
-`risk` there only, `showPayButton` there applies to every component, and
+`risk` and `analytics` there only, `showPayButton` there applies to every component, and
 `installmentOptions` and `paymentMethodsConfiguration` there are placements v6
 ignores (only Card and Drop-in read them).
 */
 function copyCheckoutOnlyOptions(options: PlainRecord, target: MutableConfig): void {
   const riskEnabled = readModuleToggle(options['risk']);
   if (riskEnabled !== undefined) target.riskEnabled = riskEnabled;
+  const analyticsEnabled = readModuleToggle(options['analytics']);
+  if (analyticsEnabled !== undefined) target.analyticsEnabled = analyticsEnabled;
   if (isPlainRecord(options['installmentOptions'])) target.installmentOptions = true;
   if (isPlainRecord(options['paymentMethodsConfiguration'])) {
     target.paymentMethodsConfigurationOnCheckout = true;
@@ -272,8 +274,6 @@ export function readCheckoutOptions(
 
   copyTranslationLocales(raw, placement, config);
   if (placement === 'checkout') copyCheckoutOnlyOptions(raw, config);
-  const analyticsEnabled = readModuleToggle(raw['analytics']);
-  if (analyticsEnabled !== undefined) config.analyticsEnabled = analyticsEnabled;
   const hasHolderName = readHasHolderName(raw, placement);
   if (hasHolderName !== undefined) config.hasHolderName = hasHolderName;
   if (isPlainRecord(raw['session'])) config.hasSession = true;

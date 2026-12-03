@@ -205,9 +205,20 @@ describe('Adyen Web paths', () => {
     expect(isAdyenCheckoutResource(url)).toBe(false);
   });
 
-  it('recognises Sessions and Checkout API paths on any host', () => {
-    expect(isSessionsRequest('https://merchant.example/api/v71/sessions')).toBe(true);
-    expect(isCheckoutApiRequest('https://merchant.example/api/v71/sessions')).toBe(true);
+  it('recognises Sessions API paths on Adyen hosts only', () => {
+    const setup = 'https://checkoutshopper-test.adyen.com/checkoutshopper/v1/sessions/CS1/setup';
+    expect(isSessionsRequest(setup)).toBe(true);
+    expect(isCheckoutApiRequest(setup)).toBe(true);
+    expect(isSessionsRequest('https://checkout-test.adyen.com/v71/sessions?x=1')).toBe(true);
+    // Login and other session APIs share the path on other hosts.
+    expect(isSessionsRequest('https://auth.example-idp.com/v1/sessions')).toBe(false);
+    expect(isCheckoutApiRequest('https://merchant.example/api/v71/sessions')).toBe(false);
+    expect(isSessionsRequest('https://checkout-test.adyen.com/v1/sessionstore')).toBe(false);
+    expect(isSessionsRequest('not a URL')).toBe(false);
+  });
+
+  it('recognises payment methods and payment details paths on any host', () => {
+    expect(isCheckoutApiRequest('https://merchant.example/api/v71/paymentMethods')).toBe(true);
     expect(isCheckoutApiRequest('https://checkout-test.adyen.com/v71/paymentMethods')).toBe(true);
     expect(isCheckoutApiRequest('https://checkout-test.adyen.com/v71/payments/details')).toBe(true);
     expect(isCheckoutApiRequest('https://checkout-test.adyen.com/v71/payments')).toBe(false);

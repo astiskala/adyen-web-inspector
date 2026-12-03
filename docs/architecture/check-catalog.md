@@ -115,7 +115,7 @@ Warns when more than one distinct mounted checkout instance is observed. If the 
 
 ### styling-css-custom-props
 
-Reports a low-impact notice when observed styles override Adyen CSS classes, even if they also use CSS custom properties. Passes for custom properties alone and skips when it sees neither kind of rule.
+Reports a low-impact notice when observed styles override Adyen CSS classes, even if they also use CSS custom properties. Passes for custom properties alone and skips when it sees neither kind of rule. It recognizes `.adyen-checkout__` class names only; newer Adyen Web components use generated CSS Module class names, which it does not match.
 
 **Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/rules/sdk-identity/styling-css-custom-props.ts) · [Tests](../../tests/unit/checks/rules/sdk-identity/styling-css-custom-props.test.ts)
 
@@ -181,7 +181,7 @@ Reports the live region from configuration or observed network evidence, or Unkn
 
 ### env-key-mismatch
 
-Fails if the client key prefix and observed Adyen API traffic disagree on whether the environment is test or live. Skips if the key was not observed, its environment is not recognized, or the API environment is unknown.
+Fails if the client key prefix disagrees with the configured `environment` on whether it is test or live; Adyen Web then throws when checkout is created. Without a configured environment it compares the prefix with observed Adyen API traffic. Skips if the key was not observed, its environment is not recognized, or neither environment is known.
 
 **Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/rules/environment/env-key-mismatch.ts) · [Tests](../../tests/unit/checks/rules/environment/env-key-mismatch.test.ts)
 
@@ -217,7 +217,7 @@ Fails when `countryCode` is verifiably absent outside Sessions. In Sessions the 
 
 ### auth-locale
 
-Checks the observed `locale` against built-in and configured custom translations. An exact match passes. A same-language fallback gives a low-impact notice because regional formatting can change. Fallback to `en-US` or a verified missing field outside Sessions warns. Inferred values, incomplete config, and a missing Sessions locale need manual review; no config evidence skips.
+Checks the observed `locale` against built-in and configured custom translations. An exact match passes. A same-language fallback gives a low-impact notice before v6.47.0, where regional formatting follows the fallback, and passes from v6.47.0, which keeps the requested formatting. Fallback to `en-US` or a verified missing field outside Sessions warns. Inferred values, incomplete config, and a missing Sessions locale need manual review; no config evidence skips.
 
 **Outcomes:** `pass`, `notice` (low or manual), `warn`, `skip` · [Source](../../src/checks/rules/auth/auth-locale.ts) · [Tests](../../tests/unit/checks/rules/auth/auth-locale.test.ts)
 
@@ -240,9 +240,9 @@ Reports Sessions, Advanced, or Unknown from the scan's [flow inference](../../sr
 
 ### callback-on-submit
 
-Fails when `onSubmit` is verifiably absent outside Sessions. Warns if session signals are also present: in that case `onSubmit` replaces the session's `/payments` handling. Gives a low-impact notice if it is registered only on a component. Skips for Sessions or when registration cannot be verified.
+Fails when `onSubmit` is verifiably absent outside Sessions. Gives a low-impact notice if session signals are also present: `onSubmit` then replaces the session's `/payments` request, which Adyen documents for additional use cases such as updating the amount, and your server must make the request. Gives the same notice level if it is registered only on a component. Skips for Sessions or when registration cannot be verified.
 
-**Outcomes:** `pass`, `notice` (low), `warn`, `fail`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-submit.ts) · [Tests](../../tests/unit/checks/rules/callbacks/callback-on-submit.test.ts)
+**Outcomes:** `pass`, `notice` (low), `fail`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-submit.ts) · [Tests](../../tests/unit/checks/rules/callbacks/callback-on-submit.test.ts)
 
 ### callback-on-submit-filtering
 
@@ -370,7 +370,7 @@ Warns when an observed Adyen SDK stylesheet link lacks a nonempty `integrity` or
 
 ### security-referrer-policy
 
-Gives a low-impact notice if the last valid `Referrer-Policy` token is missing or not one of `strict-origin-when-cross-origin`, `strict-origin`, `no-referrer`, or `same-origin`. Skips if the response headers are unavailable.
+Gives a low-impact notice if the last valid `Referrer-Policy` token is missing or not one of `strict-origin-when-cross-origin`, `strict-origin`, `no-referrer`, or `same-origin`. A missing header leaves the policy to the browser default, which is `strict-origin-when-cross-origin` in current browsers. Skips if the response headers are unavailable.
 
 **Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/rules/security/security-referrer-policy.ts) · [Tests](../../tests/unit/checks/rules/security/security-referrer-policy.test.ts)
 
@@ -418,9 +418,9 @@ Warns at high impact if any enforced policy restricts arbitrary HTTPS issuer ifr
 
 ### security-csp-connect-src
 
-Warns at high impact if any enforced `connect-src` (or its `default-src` fallback) blocks an Adyen Web request needed for the configured environment. It checks API, analytics, and applicable translations against specific URLs, so permitting only the Sessions path can still block another operation such as a BIN lookup. Skips without an enforced policy or a usable environment.
+Warns at high impact if any enforced `connect-src` (or its `default-src` fallback) blocks an Adyen Web request needed for the configured environment. It checks API, analytics, and applicable translations against specific URLs, so permitting only the Sessions path can still block another operation such as a BIN lookup. Gives a low-impact notice when only checkout analytics is blocked, because payments still work. Skips without an enforced policy or a usable environment.
 
-**Outcomes:** `pass`, `warn` (high), `skip` · [Source](../../src/checks/rules/security/security-csp-connect-src.ts) · [Tests](../../tests/unit/checks/rules/security/security-csp-connect-src.test.ts)
+**Outcomes:** `pass`, `notice` (low), `warn` (high), `skip` · [Source](../../src/checks/rules/security/security-csp-connect-src.ts) · [Tests](../../tests/unit/checks/rules/security/security-csp-connect-src.test.ts)
 
 ### security-csp-img-src
 
@@ -442,7 +442,7 @@ Gives a low-impact notice if there is no effective anti-framing policy. Once enf
 
 ### security-csp-reporting
 
-Warns when enforced CSP declares `report-to` but there is no nonempty `Reporting-Endpoints` header. Gives a low-impact notice for `report-uri` alone or for no reporting. Report-only CSP with no enforced policy is informational. Skips without a CSP or without response headers. A pass does not verify endpoint delivery.
+Warns when enforced CSP declares `report-to` but no response header names its endpoint. Gives a low-impact notice when only the deprecated `Report-To` header names it (Chromium still delivers those reports), for `report-uri` alone, or for no reporting. Report-only CSP with no enforced policy is informational. Skips without a CSP or without response headers. A pass does not verify endpoint delivery.
 
 **Outcomes:** `pass`, `info`, `notice` (low), `warn`, `skip` · [Source](../../src/checks/rules/security/security-csp-reporting.ts) · [Tests](../../tests/unit/checks/rules/security/security-csp-reporting.test.ts)
 

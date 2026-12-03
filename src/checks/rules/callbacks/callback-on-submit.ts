@@ -14,19 +14,19 @@ export const callbackOnSubmit = defineCheck({
   id: 'callback-on-submit',
   category: 'callbacks',
   description: [
-    "Fails when `onSubmit` is verifiably absent outside Sessions. Warns if session signals are also present: in that case `onSubmit` replaces the session's `/payments` handling. Gives a low-impact notice if it is registered only on a component. Skips for Sessions or when registration cannot be verified.",
+    "Fails when `onSubmit` is verifiably absent outside Sessions. Gives a low-impact notice if session signals are also present: `onSubmit` then replaces the session's `/payments` request, which Adyen documents for additional use cases such as updating the amount, and your server must make the request. Gives the same notice level if it is registered only on a component. Skips for Sessions or when registration cannot be verified.",
   ],
-  outcomes: { pass: true, notice: 'low', warn: 'medium', fail: true, skip: true },
+  outcomes: { pass: true, notice: 'low', fail: true, skip: true },
   run: (payload, context) => {
-    const { attributes, fail, skip, warn } = context;
+    const { attributes, fail, skip, notice } = context;
     const { flow } = attributes;
     if (flow.value === 'advanced' && sessionSignals(flow.signals).length > 0) {
-      return warn({
-        title: 'onSubmit overrides the Sessions flow.',
+      return notice({
+        title: 'onSubmit makes payments for a session.',
         detail:
-          "A session was detected, but onSubmit is also set. Adyen Web then calls onSubmit instead of making the session's /payments request, so payments follow the Advanced flow and the session does not handle them.",
+          "A session was detected and onSubmit is also set. Adyen Web then calls onSubmit instead of making the session's /payments request. Adyen documents this for additional use cases, such as updating the payment amount after checkout renders; your server then makes the /payments request, and onAdditionalDetails makes the /payments/details request.",
         remediation:
-          'Choose one flow: remove onSubmit so the session makes payments, or stop creating a session and implement the Advanced flow, including onAdditionalDetails.',
+          'If this is intended, confirm that onSubmit and onAdditionalDetails call your server. Otherwise remove onSubmit so that the session makes payments.',
         docsUrl: callbackDocumentationUrl(attributes, 'sessions'),
       });
     }

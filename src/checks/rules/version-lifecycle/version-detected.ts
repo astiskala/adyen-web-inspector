@@ -25,7 +25,7 @@ export const versionDetected = defineCheck({
         detail:
           'Without a detected version, the Inspector cannot compare Adyen Web against the latest release and skips version-dependent checks. An outdated version can go unnoticed.',
         remediation:
-          'Check the Adyen Web version in your package manifest or script URL. To let the Inspector detect it, set exposeLibraryMetadata to true in your AdyenCheckout configuration, or load Adyen Web from a versioned CDN URL.',
+          'Check the Adyen Web version in your package manifest or script URL. Adyen Web exposes its version by default once AdyenCheckout is created; to let the Inspector detect it, remove exposeLibraryMetadata: false from your AdyenCheckout configuration, or load Adyen Web from a versioned CDN URL.',
         docsUrl: 'https://docs.adyen.com/online-payments/build-your-integration/',
       });
     }

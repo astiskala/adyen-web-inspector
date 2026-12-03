@@ -418,7 +418,7 @@ test('Synthetic client-side API key pattern is reported as exposed', async ({
   expect(result.health.tier).toBe('critical');
 });
 
-test('Checkout analytics POST during a scan supplies flavor, and onSubmit overrides the session', async ({
+test('Checkout analytics POST during a scan supplies flavor, and onSubmit makes payments for the session', async ({
   context,
   extensionId,
 }) => {
@@ -452,7 +452,10 @@ test('Checkout analytics POST during a scan supplies flavor, and onSubmit overri
   });
   expect(requireCheck(result, 'sdk-flavor').title).toBe('Integration flavor: Custom.');
   expect(requireCheck(result, 'flow-type').title).toContain('Advanced');
-  expect(requireCheck(result, 'callback-on-submit').severity).toBe('warn');
+  expect(requireCheck(result, 'callback-on-submit')).toMatchObject({
+    severity: 'notice',
+    title: 'onSubmit makes payments for a session.',
+  });
   expect(requireCheck(result, 'auth-client-key-rejected').severity).toBe('pass');
 });
 

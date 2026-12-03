@@ -122,11 +122,15 @@ function extractObservedRequests(): ObservedRequest[] {
 }
 
 /**
-Matches an Adyen API key: starts with "AQ", ~159 chars, contains "==-" and "=-" delimiters.
+Matches an Adyen API key in either format. The older one is three "-" separated segments: the
+encrypted user name in base64, starting "AQ" and padded with zero to two "=" depending on its
+length, a base64 signature ending "=", and a token that can start with a symbol. The newer one
+is "adylive" or "adytest", 22 base58 characters, a version number, "_", and a base58 MAC.
 The segments are bounded: unbounded ones made every "AQ" in a large inline
 base64 blob scan to its end, freezing the merchant page for seconds.
 */
-const ADYEN_API_KEY_PATTERN = /AQ[A-Za-z0-9+/]{8,512}==-[A-Za-z0-9+/]{8,256}=-[A-Za-z0-9+/]/;
+const ADYEN_API_KEY_PATTERN =
+  /AQ[A-Za-z0-9+/]{8,512}={0,2}-[A-Za-z0-9+/]{8,256}=-[^\s"'`]|\bady(?:live|test)[1-9A-HJ-NP-Za-km-z]{22}\d+_[1-9A-HJ-NP-Za-km-z]+/;
 
 /**
 Looks for an Adyen API key in inline scripts and in everything the capture record holds.

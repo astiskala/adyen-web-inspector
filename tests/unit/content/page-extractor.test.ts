@@ -360,7 +360,7 @@ describe('page extractor', () => {
 
   it('records only the requests a scan reads, not other third-party resources', async () => {
     const kept = [
-      'https://shop.example/api/v71/sessions',
+      'https://shop.example/api/v71/paymentMethods',
       'https://shop.example/vendor/checkoutshopper/sdk/6.31.0/adyen.js',
       'https://shop.example/static/translations/nl-NL.json',
       'https://shop.example/assets/html/K/dfp.1.0.0.html',
@@ -368,6 +368,7 @@ describe('page extractor', () => {
     const dropped = [
       'https://www.facebook.com/tr?id=1&ud[em]=hashed-email',
       'https://shop.example/img/logo.png?session=abc',
+      'https://auth.example-idp.com/v1/sessions',
     ];
     vi.spyOn(globalThis.performance, 'getEntriesByType').mockReturnValue(
       [...dropped, ...kept].map((name) => ({ name })) as unknown as PerformanceEntryList
@@ -445,6 +446,16 @@ describe('page extractor mounted component configuration', () => {
   });
 });
 
+/**
+Adds an inline script the browser does not run, holding the value as data.
+*/
+function appendInlineData(value: string): void {
+  const script = document.createElement('script');
+  script.type = 'application/json';
+  script.textContent = JSON.stringify({ value });
+  document.body.append(script);
+}
+
 describe('page extractor API key exposure', () => {
   it.each([
     [
@@ -475,6 +486,31 @@ describe('page extractor API key exposure', () => {
     expose();
 
     await expect(extractPage()).resolves.toMatchObject({ apiKeyDetected: true });
+  });
+
+  // The first segment's base64 padding follows the length of the API credential's user name.
+  it.each([
+    ['one padding character', `AQE${'x'.repeat(41)}=-${'y'.repeat(43)}=-i1i${'z'.repeat(6)}`],
+    ['no padding', `AQE${'x'.repeat(42)}-${'y'.repeat(43)}=-i1i${'z'.repeat(6)}`],
+    [
+      'a token that starts with a symbol',
+      `AQE${'x'.repeat(40)}==-${'y'.repeat(43)}=-#${'z'.repeat(6)}`,
+    ],
+    ['the adylive format', 'adylivea1B2c3D4e5F6g7H8j9K2m31_3mJr7A'],
+    ['the adytest format', 'adytesta1B2c3D4e5F6g7H8j9K2m312_3mJr7A'],
+  ])('detects an API key with %s', async (_label, key) => {
+    appendInlineData(key);
+
+    await expect(extractPage()).resolves.toMatchObject({ apiKeyDetected: true });
+  });
+
+  it.each([
+    ['a dash-separated base64 value without the signature segment', `AQE${'x'.repeat(40)}==-short`],
+    ['a word that only starts like the new format', 'adylivestream-player-v2_main'],
+  ])('does not flag %s', async (_label, text) => {
+    appendInlineData(text);
+
+    await expect(extractPage()).resolves.not.toHaveProperty('apiKeyDetected');
   });
 
   it('scans a large inline base64 blob in linear time', async () => {

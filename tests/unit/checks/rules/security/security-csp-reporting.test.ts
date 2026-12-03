@@ -29,6 +29,23 @@ describe('security-csp-reporting', () => {
     expect(cspReporting.run(payload).severity).toBe('warn');
   });
 
+  it('gives a low-impact notice when only the deprecated Report-To header names the endpoint', () => {
+    const payload = makeScanPayload({
+      documentHeaders: makeDocumentHeaders([
+        makeHeader('content-security-policy', "default-src 'self'; report-to csp-endpoint"),
+        makeHeader(
+          'report-to',
+          '{"group":"csp-endpoint","max_age":10886400,"endpoints":[{"url":"https://example.com/csp"}]}'
+        ),
+      ]),
+    });
+    expect(cspReporting.run(payload)).toMatchObject({
+      severity: 'notice',
+      impact: 'low',
+      title: 'CSP report-to relies on the deprecated Report-To header.',
+    });
+  });
+
   it('gives a low-impact notice when only report-uri is configured', () => {
     const payload = makeScanPayload({
       documentHeaders: makeDocumentHeaders([

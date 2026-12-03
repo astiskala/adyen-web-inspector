@@ -3,6 +3,7 @@ import { readPagePolicy } from '../../page-policy.js';
 import {
   ADYEN_WEB_ENVIRONMENT_UNKNOWN,
   blockedAdyenWebRequests,
+  describeRequests,
   PCI_EXTERNAL_SOURCES_DOCS_URL,
   skipUnenforced,
 } from './shared.js';
@@ -27,7 +28,7 @@ export const securityCspImgSource = defineCheck({
       ? pass('CSP img-src allows Adyen payment method logos.')
       : warn({
           title: 'CSP img-src can block Adyen payment method logos.',
-          detail: `The policy does not allow ${blocked.join(', ')}. Adyen Web loads payment method and card brand logos from this origin, so blocked images leave empty icons in checkout.`,
+          detail: `The policy does not allow ${describeRequests(blocked)}. Adyen Web loads payment method and card brand logos from this origin, so blocked images leave empty icons in checkout.`,
           remediation:
             'Allow the Adyen CDN origin in img-src (or default-src when img-src is not set). Adyen recommends img-src *.',
           docsUrl: PCI_EXTERNAL_SOURCES_DOCS_URL,

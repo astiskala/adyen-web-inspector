@@ -27,26 +27,46 @@ interface ElementWithVnode extends Element {
   __k?: unknown;
 }
 
-interface PreactVNode {
-  __c?: {
-    props?: {
-      core?: {
-        options?: unknown;
-        /**
-        The UIElements created from this core, except Drop-in's payment method elements.
-        */
-        components?: unknown;
-      };
-      _parentInstance?: {
-        options?: unknown;
-      };
-      /**
-      Drop-in passes its own props, including per-method configuration, beside the core.
-      */
-      paymentMethodsConfiguration?: unknown;
-    };
+interface MountedCore {
+  options?: unknown;
+  /**
+  The UIElements created from this core, except Drop-in's payment method elements.
+  */
+  components?: unknown;
+}
+
+interface VnodeProperties {
+  core?: MountedCore;
+  /**
+  The screen reader panel every UIElement renders with; it belongs to the same core.
+  */
+  srPanel?: { core?: MountedCore };
+  _parentInstance?: {
+    options?: unknown;
   };
+  /**
+  Drop-in passes its own props, including per-method configuration, beside the core.
+  */
+  paymentMethodsConfiguration?: unknown;
+}
+
+interface PreactVNode {
+  __c?: { props?: VnodeProperties };
   __k?: unknown;
+}
+
+type CoreReader = (properties: VnodeProperties) => MountedCore | undefined;
+
+function readCoreProperty(properties: VnodeProperties): MountedCore | undefined {
+  return properties.core;
+}
+
+/**
+Standalone Google Pay, Apple Pay, Click to Pay, and Cash App Pay pass no core to what they
+render, so their core is read from the screen reader panel.
+*/
+function readPanelCore(properties: VnodeProperties): MountedCore | undefined {
+  return properties.srPanel?.core;
 }
 
 /**
@@ -72,21 +92,26 @@ interface MountedCheckout {
 const MAX_TREE_DEPTH = 15;
 
 /**
-Recursively walks a Preact VNode tree to find the props that carry
-`core.options`. Returns the mounted options if found, or null.
+Recursively walks a Preact VNode tree to find the props that carry the
+core's options. Returns the mounted options if found, or null.
 */
-function findMountedOptions(root: unknown, rootDepth: number): MountedOptions | null {
+function findMountedOptions(
+  root: unknown,
+  rootDepth: number,
+  readCore: CoreReader
+): MountedOptions | null {
   let node = root;
   let depth = rootDepth;
   while (typeof node === 'object' && node !== null && depth <= MAX_TREE_DEPTH) {
     const vnode = node as PreactVNode;
     const properties = vnode.__c?.props ?? {};
-    const options = properties.core?.options ?? properties._parentInstance?.options;
+    const core = readCore(properties);
+    const options = core?.options ?? properties._parentInstance?.options;
     if (options !== undefined && options !== null) {
       return {
         options,
         paymentMethodsConfiguration: properties.paymentMethodsConfiguration,
-        components: properties.core?.components,
+        components: core?.components,
         legacyCheckoutApi: properties._parentInstance !== undefined,
       };
     }
@@ -94,7 +119,7 @@ function findMountedOptions(root: unknown, rootDepth: number): MountedOptions | 
     const children = vnode.__k;
     if (Array.isArray(children)) {
       for (const child of children) {
-        const result = findMountedOptions(child, depth + 1);
+        const result = findMountedOptions(child, depth + 1, readCore);
         if (result !== null) return result;
       }
       return null;
@@ -277,7 +302,9 @@ export function readMountedCheckout(
   let hasLegacyMount = false;
 
   for (const mount of collectMountPoints(document, shadowRootOf)) {
-    const mounted = findMountedOptions(mount.__k, 0);
+    const mounted =
+      findMountedOptions(mount.__k, 0, readCoreProperty) ??
+      findMountedOptions(mount.__k, 0, readPanelCore);
     if (mounted?.legacyCheckoutApi === true) hasLegacyMount = true;
     const config = mounted === null ? null : readMountedConfig(mounted);
     if (mounted === null || config === null) {

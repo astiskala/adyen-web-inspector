@@ -7,6 +7,7 @@ import {
   makeCheckoutConfig,
   makeCapturedCheckoutConfig,
   makeCapturedConfig,
+  makeVersionInfo,
 } from '../../../../fixtures/makeScanPayload';
 import { requireCheck } from '../../requireCheck';
 
@@ -137,6 +138,29 @@ describe('auth-locale', () => {
       expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
       expect(result.detail).toContain(fallback);
       expect(result.detail).toContain('amounts and dates');
+    });
+
+    describe('from v6.47.0, which formats for the requested locale', () => {
+      const versionInfo = makeVersionInfo({ detected: '6.47.0' });
+
+      it('passes a same-language fallback', () => {
+        const result = authLocale.run(makeAdyenPayload({}, { locale: 'en-GB' }, { versionInfo }));
+        expect(result.severity).toBe('pass');
+        expect(result.title).toBe('locale "en-GB" uses the en-US translations.');
+      });
+
+      it('warns about en-US text only', () => {
+        const result = authLocale.run(makeAdyenPayload({}, { locale: 'xx-XX' }, { versionInfo }));
+        expect(result.severity).toBe('warn');
+        expect(result.detail).not.toContain('amounts');
+      });
+    });
+
+    it('keeps the notice when the version is unknown', () => {
+      const versionInfo = makeVersionInfo({ detected: null });
+      const result = authLocale.run(makeAdyenPayload({}, { locale: 'en-GB' }, { versionInfo }));
+      expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
+      expect(result.detail).toContain('Before v6.47.0');
     });
 
     it('passes a custom locale after normalization', () => {

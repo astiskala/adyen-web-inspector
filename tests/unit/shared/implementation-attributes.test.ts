@@ -232,7 +232,7 @@ describe('option-shaped page JSON', () => {
 });
 
 describe('integration flavor, import method, and checkout activity', () => {
-  it('uses analytics as the primary flavor signal, over the Drop-in DOM', () => {
+  it('reads a mounted Drop-in over a Components flavor that an earlier component reported', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({
         observedConfig: {
@@ -244,7 +244,19 @@ describe('integration flavor, import method, and checkout activity', () => {
     });
 
     expect(readImplementationAttributes(payload).flavor).toEqual({
-      value: 'Components',
+      value: 'Drop-in',
+      source: 'dropin-dom',
+    });
+  });
+
+  it('keeps the analytics flavor for a mounted Drop-in that reported itself', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({ hasDropinDOM: true }),
+      analytics: makeAnalytics({ flavor: 'dropin' }),
+    });
+
+    expect(readImplementationAttributes(payload).flavor).toEqual({
+      value: 'Drop-in',
       source: 'analytics',
     });
   });

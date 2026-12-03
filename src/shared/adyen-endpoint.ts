@@ -70,7 +70,7 @@ const SDK_ASSET_PATHS = [
   /\/checkoutshopper\/sdk\//i,
   /\/sdk\/\d+\.\d+\.\d+\/adyen\.(?:js|css)$/i,
 ] as const;
-const SESSIONS_PATH = /\/v\d+\/sessions/;
+const SESSIONS_PATH = /\/v\d+\/sessions(?:\/|$)/;
 const PAYMENT_API_PATH = /\/v\d+\/(?:payments\/details|paymentMethods)\b/;
 const TRANSLATION_PATH = /\/translations\/([^/]+)\.json$/;
 
@@ -335,17 +335,21 @@ export function isSecuredFieldsResource(url: string): boolean {
 }
 
 /**
-Returns true for Adyen Sessions API paths, such as /v71/sessions, on any host.
+Returns true for Sessions API paths, such as /v1/sessions/{id}/setup, on an Adyen host. Other
+hosts use the same path for unrelated APIs, such as login sessions, and Adyen Web always calls
+Adyen's own in the Sessions flow.
 */
 export function isSessionsRequest(url: string): boolean {
-  return SESSIONS_PATH.test(url);
+  const parsed = parseUrl(url);
+  return parsed !== null && isAdyenHost(parsed.hostname) && SESSIONS_PATH.test(parsed.pathname);
 }
 
 /**
-Returns true for Checkout API paths Adyen Web calls or merchants proxy: sessions, payment methods, and payment details.
+Returns true for Checkout API paths Adyen Web calls or merchants proxy: Adyen's sessions, and
+payment methods and payment details on any host.
 */
 export function isCheckoutApiRequest(url: string): boolean {
-  return SESSIONS_PATH.test(url) || PAYMENT_API_PATH.test(url);
+  return isSessionsRequest(url) || PAYMENT_API_PATH.test(url);
 }
 
 /**

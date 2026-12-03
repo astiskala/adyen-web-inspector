@@ -75,6 +75,10 @@ describe('readCheckoutOptions', () => {
     expect(readCheckoutOptions({ risk: { enabled: false } }, 'component')).toEqual({});
   });
 
+  it('reads analytics only from AdyenCheckout, because components ignore the option', () => {
+    expect(readCheckoutOptions({ analytics: { enabled: false } }, 'component')).toEqual({});
+  });
+
   it('flags session and installment objects by presence', () => {
     expect(
       readCheckoutOptions({ session: { id: 's1' }, installmentOptions: {} }, 'checkout')
@@ -251,15 +255,14 @@ describe('readCheckoutOptions', () => {
     expect(config?.onSubmitSources?.[0]).toHaveLength(CALLBACK_SOURCE_LIMIT);
   });
 
-  it.each([
-    { risk: {}, analytics: {} },
-    { risk: null },
-    { analytics: { enabled: false }, session: { id: 's1' } },
-  ])('maps %j identically for checkout and component placements', (options) => {
-    const checkout = readCheckoutOptions(options, 'checkout');
-    const component = readCheckoutOptions(options, 'component');
-    expect(component).toEqual(checkout);
-  });
+  it.each([{ risk: {}, analytics: {} }, { risk: null }, { analytics: {}, session: { id: 's1' } }])(
+    'maps %j identically for checkout and component placements',
+    (options) => {
+      const checkout = readCheckoutOptions(options, 'checkout');
+      const component = readCheckoutOptions(options, 'component');
+      expect(component).toEqual(checkout);
+    }
+  );
 });
 
 describe('mergeCheckoutConfigs', () => {

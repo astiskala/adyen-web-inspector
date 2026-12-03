@@ -59,15 +59,27 @@ describe('callback-on-submit', () => {
     expect(onSubmit.run(payload).severity).toBe('skip');
   });
 
-  it('warns that onSubmit overrides a detected session', () => {
+  it('passes for an Advanced flow page that calls an unrelated /sessions API', () => {
+    const payload = makeAdyenPayload(
+      {},
+      { onSubmit: 'checkout' },
+      { capturedRequests: [makeRequest('https://auth.example-idp.com/v1/sessions')] }
+    );
+    expect(onSubmit.run(payload).severity).toBe('pass');
+    expect(flowType.run(payload).detail).toBe(
+      'Advanced flow inferred from checkout configuration.'
+    );
+  });
+
+  it('gives a notice when onSubmit makes payments for a detected session', () => {
     const payload = makeAdyenPayload(
       {},
       { onSubmit: 'checkout', hasSession: true },
       { capturedRequests: sessionsRequests }
     );
     const result = onSubmit.run(payload);
-    expect(result.severity).toBe('warn');
-    expect(result.title).toBe('onSubmit overrides the Sessions flow.');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
+    expect(result.title).toBe('onSubmit makes payments for a session.');
     expect(flowType.run(payload).title).toContain('Advanced flow');
     expect(flowType.run(payload).detail).toContain(
       'Sessions signals were also found (a Sessions API request and a session object in checkout configuration), but onSubmit is set'

@@ -32,7 +32,7 @@ export const securityReferrerPolicy = defineCheck({
   id: 'security-referrer-policy',
   category: 'security',
   description: [
-    'Gives a low-impact notice if the last valid `Referrer-Policy` token is missing or not one of `strict-origin-when-cross-origin`, `strict-origin`, `no-referrer`, or `same-origin`. Skips if the response headers are unavailable.',
+    'Gives a low-impact notice if the last valid `Referrer-Policy` token is missing or not one of `strict-origin-when-cross-origin`, `strict-origin`, `no-referrer`, or `same-origin`. A missing header leaves the policy to the browser default, which is `strict-origin-when-cross-origin` in current browsers. Skips if the response headers are unavailable.',
   ],
   outcomes: { pass: true, notice: 'low', skip: true },
   run: (payload, { pass, notice, skip }) => {
@@ -45,13 +45,14 @@ export const securityReferrerPolicy = defineCheck({
     if (applied !== undefined && ACCEPTED_POLICIES.has(applied)) {
       return pass(`Referrer-Policy is set to "${value}".`);
     }
+    const isMissing = value === null || value === '';
     return notice({
-      title:
-        value === null || value === ''
-          ? 'Referrer-Policy header is not set.'
-          : `Referrer-Policy "${value}" is not a recommended value.`,
-      detail:
-        'A missing or overly permissive referrer policy can leak checkout URL data to third-party origins.',
+      title: isMissing
+        ? 'Referrer-Policy header is not set.'
+        : `Referrer-Policy "${value}" is not a recommended value.`,
+      detail: isMissing
+        ? 'Without the header, current browsers apply strict-origin-when-cross-origin, but checkout then depends on that default, and a referrer policy set elsewhere on the page can widen it.'
+        : 'An overly permissive referrer policy can leak checkout URL data to third-party origins.',
       remediation: 'Add a Referrer-Policy header set to strict-origin-when-cross-origin.',
       docsUrl: OWASP_SECURE_HEADERS_URL,
     });

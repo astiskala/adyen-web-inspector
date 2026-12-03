@@ -115,23 +115,32 @@ function areCdnTranslationsFetched(payload: ScanPayload): boolean {
 
 export const ADYEN_WEB_ENVIRONMENT_UNKNOWN = 'The Adyen Web environment is unknown.';
 
+type AdyenWebRequest = ReturnType<typeof readAdyenWebRequests>['connect-src'][number];
+
 /**
 The requests Adyen Web makes under one directive for the configured environment (see
-`readAdyenWebRequests()` in `shared/adyen-endpoint.ts`) that the policy does not allow, each as
-its origin and purpose; null when the environment is unknown.
+`readAdyenWebRequests()` in `shared/adyen-endpoint.ts`) that the policy does not allow; null
+when the environment is unknown.
 */
 export function blockedAdyenWebRequests(
   directive: 'connect-src' | 'img-src',
   policy: EnforcedPolicy,
   payload: ScanPayload,
   attributes: ImplementationAttributes
-): string[] | null {
+): readonly AdyenWebRequest[] | null {
   const environment = adyenWebEnvironment(payload, attributes);
   return environment === null
     ? null
-    : readAdyenWebRequests(environment, areCdnTranslationsFetched(payload))
-        [directive].filter(({ url }) => !policy.allows(directive, url))
-        .map(({ url, purpose }) => `${new URL(url).origin} (${purpose})`);
+    : readAdyenWebRequests(environment, areCdnTranslationsFetched(payload))[directive].filter(
+        ({ url }) => !policy.allows(directive, url)
+      );
+}
+
+/**
+Names requests in a finding, each as its origin and purpose.
+*/
+export function describeRequests(requests: readonly AdyenWebRequest[]): string {
+  return requests.map(({ url, purpose }) => `${new URL(url).origin} (${purpose})`).join(', ');
 }
 
 // ─── Wallets ──────────────────────────────────────────────────────────────────

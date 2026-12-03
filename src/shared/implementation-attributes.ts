@@ -202,6 +202,8 @@ function isAdyenDropinUrl(url: string): boolean {
 
 /**
 Flavor from analytics, then Drop-in URL patterns and DOM, then captured or request-inferred config.
+Adyen Web reports one flavor per checkout, that of the first component created, so a mounted
+Drop-in overrides a Components report from a wallet component created before it.
 */
 function resolveIntegrationFlavor(
   payload: ScanPayload,
@@ -210,7 +212,8 @@ function resolveIntegrationFlavor(
   const analyticsFlavor = payload.analytics?.sdk.flavor?.toLowerCase();
   const mappedFlavor =
     analyticsFlavor === undefined ? undefined : ANALYTICS_FLAVOR_MAP[analyticsFlavor];
-  if (mappedFlavor !== undefined) {
+  const isDropinMounted = payload.page.hasDropinDOM === true;
+  if (mappedFlavor !== undefined && !(isDropinMounted && mappedFlavor === 'Components')) {
     return { value: mappedFlavor, source: 'analytics' };
   }
 
@@ -222,7 +225,7 @@ function resolveIntegrationFlavor(
     return { value: 'Drop-in', source: 'dropin-pattern' };
   }
 
-  if (payload.page.hasDropinDOM === true) {
+  if (isDropinMounted) {
     return { value: 'Drop-in', source: 'dropin-dom' };
   }
 

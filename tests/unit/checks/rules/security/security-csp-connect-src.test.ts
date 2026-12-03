@@ -48,6 +48,17 @@ describe('security-csp-connect-src', () => {
     expect(result.detail).not.toContain('translations');
   });
 
+  it('gives a low-impact notice when only checkout analytics is blocked', () => {
+    const result = cspConnectSource.run(
+      withCsp("connect-src 'self' https://checkoutshopper-test.adyen.com")
+    );
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
+    expect(result.detail).toContain(
+      'https://checkoutanalytics-test.adyen.com (checkout analytics)'
+    );
+    expect(result.detail).toContain('Payments still work');
+  });
+
   it('warns when a path-restricted source allows only part of the Checkout API', () => {
     const result = cspConnectSource.run(
       withCsp(
@@ -64,7 +75,7 @@ describe('security-csp-connect-src', () => {
     const result = cspConnectSource.run(
       withCsp('connect-src https://checkoutshopper-live-us.adyen.com', { environment: 'live-us' })
     );
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
     expect(result.detail).toContain('https://checkoutanalytics-live-us.adyen.com');
     expect(result.detail).not.toContain('checkoutshopper-live-us.adyen.com (checkout API)');
   });

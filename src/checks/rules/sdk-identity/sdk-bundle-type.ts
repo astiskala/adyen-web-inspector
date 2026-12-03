@@ -49,7 +49,7 @@ export const sdkBundleType = defineCheck({
     if (metadataBundleType === undefined && analyticsBuildType === 'eslegacy') {
       return skip(
         SKIPPED,
-        'Checkout analytics report the es-legacy build, which the NPM auto bundle also uses, and AdyenWebMetadata is not exposed to tell them apart. Set exposeLibraryMetadata: true in your AdyenCheckout configuration to verify the bundle type.'
+        'Checkout analytics report the es-legacy build, which the NPM auto bundle also uses, and AdyenWebMetadata is not exposed to tell them apart. Adyen Web exposes it by default; remove exposeLibraryMetadata: false from your AdyenCheckout configuration to verify the bundle type.'
       );
     }
 

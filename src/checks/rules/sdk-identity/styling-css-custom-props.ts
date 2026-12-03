@@ -67,7 +67,7 @@ export const stylingCssCustomProperties = defineCheck({
   id: 'styling-css-custom-props',
   category: 'sdk-identity',
   description: [
-    'Reports a low-impact notice when observed styles override Adyen CSS classes, even if they also use CSS custom properties. Passes for custom properties alone and skips when it sees neither kind of rule.',
+    'Reports a low-impact notice when observed styles override Adyen CSS classes, even if they also use CSS custom properties. Passes for custom properties alone and skips when it sees neither kind of rule. It recognizes `.adyen-checkout__` class names only; newer Adyen Web components use generated CSS Module class names, which it does not match.',
   ],
   outcomes: { pass: true, notice: 'low', skip: true },
   run: (payload, { skip, pass, notice }) => {
