@@ -116,6 +116,30 @@ describe('redactScanResult', () => {
     expect(redacted.payload.analytics?.rendered).toEqual([]);
   });
 
+  it("keeps a check's documentation link whole, because its rule wrote it", () => {
+    const guide =
+      'https://docs.adyen.com/online-payments/build-your-integration/advanced-flow/?platform=Web&integration=Drop-in#add';
+    const result = redactScanResult(
+      makeScanResult({
+        checks: [
+          {
+            id: 'callback-on-error',
+            category: 'callbacks',
+            severity: 'warn',
+            title: 'onError callback is missing.',
+            detail: 'Reported for https://merchant.example/pay?order=42#step.',
+            docsUrl: guide,
+          },
+          { id: 'sdk-flavor', category: 'sdk-identity', severity: 'info', title: 'Drop-in.' },
+        ],
+      })
+    );
+
+    expect(result.checks[0]?.docsUrl).toBe(guide);
+    expect(result.checks[0]?.detail).toBe('Reported for https://merchant.example/pay?order=…#….');
+    expect(result.checks[1]).not.toHaveProperty('docsUrl');
+  });
+
   it('keeps text that only looks like a URL', () => {
     const result = redactScanResult(
       makeScanResult({

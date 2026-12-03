@@ -5,7 +5,9 @@ shopper identifiers, redirect tokens, or merchant code, so by default URL
 query values and fragments are masked (their keys stay), client keys and
 analytics session IDs are masked wherever they appear, and captured callback
 source is left out. The walk covers every string of the result, so a new
-field cannot leak by being forgotten here.
+field cannot leak by being forgotten here. Only a check result's documentation
+link is kept as it is: its rule writes it, and its query and fragment select
+the guide for the integration.
 */
 
 import type { ScanResult } from './types.js';
@@ -108,5 +110,12 @@ export function redactScanResult(result: ScanResult): ScanResult {
   collectSecrets(result, secrets);
   // Longest first, so a secret that contains another is masked whole.
   const ordered = [...secrets].toSorted((a, b) => b.length - a.length);
-  return redactValue(result, ordered) as ScanResult;
+  const redacted = redactValue(result, ordered) as ScanResult;
+  return {
+    ...redacted,
+    checks: redacted.checks.map((check, index) => {
+      const documentation = result.checks[index]?.docsUrl;
+      return documentation === undefined ? check : { ...check, docsUrl: documentation };
+    }),
+  };
 }
