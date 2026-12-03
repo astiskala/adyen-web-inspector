@@ -58,6 +58,7 @@ body {
 
 .popup-body {
   width: 380px;
+  max-width: 100%;
 }
 
 button {
@@ -235,7 +236,7 @@ pre,
 
 .findingList li {
   display: grid;
-  grid-template-columns: 7.5em minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(9em, max-content) minmax(0, 2fr) minmax(0, 3fr);
   gap: 4px 12px;
   padding: 10px 8px;
   border-top: 1px solid var(--color-border);

@@ -39,6 +39,23 @@
   padding: 10px 0;
 }
 
+.checks[data-compact='true'] :is(.item:not(:has(> details, > .open)), .empty) {
+  padding-block: 7px;
+}
+
+.checks[data-compact='true'] .item:has(> .open) {
+  display: grid;
+  padding: 0;
+}
+
+.checks[data-compact='true'] :is(.sectionHeader, .summary, .item > .open) {
+  margin-inline: -6px;
+  padding: 7px 6px;
+  border-radius: 6px;
+  outline-offset: -2px;
+  overflow-wrap: anywhere;
+}
+
 .summary::-webkit-details-marker,
 .sectionHeader::-webkit-details-marker {
   display: none;
@@ -63,8 +80,13 @@ details[open] > .sectionHeader::after {
 }
 
 .summary:hover,
-.sectionHeader:hover {
+.sectionHeader:hover,
+.checks[data-compact='true'] .item > .open:hover {
   background: var(--color-surface-alt);
+}
+
+.checks[data-compact='true'] .sectionHeader:hover .count {
+  background: var(--color-surface);
 }
 
 .open {

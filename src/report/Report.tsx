@@ -12,7 +12,6 @@ import {
   type IssueGroup,
   type IssueRow,
 } from '../shared/export-report.js';
-import { redactScanResult } from '../shared/export-redaction.js';
 import { buildFixPrompt } from '../shared/fix-prompt.js';
 import type { ScanResult } from '../shared/types.js';
 import { InspectorBrand } from '../popup/components/InspectorBrand.js';
@@ -45,14 +44,7 @@ const INDEPENDENCE_NOTE =
 interface Properties {
   readonly result: ScanResult;
   readonly metadata: ReportMetadata;
-  /**
-  Opens the report with the raw evidence instead of the redacted view.
-  */
-  readonly initialRaw?: boolean;
-  /**
-  Exports the JSON report; `isRaw` is the report's current evidence setting.
-  */
-  readonly onExportJson: (isRaw: boolean) => void;
+  readonly onExportJson: () => void;
   readonly onExportPdf: () => void;
   /**
   Copies the fix prompt for the result; rejects when it cannot.
@@ -103,13 +95,7 @@ function ReportMetadataBlock({
 /**
 Says what the report covers and what it cannot show, for a reader who was not at the scan.
 */
-function AboutReport({
-  result,
-  raw,
-}: {
-  readonly result: ScanResult;
-  readonly raw: boolean;
-}): JSX.Element {
+function AboutReport({ result }: { readonly result: ScanResult }): JSX.Element {
   const coverage = summarizeCoverage(result);
   return (
     <section class={s('card')} aria-label="About this report">
@@ -135,12 +121,7 @@ function AboutReport({
         </div>
         <div>
           <dt>Who produced it</dt>
-          <dd>
-            {INDEPENDENCE_NOTE}{' '}
-            {raw
-              ? 'This report includes the raw evidence; review it before sharing.'
-              : 'URL query values, the client key, and callback source are redacted in this report.'}
-          </dd>
+          <dd>{INDEPENDENCE_NOTE} This report includes raw evidence. Review it before sharing.</dd>
         </div>
       </dl>
     </section>
@@ -193,7 +174,7 @@ function FixPrompt({ prompt }: { readonly prompt: string }): JSX.Element {
       <CodeSection
         title="Fix prompt"
         text={prompt}
-        note="Paste this into a coding agent that has the source code of this checkout. It is always redacted, whatever the raw evidence setting."
+        note="Paste this redacted prompt into a coding agent that has the checkout source code."
       />
     </details>
   );
@@ -292,29 +273,24 @@ function Findings({
 }
 
 /**
-The complete report for one scan, with export actions outside the printed
-content. The report shows the result redacted for sharing unless the reader
-chooses to include the raw evidence.
+The complete report for one scan, with export actions outside the printed content.
 */
 export function Report({
-  result: scanned,
+  result,
   metadata,
-  initialRaw = false,
   onExportJson,
   onExportPdf,
   onCopyFixPrompt,
 }: Properties): JSX.Element {
   useTheme();
-  const [raw, setRaw] = useState(initialRaw);
-  const fixPrompt = useMemo(() => buildFixPrompt(scanned), [scanned]);
-  if (scanned.sdkSupport.status === 'unsupported') {
+  const fixPrompt = useMemo(() => buildFixPrompt(result), [result]);
+  if (result.sdkSupport.status === 'unsupported') {
     return (
       <main>
-        <VersionOutdated version={scanned.sdkSupport.version} />
+        <VersionOutdated version={result.sdkSupport.version} />
       </main>
     );
   }
-  const result = raw ? scanned : redactScanResult(scanned);
   const projection = buildFindingProjection(result);
   const issues = listIssues(result.checks);
   const totals = countByStatus(issues);
@@ -330,33 +306,14 @@ export function Report({
       <header class={s('toolbar')}>
         <InspectorBrand />
         <div>
-          <label class={s('rawToggle')}>
-            <input
-              type="checkbox"
-              checked={raw}
-              onChange={(event) => {
-                setRaw(event.currentTarget.checked);
-              }}
-            />
-            <span>Include raw evidence</span>
-          </label>
-          <FixPromptButton result={scanned} onCopy={onCopyFixPrompt} />
-          <button
-            class="btn"
-            onClick={() => {
-              onExportJson(raw);
-            }}
-          >
+          <FixPromptButton result={result} onCopy={onCopyFixPrompt} />
+          <button class="btn" onClick={onExportJson}>
             <InspectorIcon name="download" /> Export JSON
           </button>
           <button class="btn btnPrimary" onClick={onExportPdf}>
             <InspectorIcon name="download" /> Export PDF
           </button>
         </div>
-        <p class={s('exportNote')}>
-          Exports redact URL query values, the client key, and callback source unless raw evidence
-          is included. The fix prompt is always redacted.
-        </p>
       </header>
       <main class={s('report')}>
         <ReportMetadataBlock result={result} metadata={metadata} />
@@ -374,7 +331,7 @@ export function Report({
         </ul>
         <FixFirst issues={issues} />
         {fixPrompt !== null && <FixPrompt prompt={fixPrompt} />}
-        <AboutReport result={result} raw={raw} />
+        <AboutReport result={result} />
         <IdentityCard result={result} />
         <Findings projection={projection} totals={totals} />
         <section class={s('card')}>

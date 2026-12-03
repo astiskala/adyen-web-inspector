@@ -126,8 +126,7 @@ function scannedPage(result: ScanResult): string {
 
 /**
 Builds the prompt for the scan's failures, warnings, and findings to verify,
-or null when it has none. The result is redacted first, whatever the views'
-raw evidence setting.
+or null when it has none. The prompt uses a redacted copy of the scan result.
 */
 export function buildFixPrompt(scanned: ScanResult): string | null {
   const result = redactScanResult(scanned);

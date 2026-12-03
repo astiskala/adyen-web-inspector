@@ -45,13 +45,11 @@ const METADATA: ReportMetadata = {
 function renderReport(
   result: ScanResult,
   properties: {
-    initialRaw?: boolean;
-    onExportJson?: (isRaw: boolean) => void;
+    onExportJson?: () => void;
     onCopyFixPrompt?: (result: ScanResult) => Promise<void>;
   } = {}
 ): HTMLElement {
   const host = document.createElement('div');
-  // Connected, because browsers fire a checkbox's change event only in a document.
   document.body.append(host);
   render(
     h(Report, {
@@ -206,8 +204,7 @@ describe('Report', () => {
       'Network 0',
       'Extracted config',
     ]);
-    expect(host.textContent).toContain('https://example.com/checkout?cart=…');
-    expect(host.textContent).not.toContain('cart=123');
+    expect(host.textContent).toContain('https://example.com/checkout?cart=123');
 
     expect(host.textContent).toContain('onSubmit callback detected.');
     expect(host.textContent).toContain('Adyen script tags use SRI.');
@@ -276,8 +273,7 @@ describe('Report', () => {
     expect(text).toContain("could not read the checkout document's response headers");
     expect(text).toContain('Captured in part: a field missing here may still be set.');
     expect(text).toContain('checkoutshopper-live.adyen.com/checkoutshopper/v1/sessions');
-    expect(text).toContain('live_…');
-    expect(text).not.toContain('live_CLIENTKEY');
+    expect(text).toContain('live_CLIENTKEY');
     expect(text).toContain('No inferred config captured.');
     expect([...host.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       'https://docs.adyen.com/standard',
@@ -452,7 +448,7 @@ describe('Report as a handoff', () => {
     );
     expect(about).toContain('it does not show that a payment succeeds');
     expect(about).toContain('not an official Adyen product');
-    expect(about).toContain('are redacted in this report');
+    expect(about).toContain('This report includes raw evidence.');
   });
 
   it('gives the first fixes a consequence, a fix, and an owner, and links to the rest', () => {
@@ -550,38 +546,21 @@ describe('Report as a handoff', () => {
   });
 });
 
-describe('Report redaction', () => {
+describe('Report evidence', () => {
   const sensitive = makeResult({
     pageUrl: 'https://example.com/checkout?email=jane.doe%40example.com',
     payload: makeAdyenPayload({}, { clientKey: 'test_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345' }),
   });
 
-  it('redacts by default and shows the raw evidence when the reader asks for it', async () => {
+  it('shows the raw evidence and offers JSON export without a checkbox', () => {
     const onExportJson = vi.fn();
     const host = renderReport(sensitive, { onExportJson });
-    const toggle = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
 
-    expect(host.textContent).not.toContain('jane.doe');
-    expect(host.textContent).toContain('test_…2345');
-    findButton(host, 'Export JSON')?.click();
-    expect(onExportJson).toHaveBeenLastCalledWith(false);
-
-    await act(() => {
-      toggle?.click();
-    });
-
+    expect(host.querySelector('input[type="checkbox"]')).toBeNull();
     expect(host.textContent).toContain('jane.doe%40example.com');
     expect(host.textContent).toContain('test_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345');
-    expect(host.textContent).toContain('This report includes the raw evidence');
     findButton(host, 'Export JSON')?.click();
-    expect(onExportJson).toHaveBeenLastCalledWith(true);
-  });
-
-  it('opens with the raw evidence when the view that opened it asked for it', () => {
-    const host = renderReport(sensitive, { initialRaw: true });
-
-    expect(host.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(true);
-    expect(host.textContent).toContain('jane.doe%40example.com');
+    expect(onExportJson).toHaveBeenCalledOnce();
   });
 });
 
@@ -612,9 +591,9 @@ describe('Report fix prompt', () => {
     ],
   });
 
-  it('previews the prompt the toolbar copies, redacted whatever the evidence setting', async () => {
+  it('previews the redacted prompt the toolbar copies', async () => {
     const onCopyFixPrompt = vi.fn().mockResolvedValue(undefined);
-    const host = renderReport(failing, { initialRaw: true, onCopyFixPrompt });
+    const host = renderReport(failing, { onCopyFixPrompt });
     const prompt = preview(host)?.querySelector('pre')?.textContent;
 
     expect(prompt).toContain('### 1. Live environment must be served over HTTPS.');

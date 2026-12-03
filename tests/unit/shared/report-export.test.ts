@@ -24,7 +24,6 @@ describe('Report handoff', () => {
       result: { pageUrl: 'https://merchant.example/checkout' },
       metadata: { extensionVersion: '1.4.0' },
       printOnOpen: false,
-      raw: false,
       finding: null,
     });
     expect(browser.storage.size).toBe(0);
@@ -45,17 +44,15 @@ describe('Report handoff', () => {
     });
   });
 
-  it('opens the report printing, with raw evidence, or at a finding when asked', async () => {
+  it('opens the report printing and at a finding when asked', async () => {
     const browser = createFakeReportBrowser();
     await openReport(makeScanResult(), browser, {
       print: true,
-      raw: true,
       finding: 'security-csp-present',
     });
 
     await expect(takeReport(browser.opened[0] ?? '', browser)).resolves.toMatchObject({
       printOnOpen: true,
-      raw: true,
       finding: 'security-csp-present',
     });
   });
@@ -121,7 +118,7 @@ describe('exportJson', () => {
     scannedAt: '2026-03-18T01:20:05.000Z',
   });
 
-  it('downloads the JSON report redacted, named after the scanned host and scan time', () => {
+  it('downloads raw evidence, named after the scanned host and scan time', () => {
     const browser = createFakeReportBrowser();
 
     exportJson(result, browser);
@@ -129,25 +126,14 @@ describe('exportJson', () => {
     const [download] = browser.downloads;
     expect(download?.filename).toBe('adyen-inspector-merchant.example-20260318-012005.json');
     expect(download?.type).toBe('application/json');
-    expect(download?.text).not.toContain('jane.doe');
     expect(JSON.parse(download?.text ?? '')).toMatchObject({
       exportedAt: '2026-03-18T01:23:45.000Z',
-      redacted: true,
+      redacted: false,
       reportMetadata: {
-        inspectedUrl: 'https://merchant.example/checkout?email=…',
+        inspectedUrl: result.pageUrl,
         extensionVersion: '1.4.0',
       },
-    });
-  });
-
-  it('downloads the evidence as scanned when raw evidence is included', () => {
-    const browser = createFakeReportBrowser();
-
-    exportJson(result, browser, true);
-
-    expect(JSON.parse(browser.downloads[0]?.text ?? '')).toMatchObject({
-      redacted: false,
-      reportMetadata: { inspectedUrl: result.pageUrl },
+      scanResult: result,
     });
   });
 });

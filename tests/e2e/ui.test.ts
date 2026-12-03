@@ -2,7 +2,8 @@
 UI tests — the built popup and DevTools panel must target the inspected tab and render its scan.
 */
 
-import type { BrowserContext, Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 import {
   DEVTOOLS_PANEL_ICON_PATH,
   DEVTOOLS_PANEL_PAGE,
@@ -34,6 +35,25 @@ async function requireStoredResult(
   if (result === null) throw new Error(`No stored scan result for ${page.url()}`);
   expect(result.pageUrl).toBe(page.url());
   return result;
+}
+
+async function expectPaddedFindingRow(row: Locator): Promise<void> {
+  await row.page().mouse.move(0, 0);
+  const idle = await row.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await row.hover();
+  await expect(row).not.toHaveCSS('background-color', idle);
+  await expect(row).toHaveCSS('border-radius', '6px');
+  const alignment = await row.evaluate((element) => {
+    const { left, right } = element.getBoundingClientRect();
+    const divider = element.parentElement?.getBoundingClientRect();
+    const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(element);
+    return {
+      left: (divider?.left ?? 0) - left,
+      right: right - (divider?.right ?? 0),
+      padding: [paddingInlineStart, paddingInlineEnd],
+    };
+  });
+  expect(alignment).toEqual({ left: 6, right: 6, padding: ['6px', '6px'] });
 }
 
 test.describe('Popup', () => {
@@ -103,30 +123,46 @@ test.describe('Popup', () => {
       score.toString()
     );
     await expect(popup.getByText(`${passing} of ${total} scored checks pass`)).toBeVisible();
-    // The result says which scan it belongs to: its time to the second and its page.
-    await expect(
-      popup.getByText(/^Scanned .*\d\d:\d\d:\d\d \(\d\d:\d\d:\d\d UTC\) · localhost:4321/)
-    ).toBeVisible();
+    const scanStamp = popup.getByText(
+      /^Scanned .*\d\d:\d\d:\d\d \(\d\d:\d\d:\d\d UTC\) · localhost:4321/
+    );
+    await expect(scanStamp).toHaveCount(0);
     await expect(popup.getByText('Implementation attributes')).toHaveCount(0);
     await expect(popup.getByRole('link', { name: 'security-csp-present' })).toHaveCount(0);
+    const cspFinding = requireCheck(result, 'security-csp-present');
+    expect(cspFinding.severity).toBe('warn');
+    const warnings = popup.locator('summary', { hasText: 'Warning' }).first();
+    await expectPaddedFindingRow(warnings);
+    await expectPaddedFindingRow(
+      popup.getByRole('button', { name: cspFinding.title, exact: true })
+    );
 
     await popup.getByRole('button', { name: 'Settings' }).click();
     await popup.getByRole('radio', { name: /^Detailed/ }).check();
     await popup.getByRole('button', { name: 'Back' }).click();
+    await expect(scanStamp).toBeVisible();
     await expect(popup.getByText('Implementation attributes')).toBeVisible();
     await expect(popup.getByText('6.31.0', { exact: true })).toBeVisible();
     await expect(popup.getByText('Sessions', { exact: true })).toBeVisible();
     await expect(popup.getByText('Drop-in', { exact: true })).toBeVisible();
 
-    const cspFinding = requireCheck(result, 'security-csp-present');
-    expect(cspFinding.severity).toBe('warn');
-    const warnings = popup.locator('summary', { hasText: 'Warning' }).first();
+    const assessment = popup.locator('summary', { hasText: 'Standard Drop-in frontend criteria' });
+    const checklist = popup.getByRole('link', { name: 'Standard integration checklist' });
+    await expect(checklist).toBeHidden();
+    await assessment.press('Enter');
+    await expect(checklist).toBeVisible();
+    await assessment.press('Enter');
+
     const warningCount = result.checks.filter((check) => check.severity === 'warn').length;
     await expect(warnings).toContainText(warningCount.toString());
     const issue = popup.getByText(cspFinding.title, { exact: true });
     await expect(warnings.locator('..')).toHaveAttribute('open', '');
     await expect(issue).toBeVisible();
+    await expectPaddedFindingRow(issue);
     await issue.press('Enter');
+    await expect(issue).toBeFocused();
+    await expect(issue).toHaveCSS('outline-style', 'solid');
+    await expect(issue).toHaveCSS('outline-offset', '-2px');
     await expect(
       issue.locator('..').getByRole('link', { name: 'Read Adyen documentation' })
     ).toBeVisible();
@@ -136,9 +172,12 @@ test.describe('Popup', () => {
     const bounds = await popup.getByRole('main').boundingBox();
     expect(bounds?.width).toBe(380);
     expect(bounds?.height).toBeLessThanOrEqual(600);
-    await expect(
-      popup.getByRole('button', { name: 'Open full report', exact: true })
-    ).toBeVisible();
+    const openReport = popup.getByRole('button', { name: 'Open full report', exact: true });
+    await expect(openReport).toBeVisible();
+    await popup.setViewportSize({ width: 320, height: 420 });
+    await expect.poll(() => popup.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect(openReport).toBeInViewport({ ratio: 1 });
+    await expect(openReport).toHaveCSS('height', '36px');
 
     // Keep the browser test offline; the catalog test checks the real heading and source link.
     await context.route(CHECK_CATALOG_URL, (route) =>
@@ -247,6 +286,11 @@ test.describe('DevTools panel', () => {
 
     await panel.getByRole('tab', { name: 'Extracted config', exact: true }).click();
     await expect(panel.locator('pre').first()).toContainText('"clientKey": "test_dummy"');
+    await expect(panel.getByLabel('Include raw evidence')).toHaveCount(0);
+    const downloaded = panel.waitForEvent('download');
+    await panel.getByRole('button', { name: 'Export JSON' }).click();
+    const download = await downloaded;
+    expect(await readFile(await download.path(), 'utf8')).toContain('"clientKey": "test_dummy"');
   });
 
   test('copies a redacted fix prompt for the findings of the inspected tab', async ({
@@ -369,9 +413,8 @@ test('opens the full report, filters findings and exports at narrow widths', asy
   expect(download.suggestedFilename()).toMatch(
     /^adyen-inspector-localhost-4321-\d{8}-\d{6}\.json$/
   );
-  // Shared output is redacted unless the reader includes the raw evidence.
-  await expect(report.getByText('test_dummy')).toHaveCount(0);
-  await report.getByLabel('Include raw evidence').check();
+  expect(await readFile(await download.path(), 'utf8')).toContain('"clientKey": "test_dummy"');
+  await expect(report.getByLabel('Include raw evidence')).toHaveCount(0);
   await expect(report.getByText('"clientKey": "test_dummy"')).toBeVisible();
   // The fix prompt is previewed as it will be copied, and stays redacted.
   const promptPreview = report.locator('details', { hasText: 'Fix prompt for a coding agent' });
@@ -379,7 +422,6 @@ test('opens the full report, filters findings and exports at narrow widths', asy
   await promptPreview.locator('summary').click();
   await expect(promptPreview.locator('pre')).toContainText('# Fix Adyen Web integration findings');
   await expect(promptPreview.locator('pre')).not.toContainText('test_dummy');
-  await report.getByLabel('Include raw evidence').uncheck();
   // A reload shows the report again instead of losing it.
   await report.reload();
   await expect(report.getByRole('heading', { name: 'Integration health report' })).toBeVisible();
@@ -394,6 +436,7 @@ test('opens the full report, filters findings and exports at narrow widths', asy
   await expect(failRows.first()).toBeVisible();
   await expect(rule).toBeVisible();
   await expect(report.getByText('SDK Metadata', { exact: true })).toBeVisible();
+  await expect(report.getByText('"clientKey": "test_dummy"')).toBeVisible();
   const pdf = await report.pdf({
     path: testInfo.outputPath('integration-report.pdf'),
     preferCSSPageSize: true,

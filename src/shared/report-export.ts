@@ -2,16 +2,14 @@
 Report export — how a scan result leaves the extension. The report handoff
 stores the result under a one-time token, opens the report page, and lets
 that page take the result out of shared storage exactly once; the page keeps
-it for its own tab, so a reload shows the report again. The JSON export
-downloads the report data. Exports are redacted for sharing unless the user
-asks for the raw evidence; the fix prompt, which is copied for a coding
-agent, is always redacted. Views and the report page reach the browser only
+it for its own tab, so a reload shows the report again. Reports and JSON
+exports use the evidence as scanned. The fix prompt for a coding agent
+uses redacted evidence. Views and the report page reach the browser only
 through a `ReportBrowser`: Chrome in production, in memory in tests.
 */
 
 import { describeBrowser, exportFileStem, type ReportMetadata } from './export-metadata.js';
 import { buildJsonExport } from './export-json.js';
-import { redactScanResult } from './export-redaction.js';
 import { buildFixPrompt } from './fix-prompt.js';
 import type { CheckId, ScanResult } from './types.js';
 import { isScanResult } from './utilities.js';
@@ -84,10 +82,6 @@ type OpenedReport =
       readonly metadata: ReportMetadata;
       readonly printOnOpen: boolean;
       /**
-      True when the report opens with the raw evidence instead of the redacted view.
-      */
-      readonly raw: boolean;
-      /**
       The finding the report opens at, when the user followed one.
       */
       readonly finding: string | null;
@@ -108,10 +102,6 @@ interface ReportOptions {
   */
   readonly print?: boolean;
   /**
-  Opens the report with the raw evidence instead of the redacted view.
-  */
-  readonly raw?: boolean;
-  /**
   Opens the report at this finding.
   */
   readonly finding?: CheckId;
@@ -125,7 +115,7 @@ again when the tab cannot be opened.
 export async function openReport(
   result: ScanResult,
   browser: ReportBrowser,
-  { print = false, raw = false, finding }: ReportOptions = {}
+  { print = false, finding }: ReportOptions = {}
 ): Promise<void> {
   const token = browser.newToken();
   const key = storageKey(token);
@@ -134,7 +124,6 @@ export async function openReport(
     await browser.openExtensionPage(REPORT_PAGE_PATH, {
       [REPORT_TOKEN_PARAM]: token,
       ...(print && { print: '1' }),
-      ...(raw && { raw: '1' }),
       ...(finding !== undefined && { [FINDING_PARAM]: finding }),
     });
   } catch (error: unknown) {
@@ -171,22 +160,19 @@ export async function takeReport(url: string, browser: ReportBrowser): Promise<O
         result,
         metadata: reportMetadata(browser),
         printOnOpen: parameters.get('print') === '1',
-        raw: parameters.get('raw') === '1',
         finding: parameters.get(FINDING_PARAM),
       }
     : { error: MESSAGES.unavailable };
 }
 
 /**
-Downloads the JSON report built from the same sections as the PDF report,
-redacted for sharing unless `isRaw` asks for the evidence as scanned.
+Downloads the JSON report using the same evidence as the printable report.
 */
-export function exportJson(result: ScanResult, browser: ReportBrowser, isRaw = false): void {
+export function exportJson(result: ScanResult, browser: ReportBrowser): void {
   const data = buildJsonExport(
-    isRaw ? result : redactScanResult(result),
+    result,
     reportMetadata(browser),
-    new Date(browser.now()).toISOString(),
-    !isRaw
+    new Date(browser.now()).toISOString()
   );
   browser.download(
     `${exportFileStem(result)}.json`,

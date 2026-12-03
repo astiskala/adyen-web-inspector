@@ -51,9 +51,7 @@ function ScanState({
         icon="spinner"
         title="Scanning this page"
         scanAction={{ ...action, label: 'Scanning…', scanning }}
-      >
-        Checking your Adyen Web implementation and security settings.
-      </EmptyState>
+      />
     );
   }
   if (error !== null) {
@@ -88,10 +86,9 @@ function ScanState({
       <EmptyState
         icon="search"
         title="No mounted Adyen checkout found yet"
-        scanAction={{ ...action, label: 'Attempt scan', hint: 'Scan anyway?' }}
+        scanAction={{ ...action, label: 'Attempt scan' }}
       >
-        Open the payment step so the payment form is visible, then scan. If this tab was open before
-        the extension was installed, reload it first.
+        Open the payment step, then scan. Reload the tab first if you just installed the extension.
       </EmptyState>
     );
   }
@@ -104,9 +101,7 @@ function ScanState({
       icon="scan"
       title="Adyen checkout found on this page"
       scanAction={{ ...action, label: 'Run scan' }}
-    >
-      Nothing has been checked yet. Run a scan to inspect this page.
-    </EmptyState>
+    />
   );
 }
 
@@ -135,20 +130,23 @@ function ResultView({
   return (
     <>
       <div class={s('content')}>
-        <ScanStamp result={result} />
-        <HealthScore result={result} detailed={detailed} />
-        <StandardComplianceBadge result={result} detailed={detailed} />
+        <HealthScore result={result} compact />
+        {(detailed || result.standardCompliance.status !== 'not-applicable') && (
+          <StandardComplianceBadge result={result} detail={detailed ? 'collapsed' : 'hidden'} />
+        )}
         <IssueList
           key={result.scannedAt}
           checks={result.checks}
+          compact
           detailed={detailed}
           onOpenIssue={showReport}
         />
-        {detailed && <IdentityCard result={result} />}
-        <p class={s('caption')}>
-          Select a finding to open it in the full report. For the evidence behind each finding, open
-          DevTools and choose the Adyen Inspector panel.
-        </p>
+        {detailed && (
+          <>
+            <IdentityCard result={result} />
+            <ScanStamp result={result} />
+          </>
+        )}
       </div>
       <footer class={s('footer')}>
         {reportFailed && <p role="alert">Could not open the report. Try again.</p>}

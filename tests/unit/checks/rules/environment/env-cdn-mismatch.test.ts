@@ -11,9 +11,25 @@ import { requireCheck } from '../../requireCheck';
 const environmentCdnMismatch = requireCheck(ALL_CHECKS, 'env-cdn-mismatch');
 
 describe('env-cdn-mismatch', () => {
-  it('skips when no CDN requests are present', () => {
-    const payload = makeAdyenPayload({}, { environment: 'live' });
-    expect(environmentCdnMismatch.run(payload).severity).toBe('skip');
+  it.each([
+    { label: 'no captured requests', capturedRequests: [] },
+    {
+      label: 'only CDN payment logos',
+      capturedRequests: [
+        makeRequest(
+          'https://checkoutshopper-test.cdn.adyen.com/checkoutshopper/images/logos/ideal.svg',
+          {
+            type: 'other',
+          }
+        ),
+      ],
+    },
+  ])('skips with $label', ({ capturedRequests }) => {
+    const payload = makeAdyenPayload({}, { environment: 'live' }, { capturedRequests });
+    expect(environmentCdnMismatch.run(payload)).toMatchObject({
+      severity: 'skip',
+      detail: 'No Adyen-hosted SDK scripts or stylesheets detected.',
+    });
   });
 
   it('skips when CDN env is detected but no configured environment', () => {

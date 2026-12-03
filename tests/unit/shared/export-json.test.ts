@@ -44,7 +44,7 @@ describe('buildJsonExport', () => {
   it('includes the PDF report metadata in the JSON export', () => {
     const result = makeResult();
 
-    const exported = buildJsonExport(result, metadata, '2026-03-18T01:23:45.000Z', false);
+    const exported = buildJsonExport(result, metadata, '2026-03-18T01:23:45.000Z');
 
     expect(exported.exportedAt).toBe('2026-03-18T01:23:45.000Z');
     expect(exported.redacted).toBe(false);
@@ -124,7 +124,7 @@ describe('buildJsonExport', () => {
       },
     });
 
-    const exported = buildJsonExport(result, metadata, '2026-03-18T01:23:45.000Z', false);
+    const exported = buildJsonExport(result, metadata, '2026-03-18T01:23:45.000Z');
 
     expect(exported.issues.map((issue) => issue.title)).toEqual([
       'Country code missing.',

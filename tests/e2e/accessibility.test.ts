@@ -40,13 +40,14 @@ for (const colorScheme of COLOR_SCHEMES) {
     context,
     extensionId,
   }) => {
-    // This case runs three axe passes and opens two extension surfaces.
+    // This case runs four axe passes and opens two extension surfaces.
     test.setTimeout(60_000);
     const page = await openFixture(context, CHECKOUT_FIXTURE);
     const popup = await openPopupFor(context, extensionId, page);
     await popup.emulateMedia({ colorScheme });
 
     await scan(popup);
+    await expectNoViolations(popup);
     await popup.getByRole('button', { name: 'Settings' }).click();
     await expectNoViolations(popup);
     await popup.getByRole('radio', { name: /^Detailed/ }).check();

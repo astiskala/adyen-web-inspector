@@ -15,6 +15,7 @@ const s = cssModule(styles);
 
 interface Properties {
   readonly checks: readonly CheckResult[];
+  readonly compact?: boolean;
   readonly detailed?: boolean;
   /**
   Opens the finding where its evidence is shown; without it, titles are plain text.
@@ -82,15 +83,22 @@ function IssueItem({ issue, detailed, onOpenIssue }: ItemProperties): JSX.Elemen
 Says that nothing failed or warned among the checks that could run, and how
 many could not, so an empty list is not read as a clean bill of health.
 */
-function NoFailsOrWarnings({ checks }: Pick<Properties, 'checks'>): JSX.Element {
+function NoFailsOrWarnings({
+  checks,
+  compact,
+}: Pick<Properties, 'checks'> & { readonly compact: boolean }): JSX.Element {
   const { run, unverified, notApplicable } = summarizeCoverage({ checks });
   return (
     <p class={s('empty')}>
       <StatusTag tone={unverified === 0 ? 'pass' : 'neutral'} plain>
         No fails or warnings
       </StatusTag>
-      {` in the ${run - unverified - notApplicable} checks that ran.`}
-      {unverified > 0 && ` ${unverified} could not be verified.`}
+      {!compact && (
+        <>
+          {` in the ${run - unverified - notApplicable} checks that ran.`}
+          {unverified > 0 && ` ${unverified} could not be verified.`}
+        </>
+      )}
     </p>
   );
 }
@@ -98,16 +106,23 @@ function NoFailsOrWarnings({ checks }: Pick<Properties, 'checks'>): JSX.Element 
 /**
 Presents the findings by status, with expandable fixes and documentation in Detailed.
 */
-export function IssueList({ checks, detailed = true, onOpenIssue }: Properties): JSX.Element {
+export function IssueList({
+  checks,
+  compact = false,
+  detailed = true,
+  onOpenIssue,
+}: Properties): JSX.Element {
   const groups = groupIssues(checks);
   const hasFailuresOrWarnings = groups.some(({ status }) => status === 'fail' || status === 'warn');
+  const expandedGroup =
+    !compact || detailed || hasFailuresOrWarnings ? groups[0]?.status : undefined;
 
   return (
-    <section class={s('checks')} aria-label="Findings">
+    <section class={s('checks')} data-compact={compact} aria-label="Findings">
       <h2>Findings</h2>
-      {!hasFailuresOrWarnings && <NoFailsOrWarnings checks={checks} />}
+      {!hasFailuresOrWarnings && <NoFailsOrWarnings checks={checks} compact={compact} />}
       {groups.map(({ status, label, issues }) => (
-        <details key={status} class={s('section')} open={status === groups[0]?.status}>
+        <details key={status} class={s('section')} open={status === expandedGroup}>
           <summary class={s('sectionHeader')}>
             <StatusTag tone={status} plain>
               {label}

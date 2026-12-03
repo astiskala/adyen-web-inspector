@@ -1,13 +1,8 @@
 /**
-Export redaction — what a scan result looks like once it leaves the browser.
-Reports and JSON exports are shared with people who should not receive
-shopper identifiers, redirect tokens, or merchant code, so by default URL
-query values and fragments are masked (their keys stay), client keys and
-analytics session IDs are masked wherever they appear, and captured callback
-source is left out. The walk covers every string of the result, so a new
-field cannot leak by being forgotten here. Only a check result's documentation
-link is kept as it is: its rule writes it, and its query and fragment select
-the guide for the integration.
+Redacts the scan result used to build the fix prompt for a coding agent.
+It masks URL query values and fragments, client keys, and analytics session IDs
+throughout the result and omits captured callback source. Rule-authored
+documentation links retain the query and fragment that select the guide.
 */
 
 import type { ScanResult } from './types.js';
@@ -102,8 +97,7 @@ function redactValue(value: unknown, secrets: readonly string[]): unknown {
 }
 
 /**
-Returns the scan result as exports show it by default: the same findings,
-without the values that identify a shopper, a session, or the merchant's code.
+Returns a copy of the scan result with sensitive evidence removed or masked.
 */
 export function redactScanResult(result: ScanResult): ScanResult {
   const secrets = new Set<string>();

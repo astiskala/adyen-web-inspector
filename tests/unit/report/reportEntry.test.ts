@@ -80,8 +80,9 @@ describe('report page', () => {
 
       expect(harness.storage.size).toBe(0);
       expect(document.title).toBe('Adyen Web Inspector report — merchant.example — 2026-09-28');
-      expect(document.body.textContent).toContain('https://merchant.example/checkout?email=…');
-      expect(document.body.textContent).not.toContain('jane.doe');
+      expect(document.body.textContent).toContain(
+        'https://merchant.example/checkout?email=jane.doe%40example.com'
+      );
       expect(harness.print).toHaveBeenCalledTimes(mode === 'print' ? 1 : 0);
       [...document.querySelectorAll('button')]
         .find((button) => button.textContent.trim() === 'Export PDF')
@@ -116,7 +117,7 @@ describe('report page', () => {
       ],
     });
 
-    await openReport(await handOver(result, { raw: true, finding: 'security-csp-present' }));
+    await openReport(await handOver(result, { finding: 'security-csp-present' }));
 
     expect(document.body.textContent).toContain('jane.doe%40example.com');
     expect(globalThis.document.activeElement?.id).toBe('finding-security-csp-present');

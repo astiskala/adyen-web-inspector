@@ -12,6 +12,7 @@ import { IssueList } from '../../../src/popup/components/IssueList';
 import { compareScans } from '../../../src/shared/export-report';
 import type { ScanResult } from '../../../src/shared/types';
 import {
+  makeAdyenPayload,
   makeHeader,
   makeDocumentHeaders,
   makeScanPayload,
@@ -242,6 +243,31 @@ describe('DevTools overview', () => {
       'Flavor: Drop-in.'
     );
     expect(host.textContent).not.toContain('Since the previous scan');
+  });
+
+  it('explains incomplete coverage in the overview', () => {
+    const result = makeScanResult({
+      payload: makeAdyenPayload(),
+      checks: [
+        { id: 'auth-locale', category: 'auth', severity: 'pass', title: 'Locale set' },
+        { id: 'auth-country-code', category: 'auth', severity: 'pass', title: 'Country set' },
+        {
+          id: 'security-csp-present',
+          category: 'security',
+          severity: 'skip',
+          title: 'CSP presence check skipped',
+          unverified: true,
+        },
+      ],
+    });
+    render(h(OverviewTab, { result, comparison: null }), host);
+
+    const health = host.querySelector('[aria-label="Integration health"]');
+    expect(health?.textContent).toContain('No fails or warnings · 1 not verified');
+    expect(health?.textContent).toContain('1 check could not be verified; see the skipped checks.');
+    expect(host.querySelector('[aria-label="Findings"]')?.textContent).toContain(
+      'No fails or warnings in the 2 checks that ran. 1 could not be verified.'
+    );
   });
 
   it('shows what was resolved, what is no longer reported, and what is new', () => {

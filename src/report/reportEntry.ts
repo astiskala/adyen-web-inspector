@@ -47,15 +47,14 @@ try {
   if ('error' in report) {
     showError(report.error);
   } else {
-    const { result, metadata, printOnOpen, raw, finding } = report;
+    const { result, metadata, printOnOpen, finding } = report;
     document.body.replaceChildren();
     render(
       h(Report, {
         result,
         metadata,
-        initialRaw: raw,
-        onExportJson: (isRaw: boolean) => {
-          exportJson(result, chromeReportBrowser, isRaw);
+        onExportJson: () => {
+          exportJson(result, chromeReportBrowser);
         },
         onExportPdf: triggerPrint,
         onCopyFixPrompt: copyPrompt,

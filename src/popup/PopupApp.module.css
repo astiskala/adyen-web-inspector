@@ -41,8 +41,12 @@
 
 .actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr);
   gap: 8px;
+}
+
+.actions > button {
+  padding-inline: 8px;
 }
 
 .settings {
@@ -102,8 +106,12 @@
   cursor: pointer;
 }
 
+.segments label:hover span,
 .segments input:checked + span {
   background: var(--color-surface);
+}
+
+.segments input:checked + span {
   color: var(--color-text);
   font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--color-control);
@@ -129,8 +137,21 @@
   box-shadow: inset 0 0 0 1px var(--color-text);
 }
 
+.choice:hover {
+  background: var(--color-surface-alt);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .choice input {
   accent-color: var(--color-primary);
+}
+
+.choice input:focus-visible {
+  outline: none;
 }
 
 .choice small {

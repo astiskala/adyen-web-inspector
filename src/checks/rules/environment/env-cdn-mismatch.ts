@@ -12,7 +12,7 @@ export const environmentCdnMismatch = defineCheck({
   run: (_payload, { attributes, skip, unverified, pass, fail }) => {
     const cdnEnvironment = attributes.environment.cdn;
     if (cdnEnvironment === null) {
-      return skip(SKIPPED, 'No Adyen CDN requests detected.');
+      return skip(SKIPPED, 'No Adyen-hosted SDK scripts or stylesheets detected.');
     }
 
     const configuredEnvironment = attributes.environment.value;

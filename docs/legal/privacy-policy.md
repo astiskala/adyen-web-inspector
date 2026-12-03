@@ -18,9 +18,9 @@ When you run a scan, the extension may process:
 
 ## How data is used
 
-Processed data is used locally to generate scan findings, health scores, and reports. JSON exports include the full scan payload (including observed URLs, headers, and captured and inferred configuration fields); the printable report includes captured/inferred fields, observed network data, and the checkout document's response headers. By default, exports are redacted: URL query values and fragments, client keys, and analytics session IDs are masked, and captured callback source is left out. Choosing **Include raw evidence** exports those values as scanned. Review exports before sharing them.
+Processed data is used locally to generate scan findings, health scores, and reports. JSON exports include the full scan payload, including observed URLs, headers, and captured and inferred configuration fields. The printable report includes captured and inferred fields, observed network data, and the checkout document's response headers. Reports and exports use the evidence as scanned. Review exports before sharing them.
 
-**Copy fix prompt** puts a text description of the scan's findings on your clipboard, for you to paste into a coding agent of your choice. That text is always redacted in the same way, whatever the **Include raw evidence** setting. The extension does not send it anywhere; what you paste it into is subject to that tool's own terms.
+**Copy fix prompt** puts a text description of the scan's findings on your clipboard for you to paste into a coding agent of your choice. The prompt masks URL query values and fragments, client keys, and analytics session IDs and omits captured callback source. The extension places the prompt on your clipboard locally. Once you paste it into another tool, that tool's terms apply.
 
 ## Network requests made by the extension
 

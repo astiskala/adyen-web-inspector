@@ -247,18 +247,15 @@ function PanelToolbar({
   onScan,
   onReportFailed,
 }: ToolbarProperties): JSX.Element {
-  const [isRaw, setIsRaw] = useState(false);
   const scanIcon = result === null ? 'scan' : 'retry';
 
   function reportAction(mode: 'view' | 'print'): (() => void) | undefined {
     if (result === null) return undefined;
     return () => {
       onReportFailed(false);
-      void openReport(result, chromeReportBrowser, { print: mode === 'print', raw: isRaw }).catch(
-        () => {
-          onReportFailed(true);
-        }
-      );
+      void openReport(result, chromeReportBrowser, { print: mode === 'print' }).catch(() => {
+        onReportFailed(true);
+      });
     };
   }
 
@@ -278,7 +275,7 @@ function PanelToolbar({
             result === null
               ? undefined
               : (): void => {
-                  exportJson(result, chromeReportBrowser, isRaw);
+                  exportJson(result, chromeReportBrowser);
                 }
           }
           disabled={result === null}
@@ -288,17 +285,6 @@ function PanelToolbar({
         <button class="btn" onClick={reportAction('print')} disabled={result === null}>
           <InspectorIcon name="download" /> Export PDF
         </button>
-        <label class={s('rawToggle')}>
-          <input
-            type="checkbox"
-            checked={isRaw}
-            disabled={result === null}
-            onChange={(event) => {
-              setIsRaw(event.currentTarget.checked);
-            }}
-          />
-          <span>Include raw evidence</span>
-        </label>
         <FixPromptButton key={result?.scannedAt} result={result} onCopy={copyPrompt} />
         {result?.attributes.checkoutActivity === true && (
           <div class={s('toolbarScore')}>
@@ -313,10 +299,7 @@ function PanelToolbar({
         ) : (
           <ScanStamp result={result} />
         )}
-        <p class="scanStamp">
-          Exports redact URL query values, the client key, and callback source unless raw evidence
-          is included. The fix prompt is always redacted.
-        </p>
+        <p class="scanStamp">Exports include raw evidence. The fix prompt is always redacted.</p>
       </div>
     </>
   );

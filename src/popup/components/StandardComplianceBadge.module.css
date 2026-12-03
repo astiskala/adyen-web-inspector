@@ -17,6 +17,39 @@
   color: var(--tone-text);
 }
 
+summary.header {
+  margin: -6px;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  list-style: none;
+  outline-offset: -2px;
+}
+
+summary.header:hover {
+  background: rgb(127 127 127 / 12%);
+}
+
+summary.header::-webkit-details-marker {
+  display: none;
+}
+
+summary.header::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 3px auto;
+  border: solid var(--color-text-secondary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+details[open] > summary.header::after {
+  transform: rotate(225deg);
+  margin-bottom: -3px;
+}
+
 .reasons {
   margin: 6px 0 0 38px;
 }

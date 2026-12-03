@@ -24,20 +24,6 @@
   gap: 8px;
 }
 
-.rawToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-
-.exportNote {
-  flex-basis: 100%;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  text-align: right;
-}
-
 .report {
   max-width: 1120px;
   margin-inline: auto;
@@ -218,10 +204,6 @@
 
   .totals li {
     padding: 6px;
-  }
-
-  .exportNote {
-    text-align: left;
   }
 }
 

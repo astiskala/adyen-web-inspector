@@ -254,7 +254,6 @@ describe('scan views', () => {
     await vi.waitFor(() => {
       expect(harness.host.textContent).toContain('Adyen checkout found on this page');
     });
-    expect(harness.host.textContent).toContain('Nothing has been checked yet.');
     expect(harness.host.textContent).toContain('Run scan');
     expect(harness.host.textContent).not.toContain('Export PDF');
     // Nothing has passed before a scan, so the state is not shown as a success.
@@ -268,7 +267,7 @@ describe('scan views', () => {
       expect(harness.host.textContent).toContain('No mounted Adyen checkout found yet');
     });
     expect(harness.host.textContent).toContain('Open the payment step');
-    expect(harness.host.textContent).toContain('reload it first');
+    expect(harness.host.textContent).toContain('Reload the tab first');
     expect(harness.host.textContent).toContain('Attempt scan');
   });
 
@@ -789,7 +788,8 @@ describe('popup result states', () => {
     expect(harness.host.textContent).toContain('Scanning…');
   });
 
-  it('stamps the result with its scan and points to the DevTools panel', async () => {
+  it('shows the scan stamp in Detailed after the findings', async () => {
+    globalThis.localStorage.setItem('inspector-detail', 'detailed');
     harness.sendMessage.mockResolvedValue(
       snapshot(makeResult({ pageUrl: 'https://merchant.example/pay?token=secret' }))
     );
@@ -800,7 +800,8 @@ describe('popup result states', () => {
         /^Scanned 28 Sept? 2026, \d\d:00:00 \(00:00:00 UTC\) · merchant\.example\/pay · Checkout config captured whole$/
       );
     });
-    expect(harness.host.textContent).toContain('choose the Adyen Inspector panel');
+    const content = harness.host.textContent;
+    expect(content.indexOf('Scanned')).toBeGreaterThan(content.indexOf('Findings'));
   });
 
   it('gives no health grade to an SDK without an active checkout', async () => {
@@ -851,7 +852,7 @@ describe('popup result states', () => {
     );
   });
 
-  it('says how many checks ran and could not be verified when nothing fails or warns', async () => {
+  it('summarizes incomplete coverage and keeps manual findings collapsed in Essential', async () => {
     harness.sendMessage.mockResolvedValue(
       snapshot(
         makeResult({
@@ -870,6 +871,12 @@ describe('popup result states', () => {
               title: 'CSP skipped',
               unverified: true,
             },
+            {
+              id: 'security-referrer-policy',
+              category: 'security',
+              severity: 'notice',
+              title: 'Verify the referrer policy',
+            },
           ],
           health: {
             score: 100,
@@ -886,15 +893,14 @@ describe('popup result states', () => {
     await mount(Popup);
 
     await vi.waitFor(() => {
-      expect(harness.host.textContent).toContain(
-        'No fails or warnings in the 1 checks that ran. 1 could not be verified.'
-      );
+      expect(harness.host.textContent).toContain('1 of 1 scored checks pass · 1 unverified');
     });
     expect(harness.host.textContent).toContain('Incomplete');
-    expect(harness.host.textContent).toContain('No fails or warnings · 1 not verified');
-    expect(harness.host.textContent).toContain(
-      '1 check could not be verified; see the skipped checks.'
+    expect(harness.host.querySelector(':scope [aria-label="Findings"] p')?.textContent).toBe(
+      'No fails or warnings'
     );
+    expect(harness.host.querySelector('details')?.open).toBe(false);
+    expect(harness.host.querySelector('summary')?.textContent).toContain('Verify manually');
     expect(harness.host.querySelector('[data-tone="pass"]')).toBeNull();
   });
 
@@ -930,6 +936,7 @@ describe('popup result states', () => {
 
     expect(harness.host.textContent).toContain('Referrer-Policy header is not set.');
     expect(harness.host.textContent).toContain('Standard Drop-in criteria could not be confirmed');
+    expect(harness.host.querySelector<HTMLDetailsElement>('details[data-tone]')?.open).toBe(false);
     expect(harness.host.textContent).toContain('Sessions flow could not be confirmed.');
     expect([...harness.host.querySelectorAll('dd')].map((item) => item.textContent)).toContain(
       'live-in'
@@ -1008,6 +1015,24 @@ describe('popup compliance and export failures', () => {
     );
   });
 
+  it('keeps a non-applicable Standard Drop-in assessment out of Essential', async () => {
+    harness.sendMessage.mockResolvedValue(
+      snapshot(
+        makeResult({
+          standardCompliance: {
+            status: 'not-applicable',
+            reasons: ['This integration uses Components.'],
+          },
+        })
+      )
+    );
+    await mount(Popup);
+    await vi.waitFor(() => {
+      expect(harness.host.textContent).toContain('Re-run scan');
+    });
+    expect(harness.host.textContent).not.toContain('Standard Drop-in');
+  });
+
   it.each([
     [{ status: 'met', reasons: [] }, 1, 'neutral'],
     [{ status: 'not-met', reasons: ['Web Drop-in 6.30.0 or later is required.'] }, 0, 'fail'],
@@ -1015,6 +1040,7 @@ describe('popup compliance and export failures', () => {
   ] as const)(
     'shows a %o assessment of a scan with %i fails in the %s tone',
     async (standardCompliance, fails, tone) => {
+      globalThis.localStorage.setItem('inspector-detail', 'detailed');
       harness.sendMessage.mockResolvedValue(
         snapshot(
           makeResult({
@@ -1057,14 +1083,6 @@ function failing(scannedAt: string, checks: ScanResult['checks']): ScanResult {
       tier: 'critical',
     },
   });
-}
-
-/**
-URL of the report tab the view opened last.
-*/
-function lastReportUrl(report: ReportTabStubs): string {
-  const [options] = (report.create.mock.lastCall ?? []) as [{ url: string }?];
-  return options?.url ?? '';
 }
 
 describe('DevTools panel scan identity and evidence', () => {
@@ -1130,25 +1148,5 @@ describe('DevTools panel scan identity and evidence', () => {
       expect(harness.host.textContent).toContain('No active checkout was inspected');
     });
     expect(harness.host.textContent).not.toContain('Healthy');
-  });
-
-  it('exports the raw evidence only when the developer includes it', async () => {
-    const report = stubReportTab();
-    harness.sendMessage.mockResolvedValue(snapshot(before));
-    await mount(Panel);
-    await vi.waitFor(() => {
-      expect(findButton('Export PDF')?.disabled).toBe(false);
-    });
-
-    await clickButton('Export PDF');
-    await settle();
-    expect(lastReportUrl(report)).not.toContain('raw=1');
-
-    await act(() => {
-      harness.host.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click();
-    });
-    await clickButton('Export PDF');
-    await settle();
-    expect(lastReportUrl(report)).toContain('raw=1');
   });
 });

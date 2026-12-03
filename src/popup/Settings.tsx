@@ -16,7 +16,7 @@ const DETAIL_LEVELS = [
   {
     detailed: true,
     label: 'Detailed',
-    description: 'Adds fixes, implementation details and the criteria explainer.',
+    description: 'Adds fixes, implementation details, and scan information.',
   },
 ] as const;
 

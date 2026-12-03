@@ -6,6 +6,11 @@
   background: var(--color-surface-alt);
 }
 
+.container[data-compact='true'] {
+  gap: 6px;
+  padding: 10px 12px;
+}
+
 .title,
 .meta {
   color: var(--color-text-secondary);
@@ -17,6 +22,20 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.score {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.score small {
+  margin-left: 3px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  font-weight: 400;
 }
 
 .findings {
