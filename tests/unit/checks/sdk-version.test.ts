@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SDK_VERSION_CHECKS } from '../../../src/checks/sdk-version';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeAdyenPayload,
   makeAnalytics,
@@ -11,9 +11,9 @@ import {
 import type { CheckoutAnalytics, ScanPayload } from '../../../src/shared/types';
 import { requireCheck } from './requireCheck';
 
-const versionDetected = requireCheck(SDK_VERSION_CHECKS, 'version-detected');
-const versionLatest = requireCheck(SDK_VERSION_CHECKS, 'version-latest');
-const upliftCobadgedVersion = requireCheck(SDK_VERSION_CHECKS, 'uplift-cobadged-version');
+const versionDetected = requireCheck(ALL_CHECKS, 'version-detected');
+const versionLatest = requireCheck(ALL_CHECKS, 'version-latest');
+const upliftCobadgedVersion = requireCheck(ALL_CHECKS, 'uplift-cobadged-version');
 
 describe('version-detected', () => {
   it('returns info when version is detected', () => {

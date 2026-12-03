@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CALLBACK_CHECKS } from '../../../src/checks/callbacks';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeScanPayload,
   makeAdyenPayload,
@@ -17,20 +17,17 @@ import type {
 } from '../../../src/shared/types';
 import { requireCheck } from './requireCheck';
 
-const flowType = requireCheck(CALLBACK_CHECKS, 'flow-type');
-const onSubmit = requireCheck(CALLBACK_CHECKS, 'callback-on-submit');
-const onSubmitSelectiveHandling = requireCheck(CALLBACK_CHECKS, 'callback-on-submit-filtering');
-const onAdditionalDetails = requireCheck(CALLBACK_CHECKS, 'callback-on-additional-details');
-const onPaymentCompleted = requireCheck(CALLBACK_CHECKS, 'callback-on-payment-completed');
-const onPaymentFailed = requireCheck(CALLBACK_CHECKS, 'callback-on-payment-failed');
-const onError = requireCheck(CALLBACK_CHECKS, 'callback-on-error');
-const beforeSubmit = requireCheck(CALLBACK_CHECKS, 'callback-before-submit');
-const actionsPattern = requireCheck(CALLBACK_CHECKS, 'callback-actions-pattern');
-const multipleSubmissions = requireCheck(CALLBACK_CHECKS, 'callback-multiple-submissions');
-const customPayButtonCompat = requireCheck(
-  CALLBACK_CHECKS,
-  'callback-custom-pay-button-compatibility'
-);
+const flowType = requireCheck(ALL_CHECKS, 'flow-type');
+const onSubmit = requireCheck(ALL_CHECKS, 'callback-on-submit');
+const onSubmitSelectiveHandling = requireCheck(ALL_CHECKS, 'callback-on-submit-filtering');
+const onAdditionalDetails = requireCheck(ALL_CHECKS, 'callback-on-additional-details');
+const onPaymentCompleted = requireCheck(ALL_CHECKS, 'callback-on-payment-completed');
+const onPaymentFailed = requireCheck(ALL_CHECKS, 'callback-on-payment-failed');
+const onError = requireCheck(ALL_CHECKS, 'callback-on-error');
+const beforeSubmit = requireCheck(ALL_CHECKS, 'callback-before-submit');
+const actionsPattern = requireCheck(ALL_CHECKS, 'callback-actions-pattern');
+const multipleSubmissions = requireCheck(ALL_CHECKS, 'callback-multiple-submissions');
+const customPayButtonCompat = requireCheck(ALL_CHECKS, 'callback-custom-pay-button-compatibility');
 
 const sessionsRequests = [makeRequest('https://checkout-test.adyen.com/v71/sessions')];
 const checkoutShopperSessionsRequests = [
@@ -417,7 +414,7 @@ describe('callback-on-submit-filtering', () => {
 });
 
 describe('callback-on-submit-state-data', () => {
-  const stateData = requireCheck(CALLBACK_CHECKS, 'callback-on-submit-state-data');
+  const stateData = requireCheck(ALL_CHECKS, 'callback-on-submit-state-data');
   const runWith = (onSubmitSource: string | undefined): ReturnType<typeof stateData.run> =>
     stateData.run(
       makeAdyenPayload(
@@ -524,7 +521,7 @@ describe('callback-on-submit-state-data', () => {
 });
 
 describe('callback-on-submit-state-data-fields', () => {
-  const stateDataFields = requireCheck(CALLBACK_CHECKS, 'callback-on-submit-state-data-fields');
+  const stateDataFields = requireCheck(ALL_CHECKS, 'callback-on-submit-state-data-fields');
   const runWith = (onSubmitSource: string | undefined): ReturnType<typeof stateDataFields.run> =>
     stateDataFields.run(
       makeAdyenPayload(

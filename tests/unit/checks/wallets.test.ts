@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runChecks } from '../../../src/checks/index';
-import { WALLET_CHECKS } from '../../../src/checks/wallets';
+import { ALL_CHECKS, runChecks } from '../../../src/checks/index';
 import { mergeFrames } from '../../../src/background/frame-merge';
 import { calculateHealthScore } from '../../../src/shared/health';
 import type {
@@ -14,6 +13,7 @@ import {
   makeScanPayload,
 } from '../../fixtures/makeScanPayload';
 
+const WALLET_CHECKS = ALL_CHECKS.filter(({ id }) => id.startsWith('wallet-'));
 const WALLET_ANALYTICS = { sdk: {}, rendered: [], paymentMethods: ['paywithgoogle'] } as const;
 const PASSING = { secureContext: true, paymentAllowed: true } as const;
 

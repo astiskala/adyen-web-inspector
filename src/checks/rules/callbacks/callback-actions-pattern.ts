@@ -1,0 +1,31 @@
+import { readOnSubmitSource } from '../../callback-source.js';
+import { defineCheck } from '../../define-check.js';
+import { callbackDocumentationUrl, unavailableSourceReason } from './shared.js';
+
+export const callbackActionsPattern = defineCheck({
+  id: 'callback-actions-pattern',
+  category: 'callbacks',
+  description: [
+    'For captured `onSubmit` source, passes when it recognises the v6 `actions.resolve()` or `actions.reject()` pattern in all observed handlers. Warns if it sees legacy component callbacks instead, and reports `info` if the pattern is unclear. Skips without applicable callback source.',
+  ],
+  outcomes: { pass: true, info: true, warn: 'medium', skip: true },
+  run: (payload, { attributes, skip, pass, warn, info }) => {
+    const onSubmit = readOnSubmitSource(payload, attributes.flow.value);
+    if (onSubmit.status === 'unavailable') {
+      return skip('Actions pattern check skipped.', unavailableSourceReason(onSubmit));
+    }
+    if (onSubmit.resolvesActions) {
+      return pass('onSubmit uses the v6 actions.resolve() / actions.reject() pattern.');
+    }
+    return onSubmit.usesComponentCallbacks
+      ? warn({
+          title:
+            'onSubmit appears to use v5-style component callbacks. Update to v6 actions pattern.',
+          detail: 'v6 adopts actions.resolve() / actions.reject() inside onSubmit.',
+          remediation:
+            'Migrate your onSubmit handler from the v5-style component callbacks to the v6 actions pattern.',
+          docsUrl: callbackDocumentationUrl(attributes, 'advanced'),
+        })
+      : info('Could not determine onSubmit callback pattern from static analysis.');
+  },
+});

@@ -332,6 +332,13 @@ export default defineConfig([
     },
   },
   {
+    // A rule file is named by its public check ID, which may abbreviate (env-, -src, -props).
+    files: ['src/checks/rules/**/*.ts'],
+    rules: {
+      'unicorn/name-replacements': ['error', { checkFilenames: false }],
+    },
+  },
+  {
     files: ['src/checks/page-policy.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...SEAM_SYNTAX],

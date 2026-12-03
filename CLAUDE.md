@@ -10,7 +10,7 @@ See [AGENTS.md](./AGENTS.md) for full project conventions, architecture, and cod
 
 ## Key Rules
 
-- Check modules are pure functions — no `chrome.*` calls, no side effects (lint-enforced).
+- Each rule is one file, `src/checks/rules/<category>/<id>.ts`, exporting one `defineCheck()` with its catalog description, declared outcomes, and runner; it is a pure function — no `chrome.*` calls, no side effects (lint-enforced). Run `pnpm docs:catalog` after changing a rule's description or outcomes.
 - Checks read checkout config via `readCheckoutField()`, response headers via `readDocumentHeader()`, and CSP via `readPagePolicy()`, never the raw slots or `documentHeaders` (lint-enforced), and read flavor, flow, environment, and region from the runner context's `attributes`.
 - Read Adyen URLs through `readAdyenEndpoint()` (`shared/adyen-endpoint.ts`) and checkout activity through `shared/checkout-signals.ts`; don't match Adyen hosts or checkout selectors elsewhere.
 - The Scan runs through the `ScanBrowser` port, which reports raw network traffic; test it with `createFakeScanBrowser()`, not Chrome mocks. Per-tab state, the badge, and the Scan lifecycle live in `tab-state.ts` behind its own port (`createFakeTabStateBrowser()` in tests), and every change publishes the tab's snapshot; the popup and panel follow it through a `TabStateClient` (`connectTabStateClient()` in tests).

@@ -7,9 +7,12 @@ in a finding instead opens remediation guidance from Adyen or another relevant s
 
 For example, [`security-csp-present`](#security-csp-present) explains why a report-only
 Content Security Policy can produce a warning even when a CSP header is visible. Each
-entry links to the TypeScript that makes the decision. Search that file for the rule ID
-to find the definition. The extension opens this catalog on `main`; for a specific release,
-switch to its `vX.Y.Z` tag in GitHub.
+entry's **Source** link opens the rule's own file, `src/checks/rules/<category>/<id>.ts`,
+which holds everything the rule reports: this explanation, its possible outcomes, and the
+logic that chooses between them, with each finding's title, detail, and remediation written
+where it is returned. To find the branch behind a finding you saw, search that file for its
+title. The extension opens this catalog on `main`; for a specific release, switch to its
+`vX.Y.Z` tag in GitHub.
 
 ## Browse checks
 
@@ -25,12 +28,16 @@ switch to its `vX.Y.Z` tag in GitHub.
 ## How to read a result
 
 - `fail`: a high-confidence issue in the browser evidence. `warn`: an important risk
-  or best-practice gap. These count against the health score.
+  or best-practice gap. These count against the health score. A warning is medium impact
+  unless its rule lists it as `warn` (high) or `warn` (low).
 - `notice`: either a **Low impact** recommendation or **Manual verification** when
   the scan cannot tell whether the setup is acceptable. Neither counts against the score.
 - `pass`: the observed evidence met the rule. `info`: an observation, not a verdict.
   `skip`: the rule does not apply or lacks evidence; see its reason in the report.
   Only passes, warnings, and failures enter the health score.
+
+Each rule's **Outcomes** list every result it can report, in that order:
+`pass`, `info`, `notice`, `warn`, `fail`, `skip`.
 
 The Inspector does not make a payment or inspect servers or Customer Area settings.
 A configuration field can be observed directly (captured options or a mounted component),
@@ -43,186 +50,157 @@ v5 mounted-tree evidence without a trusted v6+ version, prevents checks from run
 A version found only in bundle text does not gate the scan. Unknown support still runs
 the checks.
 
+<!-- Rule entries between the generated markers come from each rule's description and outcomes in src/checks/rules/. Edit them there, then run pnpm docs:catalog. -->
+
 ## SDK identity
+
+<!-- generated-rules: sdk-identity -->
 
 ### sdk-detected
 
-Reports `info` when the page shows SDK metadata, an Adyen-hosted SDK asset, captured or
-mounted checkout options, or SDK fields in checkout analytics. Fails without any of these
-signals. Inferred options alone do not count, and SDK presence need not mean checkout is mounted.
+Reports `info` when the page shows SDK metadata, an Adyen-hosted SDK asset, captured or mounted checkout options, or SDK fields in checkout analytics. Fails without any of these signals. Inferred options alone do not count, and SDK presence need not mean checkout is mounted.
 
-**Outcomes:** `info`, `fail` · [Source](../../src/checks/sdk-identity.ts)
+**Outcomes:** `info`, `fail` · [Source](../../src/checks/rules/sdk-identity/sdk-detected.ts)
 
 ### sdk-flavor
 
-Reports Drop-in, Components, Custom, or Unknown from checkout analytics and browser
-signals such as Drop-in markup and observed checkout options. An SDK loaded without
-checkout activity is not enough to identify the flavor.
+Reports Drop-in, Components, Custom, or Unknown from checkout analytics and browser signals such as Drop-in markup and observed checkout options. An SDK loaded without checkout activity is not enough to identify the flavor.
 
-**Outcomes:** `info` · [Source](../../src/checks/sdk-identity.ts)
+**Outcomes:** `info` · [Source](../../src/checks/rules/sdk-identity/sdk-flavor.ts)
 
 ### sdk-import-method
 
-Reports CDN or another Adyen-hosted script when the script URL identifies it.
-Unknown means the scan could not identify its source, not that it confirmed an npm import.
+Reports CDN or another Adyen-hosted script when the script URL identifies it. Unknown means the scan could not identify its source, not that it confirmed an npm import.
 
-**Outcomes:** `info` · [Source](../../src/checks/sdk-identity.ts)
+**Outcomes:** `info` · [Source](../../src/checks/rules/sdk-identity/sdk-import-method.ts)
 
 ### sdk-bundle-type
 
-Skips Adyen-hosted SDK scripts. For other builds it prefers SDK metadata over analytics.
-An `auto` or self-hosted `umd` bundle produces a low-impact notice. An analytics-only
-`eslegacy` signal is inconclusive because the `auto` bundle reports it too.
+Skips Adyen-hosted SDK scripts. For other builds it prefers SDK metadata over analytics. An `auto` or self-hosted `umd` bundle produces a low-impact notice. An analytics-only `eslegacy` signal is inconclusive because the `auto` bundle reports it too.
 
-**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/sdk-identity.ts)
+**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/rules/sdk-identity/sdk-bundle-type.ts)
 
 ### sdk-analytics
 
-Warns when an active Adyen checkout explicitly sets `analytics.enabled: false`.
-Initial SDK data can still be sent in v6; interaction and diagnostic events stop.
-Skips if the setting is only inferred or cannot be verified.
+Warns when an active Adyen checkout explicitly sets `analytics.enabled: false`. Initial SDK data can still be sent in v6; interaction and diagnostic events stop. Skips if the setting is only inferred or cannot be verified.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/sdk-identity.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/sdk-identity/sdk-analytics.ts)
 
 ### sdk-multi-init
 
-Warns when more than one distinct mounted checkout instance is observed, or, if the
-mount count is unavailable, when interception recorded more than one initialisation.
-A lifetime count can include SPA navigation; it does not show concurrent mounts.
+Warns when more than one distinct mounted checkout instance is observed, or, if the mount count is unavailable, when interception recorded more than one initialisation. A lifetime count can include SPA navigation; it does not show concurrent mounts.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/sdk-identity.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/sdk-identity/sdk-multi-init.ts)
 
 ### styling-css-custom-props
 
-Reports a low-impact notice when observed styles override Adyen CSS classes, even
-if they also use CSS custom properties. Passes for custom properties alone and
-skips when it sees neither kind of rule.
+Reports a low-impact notice when observed styles override Adyen CSS classes, even if they also use CSS custom properties. Passes for custom properties alone and skips when it sees neither kind of rule.
 
-**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/styling.ts)
+**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/rules/sdk-identity/styling-css-custom-props.ts)
+
+<!-- /generated-rules -->
 
 ## Version lifecycle
 
+<!-- generated-rules: version-lifecycle -->
+
 ### version-detected
 
-Warns when the running version could not be identified. Otherwise reports the version
-and, when known, what established it: SDK metadata, analytics, an Adyen SDK URL,
-or text in a same-origin bundle. The npm registry version is not the running version.
+Warns when the running version could not be identified. Otherwise reports the version and, when known, what established it: SDK metadata, analytics, an Adyen SDK URL, or text in a same-origin bundle. The npm registry version is not the running version.
 
-**Outcomes:** `info`, `warn` · [Source](../../src/checks/sdk-version.ts)
+**Outcomes:** `info`, `warn` · [Source](../../src/checks/rules/version-lifecycle/version-detected.ts)
 
 ### version-latest
 
-Compares the detected version with the latest npm release. If behind, a release older
-than six months warns, as do major drift and minor drift without a confirmed recent
-release. Patch drift and minor drift confirmed to be within six months give a low-impact
-notice. Skips if versions cannot be compared.
+Compares the detected version with the latest npm release. If behind, a release older than six months warns, as do major drift and minor drift without a confirmed recent release. Patch drift and minor drift confirmed to be within six months give a low-impact notice. Skips if versions cannot be compared.
 
-**Outcomes:** `pass`, `notice` (low), `warn`, `skip` · [Source](../../src/checks/sdk-version.ts)
+**Outcomes:** `pass`, `notice` (low), `warn`, `skip` · [Source](../../src/checks/rules/version-lifecycle/version-latest.ts)
 
 ### uplift-cobadged-version
 
-Fails below v6.16.0 for active Drop-in or Components with evidence of card checkout
-(such as a card form, secured fields, or analytics). No card evidence is required for
-Drop-in. Skips when the check does not apply or the minimum cannot be evaluated.
-This is one browser-visible Adyen Uplift requirement, not an Uplift certification.
+Fails below v6.16.0 for active Drop-in or Components with evidence of card checkout (such as a card form, secured fields, or analytics). No card evidence is required for Drop-in. Skips when the check does not apply or the minimum cannot be evaluated. This is one browser-visible Adyen Uplift requirement, not an Uplift certification.
 
-**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/sdk-version.ts)
+**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/rules/version-lifecycle/uplift-cobadged-version.ts)
 
 ### v6-deprecated-properties
 
-Warns when observed options set `setStatusAutomatically`, `showBrandsUnderCardNumber`,
-or `showFormInstruction`. It also flags `installmentOptions` or `paymentMethodsConfiguration`
-on AdyenCheckout; use Card or Drop-in configuration, respectively. It does not flag
-supported component placements. Skips without usable config evidence.
+Warns when observed options set `setStatusAutomatically`, `showBrandsUnderCardNumber`, or `showFormInstruction`. It also flags `installmentOptions` or `paymentMethodsConfiguration` on AdyenCheckout; use Card or Drop-in configuration, respectively. It does not flag supported component placements. Skips without usable config evidence.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/v6-deprecations.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/version-lifecycle/v6-deprecated-properties.ts)
 
 ### v6-deprecated-callbacks
 
-Warns on observed `onValid`, `onOrderCreated`, `onShippingChange`, or `onShopperDetails`
-handlers. The finding lists which ones it saw and their replacements where applicable.
-Skips without usable config evidence.
+Warns on observed `onValid`, `onOrderCreated`, `onShippingChange`, or `onShopperDetails` handlers. The finding lists which ones it saw and their replacements where applicable. Skips without usable config evidence.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/v6-deprecations.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/version-lifecycle/v6-deprecated-callbacks.ts)
+
+<!-- /generated-rules -->
 
 ## Environment
 
+<!-- generated-rules: environment -->
+
 ### env-cdn-mismatch
 
-Fails when the environment of the Adyen-hosted SDK assets and the checkout environment
-disagree on test vs. live. Live regions are compared by a separate check. Skips if
-either environment is unknown.
+Fails when the environment of the Adyen-hosted SDK assets and the checkout environment disagree on test vs. live. Live regions are compared by a [separate check](#env-region-mismatch). Skips if either environment is unknown.
 
-**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/environment.ts)
+**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/rules/environment/env-cdn-mismatch.ts)
 
 ### env-region-mismatch
 
-Warns at low impact when the Adyen CDN region differs from the checkout region,
-for latency and data-residency review. A regionless live CDN host means EU. Skips if
-either region is unknown.
+Warns at low impact when the Adyen CDN region differs from the checkout region, for latency and data-residency review. A regionless live CDN host means EU. Skips if either region is unknown.
 
-**Outcomes:** `pass`, `warn` (low), `skip` · [Source](../../src/checks/environment.ts)
+**Outcomes:** `pass`, `warn` (low), `skip` · [Source](../../src/checks/rules/environment/env-region-mismatch.ts)
 
 ### env-region
 
-Reports the live region from configuration or observed network evidence, or Unknown
-if neither establishes it. Skips for the test environment, which uses global endpoints.
+Reports the live region from configuration or observed network evidence, or Unknown if neither establishes it. Skips for the test environment, which uses global endpoints.
 
-**Outcomes:** `info`, `skip` · [Source](../../src/checks/environment.ts)
+**Outcomes:** `info`, `skip` · [Source](../../src/checks/rules/environment/env-region.ts)
 
 ### env-key-mismatch
 
-Fails if the client key prefix and observed Adyen API traffic disagree on test vs. live.
-Skips if the key was not observed, its environment is not recognised, or the
-API environment is unknown.
+Fails if the client key prefix and observed Adyen API traffic disagree on test vs. live. Skips if the key was not observed, its environment is not recognised, or the API environment is unknown.
 
-**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/environment.ts)
+**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/rules/environment/env-key-mismatch.ts)
 
 ### env-not-iframe
 
-Warns when checkout runs in a merchant iframe, including a cross-origin iframe with
-`redirectFromTopWhenInIframe` enabled. When that flag is enabled and the parent is
-same-origin or its origin is unknown, verify top-level redirects manually. Adyen's
-secured-fields iframes are not the checkout iframe this rule checks.
+Warns when checkout runs in a merchant iframe, including a cross-origin iframe with `redirectFromTopWhenInIframe` enabled. When that flag is enabled and the parent is same-origin or its origin is unknown, verify top-level redirects manually. Adyen's secured-fields iframes are not the checkout iframe this rule checks.
 
-**Outcomes:** `pass`, `warn`, `notice` (manual) · [Source](../../src/checks/environment.ts)
+**Outcomes:** `pass`, `notice` (manual), `warn` · [Source](../../src/checks/rules/environment/env-not-iframe.ts)
+
+<!-- /generated-rules -->
 
 ## Auth
 
+<!-- generated-rules: auth -->
+
 ### auth-client-key
 
-Warns if the observed key begins with `pub.v2.`, which identifies a deprecated
-origin key. Skips if no key is observed. Passing this check does not verify that the
-client key works; see [`auth-client-key-rejected`](#auth-client-key-rejected).
+Warns if the observed key begins with `pub.v2.`, which identifies a deprecated origin key. Skips if no key is observed. Passing this check does not verify that the client key works; see [`auth-client-key-rejected`](#auth-client-key-rejected).
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/auth.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/auth/auth-client-key.ts)
 
 ### auth-client-key-rejected
 
-Fails if an observed Adyen client-key-authenticated request returns HTTP 401 or 403.
-An invalid key, wrong environment, or missing allowed origin can cause this.
-If the scan has no status for an applicable request, it skips rather than assuming success.
+Fails if an observed Adyen client-key-authenticated request returns HTTP 401 or 403. An invalid key, wrong environment, or missing allowed origin can cause this. If the scan has no status for an applicable request, it skips rather than assuming success.
 
-**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/auth.ts)
+**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/rules/auth/auth-client-key-rejected.ts)
 
 ### auth-country-code
 
-Passes when the scan can read `countryCode` from checkout options or a mounted
-component. A verified missing field fails outside Sessions. In Sessions the server
-can supply it, so the same missing field instead needs manual verification.
-Inferred values and incomplete config also need review; no config evidence skips.
+Passes when the scan can read `countryCode` from checkout options or a mounted component. A verified missing field fails outside Sessions. In Sessions the server can supply it, so the same missing field instead needs manual verification. Inferred values and incomplete config also need review; no config evidence skips.
 
-**Outcomes:** `pass`, `fail`, `notice` (manual), `skip` · [Source](../../src/checks/auth.ts)
+**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/auth/auth-country-code.ts)
 
 ### auth-locale
 
-Checks the observed `locale` against built-in and configured custom translations.
-An exact match passes. A same-language fallback gives a low-impact notice because
-regional formatting can change. Fallback to `en-US` or a verified missing field
-outside Sessions warns. Inferred values, incomplete config, and a missing Sessions
-locale need manual review; no config evidence skips.
+Checks the observed `locale` against built-in and configured custom translations. An exact match passes. A same-language fallback gives a low-impact notice because regional formatting can change. Fallback to `en-US` or a verified missing field outside Sessions warns. Inferred values, incomplete config, and a missing Sessions locale need manual review; no config evidence skips.
 
-**Outcomes:** `pass`, `warn`, `notice` (low or manual), `skip` · [Source](../../src/checks/auth.ts)
+**Outcomes:** `pass`, `notice` (low or manual), `warn`, `skip` · [Source](../../src/checks/rules/auth/auth-locale.ts)
+
+<!-- /generated-rules -->
 
 ## Callbacks
 
@@ -231,365 +209,286 @@ source. It does not execute handlers. Source can be unavailable or truncated. In
 particular, a call in captured source does not prove every runtime path reaches it.
 See [callback source](../../src/checks/callback-source.ts) for how signals are read.
 
+<!-- generated-rules: callbacks -->
+
 ### flow-type
 
-Reports Sessions, Advanced, or Unknown from the scan's [flow inference](../../src/shared/implementation-attributes.ts).
-A registered `onSubmit` takes precedence over session signals; when both appear,
-[`callback-on-submit`](#callback-on-submit) explains why that combination matters.
+Reports Sessions, Advanced, or Unknown from the scan's [flow inference](../../src/shared/implementation-attributes.ts). A registered `onSubmit` takes precedence over session signals; when both appear, [`callback-on-submit`](#callback-on-submit) explains why that combination matters.
 
-**Outcomes:** `info` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `info` · [Source](../../src/checks/rules/callbacks/flow-type.ts)
 
 ### callback-on-submit
 
-Fails when `onSubmit` is verifiably absent outside Sessions. Warns if it is registered
-only on a component, or if session signals are also present: in that case `onSubmit`
-replaces the session's `/payments` handling. Skips for Sessions or when registration
-cannot be verified.
+Fails when `onSubmit` is verifiably absent outside Sessions. Warns if it is registered only on a component, or if session signals are also present: in that case `onSubmit` replaces the session's `/payments` handling. Skips for Sessions or when registration cannot be verified.
 
-**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-submit.ts)
 
 ### callback-on-submit-filtering
 
-Warns when captured source appears to branch by payment method or action code before
-submission without a clear catch-all. Truncated source or a visible v6 actions pattern
-without obvious filtering can still require manual verification. Skips when it has
-no applicable source.
+Warns when captured source appears to branch by payment method or action code before submission without a clear catch-all. Truncated source or a visible v6 actions pattern without obvious filtering can still require manual verification. Skips when it has no applicable source.
 
-**Outcomes:** `warn`, `notice` (manual), `info`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `info`, `notice` (manual), `warn`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-submit-filtering.ts)
 
 ### callback-on-submit-state-data
 
-Warns when browser code sets server-owned fields, such as `amount`, `merchantAccount`,
-`reference`, or `returnUrl`, alongside or into `state.data`. A whole-object handoff
-or truncated source calls for manual review of what the server actually sends to
-Adyen. Selected forwarding is informational here; a
-[separate check](#callback-on-submit-state-data-fields) looks for omitted SDK fields.
+Warns when browser code sets server-owned fields, such as `amount`, `merchantAccount`, `reference`, or `returnUrl`, alongside or into `state.data`. A whole-object handoff or truncated source calls for manual review of what the server actually sends to Adyen. Selected forwarding is informational here; a [separate check](#callback-on-submit-state-data-fields) looks for omitted SDK fields.
 
-Send SDK-produced payment data to your server. Construct `/payments` there from
-allowed fields and trusted order data. The scan cannot see that allowlist or verify
-what the server forwarded.
+Send SDK-produced payment data to your server. Construct `/payments` there from allowed fields and trusted order data. The scan cannot see that allowlist or verify what the server forwarded.
 
-The rule also checks `shopperReference`, `shopperInteraction`, `recurringProcessingModel`,
-`authenticationData`, `splits`, `additionalData`, `metadata`, `lineItems`, and `captureDelayHours`.
-It does not flag `channel`, `countryCode`, or `store` beside `state.data`, or nested SDK
-fields such as `bankAccount.countryCode`.
+The rule also checks `shopperReference`, `shopperInteraction`, `recurringProcessingModel`, `authenticationData`, `splits`, `additionalData`, `metadata`, `lineItems`, and `captureDelayHours`. It does not flag `channel`, `countryCode`, or `store` beside `state.data`, or nested SDK fields such as `bankAccount.countryCode`.
 
-**Outcomes:** `warn`, `notice` (manual), `info`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `info`, `notice` (manual), `warn`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-submit-state-data.ts)
 
 ### callback-on-submit-state-data-fields
 
-Warns when selective field reads appear to omit SDK fields needed for the observed
-methods or options. The finding names the reads and the missing fields. Skips whole-object
-forwarding or unavailable source; truncated source needs manual review and unclear
-forwarding is informational. See [expected fields](../../src/checks/state-data-fields.ts).
+Warns when selective field reads appear to omit SDK fields needed for the observed methods or options. The finding names the reads and the missing fields. Skips whole-object forwarding or unavailable source; truncated source needs manual review and unclear forwarding is informational. See [expected fields](../../src/checks/state-data-fields.ts).
 
-**Outcomes:** `pass`, `warn`, `notice` (manual), `info`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `pass`, `info`, `notice` (manual), `warn`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-submit-state-data-fields.ts)
 
 ### callback-on-additional-details
 
-Fails when this handler is verifiably absent outside Sessions. It handles follow-up
-data for actions such as 3DS. Component-only registration warns; Sessions or unverified
-registration skips.
+Fails when this handler is verifiably absent outside Sessions. It handles follow-up data for actions such as 3DS. Component-only registration warns; Sessions or unverified registration skips.
 
-**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-additional-details.ts)
 
 ### callback-on-payment-completed
 
-A verified missing success handler fails in Sessions and warns otherwise. Component-only
-registration warns; unverified registration skips. The handler updates shopper-facing
-UI, not the server's source of truth for fulfilment.
+A verified missing success handler fails in Sessions and warns otherwise. Component-only registration warns; unverified registration skips. The handler updates shopper-facing UI, not the server's source of truth for fulfilment.
 
-**Outcomes:** `pass`, `fail`, `warn`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-payment-completed.ts)
 
 ### callback-on-payment-failed
 
-A verified missing failure handler fails in Sessions and warns otherwise. Component-only
-registration warns; unverified registration skips. This is about shopper-facing
-handling of failed payments, not how your server reconciles them.
+A verified missing failure handler fails in Sessions and warns otherwise. Component-only registration warns; unverified registration skips. This is about shopper-facing handling of failed payments, not how your server reconciles them.
 
-**Outcomes:** `pass`, `fail`, `warn`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-payment-failed.ts)
 
 ### callback-on-error
 
-Fails when the technical error handler is verifiably absent. Component-only
-registration warns, and unverified registration skips.
+Fails when the technical error handler is verifiably absent. Component-only registration warns, and unverified registration skips.
 
-**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/rules/callbacks/callback-on-error.ts)
 
 ### callback-before-submit
 
-Warns if `beforeSubmit` is registered in Advanced flow, where it does not run.
-Component-only registration also warns. A verified absence is informational
-because the callback is optional; unverified registration skips.
+Warns if `beforeSubmit` is registered in Advanced flow, where it does not run. Component-only registration also warns. A verified absence is informational because the callback is optional; unverified registration skips.
 
-**Outcomes:** `pass`, `warn`, `info`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `pass`, `info`, `warn`, `skip` · [Source](../../src/checks/rules/callbacks/callback-before-submit.ts)
 
 ### callback-actions-pattern
 
-For captured `onSubmit` source, passes when it recognises the v6 `actions.resolve()`
-or `actions.reject()` pattern in all observed handlers. Warns if it sees legacy
-component callbacks instead, and reports `info` if the pattern is unclear.
-Skips without applicable callback source.
+For captured `onSubmit` source, passes when it recognises the v6 `actions.resolve()` or `actions.reject()` pattern in all observed handlers. Warns if it sees legacy component callbacks instead, and reports `info` if the pattern is unclear. Skips without applicable callback source.
 
-**Outcomes:** `pass`, `warn`, `info`, `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `pass`, `info`, `warn`, `skip` · [Source](../../src/checks/rules/callbacks/callback-actions-pattern.ts)
 
 ### callback-multiple-submissions
 
-Asks for manual verification if the scan sees no possible guard in applicable
-`onSubmit` or Sessions `beforeSubmit` source and cannot confirm that all rendered components
-show their own pay buttons. A possible guard or built-in buttons only is informational.
-If you also submit from a custom button, verify it stays disabled during submission.
+Asks for manual verification if the scan sees no possible guard in applicable `onSubmit` or Sessions `beforeSubmit` source and cannot confirm that all rendered components show their own pay buttons. A possible guard or built-in buttons only is informational. If you also submit from a custom button, verify it stays disabled during submission.
 
-**Outcomes:** `info`, `notice` (manual), `skip` · [Source](../../src/checks/callbacks.ts)
+**Outcomes:** `info`, `notice` (manual), `skip` · [Source](../../src/checks/rules/callbacks/callback-multiple-submissions.ts)
 
 ### callback-custom-pay-button-compatibility
 
-Fails for PayPal and warns for Klarna when the component's own pay button is hidden.
-The scan prefers what the component reported rendering, then the method configuration,
-then checkout-level `showPayButton` for a known offered method. Click to Pay keeps
-its own button regardless of that option. Skips without visibility evidence.
+Fails for PayPal and warns for Klarna when the component's own pay button is hidden. The scan prefers what the component reported rendering, then the method configuration, then checkout-level `showPayButton` for a known offered method ([evidence precedence](../../src/checks/pay-button.ts)). Click to Pay keeps its own button regardless of that option. Skips without visibility evidence.
 
-**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/callbacks.ts) · [Evidence precedence](../../src/checks/pay-button.ts)
+**Outcomes:** `pass`, `warn`, `fail`, `skip` · [Source](../../src/checks/rules/callbacks/callback-custom-pay-button-compatibility.ts)
+
+<!-- /generated-rules -->
 
 ## Risk
 
 These checks assess browser-visible signals, not account-side or server-side
 Adyen Uplift requirements.
 
+<!-- generated-rules: risk -->
+
 ### risk-df-iframe
 
-Warns at high impact when checkout is active but no Adyen device-fingerprint iframe
-or matching request was observed, including evidence recorded before the scan.
-Reload and scan again if it may have loaded and disappeared. Skips if checkout is
-inactive or risk collection was explicitly disabled.
+Warns at high impact when checkout is active but no Adyen device-fingerprint iframe or matching request was observed, including evidence recorded before the scan. Reload and scan again if it may have loaded and disappeared. Skips if checkout is inactive or risk collection was explicitly disabled.
 
-**Outcomes:** `pass`, `warn` (high), `skip` · [Source](../../src/checks/risk-module.ts)
+**Outcomes:** `pass`, `warn` (high), `skip` · [Source](../../src/checks/rules/risk/risk-df-iframe.ts)
 
 ### risk-module-not-disabled
 
-Warns at high impact when observed checkout options explicitly set `risk.enabled: false`.
-Skips if the scan cannot establish the setting. This does not check that collection
-actually ran; see [`risk-df-iframe`](#risk-df-iframe).
+Warns at high impact when observed checkout options explicitly set `risk.enabled: false`. Skips if the scan cannot establish the setting. This does not check that collection actually ran; see [`risk-df-iframe`](#risk-df-iframe).
 
-**Outcomes:** `pass`, `warn` (high), `skip` · [Source](../../src/checks/risk-module.ts)
+**Outcomes:** `pass`, `warn` (high), `skip` · [Source](../../src/checks/rules/risk/risk-module-not-disabled.ts)
 
 ### risk-card-holder-name
 
-Asks for manual review if a rendered new-card form lacks a cardholder name field,
-or if observed options disable it before a card form renders. Skips stored-card
-forms, identified Bancontact-only forms, and cases without usable form or config evidence.
+Asks for manual review if a rendered new-card form lacks a cardholder name field, or if observed options disable it before a card form renders. Skips stored-card forms, identified Bancontact-only forms, and cases without usable form or config evidence.
 
-**Outcomes:** `pass`, `notice` (manual), `skip` · [Source](../../src/checks/risk-module.ts)
+**Outcomes:** `pass`, `notice` (manual), `skip` · [Source](../../src/checks/rules/risk/risk-card-holder-name.ts)
+
+<!-- /generated-rules -->
 
 ## Security
 
 For checks that need response headers, see [how the scan reads headers and CSP](#header-and-content-security-policy-reading).
 Wallet checks have [their own evidence requirements](#wallet-scope).
 
+<!-- generated-rules: security -->
+
 ### security-https
 
-Fails when the document running live checkout does not use HTTPS. Skips when the
-environment is test or unknown. This check does not test the security of every
-ancestor frame; the wallet context checks use the browser's secure-context verdict.
+Fails when the document running live checkout does not use HTTPS. Skips when the environment is test or unknown. This check does not test the security of every ancestor frame; the wallet context checks use the browser's secure-context verdict.
 
-**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/security.ts)
+**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/rules/security/security-https.ts)
 
 ### security-sri-script
 
-Fails when an observed Adyen-hosted SDK script tag has an absent or empty `integrity`
-or `crossorigin` attribute. Skips without applicable script tags. It checks attribute
-presence, not whether the digest matches the bytes.
+Fails when an observed Adyen-hosted SDK script tag has an absent or empty `integrity` or `crossorigin` attribute. Skips without applicable script tags. It checks attribute presence, not whether the digest matches the bytes.
 
-**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/security.ts)
+**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/rules/security/security-sri-script.ts)
 
 ### security-sri-css
 
-Warns at high impact when an observed Adyen SDK stylesheet link lacks a nonempty
-`integrity` or `crossorigin` attribute. Skips without applicable links.
+Warns at high impact when an observed Adyen SDK stylesheet link lacks a nonempty `integrity` or `crossorigin` attribute. Skips without applicable links.
 
-**Outcomes:** `pass`, `warn` (high), `skip` · [Source](../../src/checks/security.ts)
+**Outcomes:** `pass`, `warn` (high), `skip` · [Source](../../src/checks/rules/security/security-sri-css.ts)
 
 ### security-referrer-policy
 
-Gives a low-impact notice if the last valid `Referrer-Policy` token is missing or
-not one of `strict-origin-when-cross-origin`, `strict-origin`, `no-referrer`, or `same-origin`.
-Skips if the response headers are unavailable.
+Gives a low-impact notice if the last valid `Referrer-Policy` token is missing or not one of `strict-origin-when-cross-origin`, `strict-origin`, `no-referrer`, or `same-origin`. Skips if the response headers are unavailable.
 
-**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/security.ts)
+**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/rules/security/security-referrer-policy.ts)
 
 ### security-x-content-type
 
-Gives a low-impact notice if the first `X-Content-Type-Options` value is not `nosniff`
-(case-insensitive), including when the header is absent. Skips if headers are unavailable.
+Gives a low-impact notice if the first `X-Content-Type-Options` value is not `nosniff` (case-insensitive), including when the header is absent. Skips if headers are unavailable.
 
-**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/security.ts)
+**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/rules/security/security-x-content-type.ts)
 
 ### security-xss-protection
 
-Gives a low-impact notice if the legacy `X-XSS-Protection` header is nonempty and
-not `0`. Modern protections should not depend on this filter. Skips if headers are
-unavailable.
+Gives a low-impact notice if the legacy `X-XSS-Protection` header is nonempty and not `0`. Modern protections should not depend on this filter. Skips if headers are unavailable.
 
-**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/security.ts)
+**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/rules/security/security-xss-protection.ts)
 
 ### security-hsts
 
-Gives a low-impact notice if a live checkout's response has no nonempty
-`Strict-Transport-Security` header. This is a presence check, not a check of the header's
-directives. Skips outside live and if headers are unavailable.
+Gives a low-impact notice if a live checkout's response has no nonempty `Strict-Transport-Security` header. This is a presence check, not a check of the header's directives. Skips outside live and if headers are unavailable.
 
-**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/security.ts)
+**Outcomes:** `pass`, `notice` (low), `skip` · [Source](../../src/checks/rules/security/security-hsts.ts)
 
 ### security-iframe-referrerpolicy
 
-Checks whether observed iframes with an Adyen URL have a nonempty `referrerpolicy`
-attribute. Missing attributes or no Adyen iframes are informational, not findings.
+Checks whether observed iframes with an Adyen URL have a nonempty `referrerpolicy` attribute. Missing attributes or no Adyen iframes are informational, not findings.
 
-**Outcomes:** `pass`, `info` · [Source](../../src/checks/security.ts)
+**Outcomes:** `pass`, `info` · [Source](../../src/checks/rules/security/security-iframe-referrerpolicy.ts)
 
 ### security-api-key-exposed
 
-Fails when page extraction flags a possible server-side Adyen API key in browser
-code. This is distinct from an Adyen client key, which is meant for the browser.
-A pass does not prove that no secret is present in the integration.
+Fails when page extraction flags a possible server-side Adyen API key in browser code. This is distinct from an Adyen client key, which is meant for the browser. A pass does not prove that no secret is present in the integration.
 
-**Outcomes:** `pass`, `fail` · [Source](../../src/checks/security.ts)
+**Outcomes:** `pass`, `fail` · [Source](../../src/checks/rules/security/security-api-key-exposed.ts)
 
 ### security-csp-present
 
-Warns when the checkout document has no enforced `Content-Security-Policy` header
-or applicable head meta policy. A `Content-Security-Policy-Report-Only` header is
-not enforcement. If the scan could not read the response headers, it skips instead.
+Warns when the checkout document has no enforced `Content-Security-Policy` header or applicable head meta policy. A `Content-Security-Policy-Report-Only` header is not enforcement. If the scan could not read the response headers, it skips instead.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/security-csp.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/security/security-csp-present.ts)
 
 ### security-csp-script-src
 
-Warns when any enforced policy appears to block an observed Adyen SDK script or a
-recognised payment-method script loaded by Adyen Web. A listed nonce or integrity hash
-can allow a script without a host match. Under `'strict-dynamic'`, an SDK script
-whose trust cannot be established from its attributes needs manual verification.
-The scan distinguishes an exact nonce match from one assumed on a refetched response.
+Warns when any enforced policy appears to block an observed Adyen SDK script or a recognised payment-method script loaded by Adyen Web. A listed nonce or integrity hash can allow a script without a host match. Under `'strict-dynamic'`, an SDK script whose trust cannot be established from its attributes needs manual verification. The scan distinguishes an exact nonce match from one assumed on a refetched response.
 
-**Outcomes:** `pass`, `warn`, `notice` (manual), `skip` · [Source](../../src/checks/security-csp.ts)
+**Outcomes:** `pass`, `notice` (manual), `warn`, `skip` · [Source](../../src/checks/rules/security/security-csp-script-src.ts)
 
 ### security-csp-frame-src
 
-Warns if any enforced policy would restrict arbitrary HTTPS issuer iframes required
-for 3DS. Also warns if neither `frame-src` nor `child-src` is declared, even if the
-fallback allows those frames. Skips without a known enforced policy.
+Warns if any enforced policy would restrict arbitrary HTTPS issuer iframes required for 3DS. Also warns if neither `frame-src` nor `child-src` is declared, even if the fallback allows those frames. Skips without a known enforced policy.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/security-csp.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/security/security-csp-frame-src.ts)
 
 ### security-csp-connect-src
 
-Warns if any enforced `connect-src` (or its `default-src` fallback) would block an
-Adyen Web request needed for the configured environment. It checks API, analytics,
-and applicable translations against specific URLs, so permitting only the Sessions
-path can still block another operation such as a BIN lookup. Skips without an
-enforced policy or a usable environment.
+Warns if any enforced `connect-src` (or its `default-src` fallback) would block an Adyen Web request needed for the configured environment. It checks API, analytics, and applicable translations against specific URLs, so permitting only the Sessions path can still block another operation such as a BIN lookup. Skips without an enforced policy or a usable environment.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/security-csp.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/security/security-csp-connect-src.ts)
 
 ### security-csp-img-src
 
-Warns at low impact if the checkout environment's CDN payment-method logos would be
-blocked by any enforced `img-src` (or its `default-src` fallback). Skips without an
-enforced policy or a usable environment.
+Warns at low impact if the checkout environment's CDN payment-method logos would be blocked by any enforced `img-src` (or its `default-src` fallback). Skips without an enforced policy or a usable environment.
 
-**Outcomes:** `pass`, `warn` (low), `skip` · [Source](../../src/checks/security-csp.ts)
+**Outcomes:** `pass`, `warn` (low), `skip` · [Source](../../src/checks/rules/security/security-csp-img-src.ts)
 
 ### security-csp-form-action
 
-Warns if an enforced `form-action` would restrict HTTPS destinations used for 3DS or
-POST redirects. With no `form-action` there is no restriction from this directive:
-it does not inherit `default-src`. Skips without a known enforced policy.
+Warns if an enforced `form-action` would restrict HTTPS destinations used for 3DS or POST redirects. With no `form-action` there is no restriction from this directive: it does not inherit `default-src`. Skips without a known enforced policy.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/security-csp.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/security/security-csp-form-action.ts)
 
 ### security-csp-frame-ancestors
 
-Warns if there is no effective anti-framing policy. Once enforced CSP declares
-`frame-ancestors`, `X-Frame-Options` does not override it; an unrestricted value
-still warns. Without `frame-ancestors`, the rule accepts `DENY` or `SAMEORIGIN`.
-If repeated, the `X-Frame-Options` values must agree.
+Warns if there is no effective anti-framing policy. Once enforced CSP declares `frame-ancestors`, `X-Frame-Options` does not override it; an unrestricted value still warns. Without `frame-ancestors`, the rule accepts `DENY` or `SAMEORIGIN`. If repeated, the `X-Frame-Options` values must agree.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/security-csp.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/security/security-csp-frame-ancestors.ts)
 
 ### security-csp-reporting
 
-Warns when enforced CSP declares `report-to` but there is no nonempty
-`Reporting-Endpoints` header. `report-uri`, no reporting, and report-only CSP with no
-enforced policy are informational. A pass does not verify endpoint delivery.
+Warns when enforced CSP declares `report-to` but there is no nonempty `Reporting-Endpoints` header. `report-uri`, no reporting, and report-only CSP with no enforced policy are informational. A pass does not verify endpoint delivery.
 
-**Outcomes:** `pass`, `warn`, `info`, `skip` · [Source](../../src/checks/security-csp.ts)
+**Outcomes:** `pass`, `info`, `warn`, `skip` · [Source](../../src/checks/rules/security/security-csp-reporting.ts)
 
 ### wallet-apple-pay-context
 
-Fails when any observed Apple Pay frame is not a secure context in Chrome.
-An embedded frame with denied payment permission is a request to verify in Safari,
-not an Apple Pay failure verdict. Unknown secure context also needs manual review.
+Fails when any observed Apple Pay frame is not a secure context in Chrome. An embedded frame with denied payment permission is a request to verify in Safari, not an Apple Pay failure verdict. Unknown secure context also needs manual review.
 
-**Outcomes:** `pass`, `fail`, `notice` (manual), `skip` · [Source](../../src/checks/wallets.ts)
+**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/security/wallet-apple-pay-context.ts)
 
 ### wallet-google-pay-context
 
-Fails if any observed Google Pay frame is insecure or the browser reports that
-payment permission is denied. Unknown context or permission needs manual verification.
-Check the checkout document and its embedding permissions, not just the top-level URL.
+Fails if any observed Google Pay frame is insecure or the browser reports that payment permission is denied. Unknown context or permission needs manual verification. Check the checkout document and its embedding permissions, not just the top-level URL.
 
-**Outcomes:** `pass`, `fail`, `notice` (manual), `skip` · [Source](../../src/checks/wallets.ts)
+**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/security/wallet-google-pay-context.ts)
 
 ### wallet-google-pay-script
 
-Fails on an observed CSP block of `pay.js` in a Google Pay frame. Other observed load
-errors need manual review. Passes only if all observed Google Pay frames report it
-loaded; an unobserved load is not a failure.
+Fails on an observed CSP block of `pay.js` in a Google Pay frame. Other observed load errors need manual review. Passes only if all observed Google Pay frames report it loaded; an unobserved load is not a failure.
 
-**Outcomes:** `pass`, `fail`, `notice` (manual), `skip` · [Source](../../src/checks/wallets.ts)
+**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/security/wallet-google-pay-script.ts)
+
+<!-- /generated-rules -->
 
 ## Third-party
 
 These checks match known script URLs in the checkout document; a pass is not a
 complete script inventory or a PCI compliance decision.
 
+<!-- generated-rules: third-party -->
+
 ### 3p-tag-manager
 
-A recognised tag-manager or Google tag loader gives a manual verification notice.
-The URL match does not show what the loader executes. Review authorisation,
-inventory, and integrity controls for checkout scripts.
+A recognised tag-manager or Google tag loader gives a manual verification notice. The URL match does not show what the loader executes. Review authorisation, inventory, and integrity controls for checkout scripts.
 
-**Outcomes:** `pass`, `notice` (manual) · [Source](../../src/checks/third-party-scripts.ts)
+**Outcomes:** `pass`, `notice` (manual) · [Source](../../src/checks/rules/third-party/3p-tag-manager.ts)
 
 ### 3p-session-replay
 
-Warns when a script URL matches a known session replay or screen recording vendor.
-It cannot tell from the URL whether recording was active or which fields were masked.
+Warns when a script URL matches a known session replay or screen recording vendor. It cannot tell from the URL whether recording was active or which fields were masked.
 
-**Outcomes:** `pass`, `warn` · [Source](../../src/checks/third-party-scripts.ts)
+**Outcomes:** `pass`, `warn` · [Source](../../src/checks/rules/third-party/3p-session-replay.ts)
 
 ### 3p-ad-pixels
 
-Warns when a script URL matches a known advertising or conversion pixel. The scan
-does not establish what the pixel collected. Review whether the checkout needs it.
+Warns when a script URL matches a known advertising or conversion pixel. The scan does not establish what the pixel collected. Review whether the checkout needs it.
 
-**Outcomes:** `pass`, `warn` · [Source](../../src/checks/third-party-scripts.ts)
+**Outcomes:** `pass`, `warn` · [Source](../../src/checks/rules/third-party/3p-ad-pixels.ts)
 
 ### 3p-no-sri
 
-Asks for manual verification when a recognised third-party script lacks a nonempty
-`integrity` attribute. Static versioned scripts can use fixed digests; changing
-loaders may need other integrity controls. The scan does not verify those controls.
+Asks for manual verification when a recognised third-party script lacks a nonempty `integrity` attribute. Static versioned scripts can use fixed digests; changing loaders may need other integrity controls. The scan does not verify those controls.
 
-**Outcomes:** `pass`, `notice` (manual) · [Source](../../src/checks/third-party-scripts.ts)
+**Outcomes:** `pass`, `notice` (manual) · [Source](../../src/checks/rules/third-party/3p-no-sri.ts)
 
 ### 3p-cookiebot-auto-blocking
 
-Warns when a Cookiebot loader from its `.com` or `.eu` consent host has
-`data-blockingmode="auto"` on a page showing Card, Custom Card secured fields, or
-Drop-in. It reports a potential interaction, not that fields were actually blocked.
+Warns when a Cookiebot loader from its `.com` or `.eu` consent host has `data-blockingmode="auto"` on a page showing Card, Custom Card secured fields, or Drop-in. It reports a potential interaction, not that fields were actually blocked.
 
-**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/third-party-scripts.ts)
+**Outcomes:** `pass`, `warn`, `skip` · [Source](../../src/checks/rules/third-party/3p-cookiebot-auto-blocking.ts)
+
+<!-- /generated-rules -->
 
 ## Header and Content-Security-Policy Reading
 
@@ -622,8 +521,16 @@ domain checker in DevTools runs separately and never affects the health score.
 
 ## Working on checks
 
-The [check layer](../../src/checks/index.ts) consumes scan evidence and produces
-check results without using the browser. It computes the SDK presence and
-implementation attributes once per scan. See [Writing a Check](../../CONTRIBUTING.md#writing-a-check)
-for the registration, evidence interfaces, and tests. Treat an ID as a public reference:
-it appears in saved results and exports and is used as the catalog anchor.
+Each rule is one file, [`src/checks/rules/<category>/<id>.ts`](../../src/checks/rules), that
+calls [`defineCheck()`](../../src/checks/define-check.ts) with its ID, category, catalog
+description, declared outcomes, and runner. A runner receives a helper only for each outcome
+its rule declares, so a rule cannot report a result its entry here does not list. Helpers
+that several rules in a category share live in that folder's `shared.ts`, and the readings
+of page policy, callback source, and pay button visibility live in
+[`src/checks/`](../../src/checks/index.ts).
+
+The [check layer](../../src/checks/index.ts) consumes scan evidence and produces check
+results without using the browser. It computes the SDK presence and implementation
+attributes once per scan. See [Writing a Check](../../CONTRIBUTING.md#writing-a-check) for
+the registration, evidence interfaces, and tests. Treat an ID as a public reference: it
+appears in saved results and exports and is used as the catalog anchor.

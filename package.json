@@ -31,6 +31,7 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "pnpm build && playwright test",
+    "docs:catalog": "vitest run tests/unit/docs/check-catalog.test.ts --update",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
     "knip": "knip && knip --production",
     "validate": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm depcruise && pnpm knip && pnpm test:coverage && pnpm test:integration",

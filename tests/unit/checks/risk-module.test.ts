@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RISK_CHECKS } from '../../../src/checks/risk-module';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeAdyenPayload,
   makeScanPayload,
@@ -12,8 +12,8 @@ import {
 import { DF_IFRAME_NAME } from '../../../src/shared/constants';
 import { requireCheck } from './requireCheck';
 
-const riskIframe = requireCheck(RISK_CHECKS, 'risk-df-iframe');
-const riskNotDisabled = requireCheck(RISK_CHECKS, 'risk-module-not-disabled');
+const riskIframe = requireCheck(ALL_CHECKS, 'risk-df-iframe');
+const riskNotDisabled = requireCheck(ALL_CHECKS, 'risk-module-not-disabled');
 
 describe('risk-df-iframe', () => {
   it('retains the fingerprint request fallback when the live iframe is gone', () => {
@@ -174,7 +174,7 @@ describe('component configuration fallback', () => {
 });
 
 describe('risk-card-holder-name', () => {
-  const riskHolderName = requireCheck(RISK_CHECKS, 'risk-card-holder-name');
+  const riskHolderName = requireCheck(ALL_CHECKS, 'risk-card-holder-name');
 
   it('skips Bancontact-only Drop-in markup without relying on analytics', () => {
     const payload = makeScanPayload({

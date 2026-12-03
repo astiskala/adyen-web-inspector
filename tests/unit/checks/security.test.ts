@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SECURITY_CHECKS } from '../../../src/checks/security';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeScanPayload,
   makeAdyenPayload,
@@ -13,21 +13,21 @@ import {
 } from '../../fixtures/makeScanPayload';
 import { requireCheck } from './requireCheck';
 
-const apiKeyExposed = requireCheck(SECURITY_CHECKS, 'security-api-key-exposed');
-const securityHttps = requireCheck(SECURITY_CHECKS, 'security-https');
-const sriScript = requireCheck(SECURITY_CHECKS, 'security-sri-script');
-const sriCss = requireCheck(SECURITY_CHECKS, 'security-sri-css');
-const referrerPolicy = requireCheck(SECURITY_CHECKS, 'security-referrer-policy');
-const xContentType = requireCheck(SECURITY_CHECKS, 'security-x-content-type');
+const apiKeyExposed = requireCheck(ALL_CHECKS, 'security-api-key-exposed');
+const securityHttps = requireCheck(ALL_CHECKS, 'security-https');
+const sriScript = requireCheck(ALL_CHECKS, 'security-sri-script');
+const sriCss = requireCheck(ALL_CHECKS, 'security-sri-css');
+const referrerPolicy = requireCheck(ALL_CHECKS, 'security-referrer-policy');
+const xContentType = requireCheck(ALL_CHECKS, 'security-x-content-type');
 
 function referrerPolicyOf(...values: string[]): string {
   const headers = values.map((value) => makeHeader('Referrer-Policy', value));
   return referrerPolicy.run(makeScanPayload({ documentHeaders: makeDocumentHeaders(headers) }))
     .severity;
 }
-const xssProtection = requireCheck(SECURITY_CHECKS, 'security-xss-protection');
-const hsts = requireCheck(SECURITY_CHECKS, 'security-hsts');
-const iframeReferrerPolicy = requireCheck(SECURITY_CHECKS, 'security-iframe-referrerpolicy');
+const xssProtection = requireCheck(ALL_CHECKS, 'security-xss-protection');
+const hsts = requireCheck(ALL_CHECKS, 'security-hsts');
+const iframeReferrerPolicy = requireCheck(ALL_CHECKS, 'security-iframe-referrerpolicy');
 
 describe('Security Checks', () => {
   describe('HTTPS', () => {

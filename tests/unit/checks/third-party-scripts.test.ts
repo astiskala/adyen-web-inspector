@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { THIRD_PARTY_CHECKS } from '../../../src/checks/third-party-scripts';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import { makeScanPayload, makeCheckoutPage } from '../../fixtures/makeScanPayload';
 import { requireCheck } from './requireCheck';
 
-const tagManager = requireCheck(THIRD_PARTY_CHECKS, '3p-tag-manager');
-const sessionReplay = requireCheck(THIRD_PARTY_CHECKS, '3p-session-replay');
-const adPixels = requireCheck(THIRD_PARTY_CHECKS, '3p-ad-pixels');
-const noSri = requireCheck(THIRD_PARTY_CHECKS, '3p-no-sri');
-const cookiebotAutoBlocking = requireCheck(THIRD_PARTY_CHECKS, '3p-cookiebot-auto-blocking');
+const tagManager = requireCheck(ALL_CHECKS, '3p-tag-manager');
+const sessionReplay = requireCheck(ALL_CHECKS, '3p-session-replay');
+const adPixels = requireCheck(ALL_CHECKS, '3p-ad-pixels');
+const noSri = requireCheck(ALL_CHECKS, '3p-no-sri');
+const cookiebotAutoBlocking = requireCheck(ALL_CHECKS, '3p-cookiebot-auto-blocking');
 
 function makeScriptPage(srcs: string[]): ReturnType<typeof makeCheckoutPage> {
   return makeCheckoutPage({

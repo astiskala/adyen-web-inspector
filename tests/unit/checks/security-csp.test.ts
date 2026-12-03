@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CSP_CHECKS } from '../../../src/checks/security-csp';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import type { CheckoutConfig, ScanPayload, ScriptTag } from '../../../src/shared/types';
 import {
   makeScanPayload,
@@ -11,14 +11,14 @@ import {
 } from '../../fixtures/makeScanPayload';
 import { requireCheck } from './requireCheck';
 
-const cspPresent = requireCheck(CSP_CHECKS, 'security-csp-present');
-const cspScriptSource = requireCheck(CSP_CHECKS, 'security-csp-script-src');
-const cspFrameSource = requireCheck(CSP_CHECKS, 'security-csp-frame-src');
-const cspConnectSource = requireCheck(CSP_CHECKS, 'security-csp-connect-src');
-const cspImgSource = requireCheck(CSP_CHECKS, 'security-csp-img-src');
-const cspFormAction = requireCheck(CSP_CHECKS, 'security-csp-form-action');
-const cspFrameAncestors = requireCheck(CSP_CHECKS, 'security-csp-frame-ancestors');
-const cspReporting = requireCheck(CSP_CHECKS, 'security-csp-reporting');
+const cspPresent = requireCheck(ALL_CHECKS, 'security-csp-present');
+const cspScriptSource = requireCheck(ALL_CHECKS, 'security-csp-script-src');
+const cspFrameSource = requireCheck(ALL_CHECKS, 'security-csp-frame-src');
+const cspConnectSource = requireCheck(ALL_CHECKS, 'security-csp-connect-src');
+const cspImgSource = requireCheck(ALL_CHECKS, 'security-csp-img-src');
+const cspFormAction = requireCheck(ALL_CHECKS, 'security-csp-form-action');
+const cspFrameAncestors = requireCheck(ALL_CHECKS, 'security-csp-frame-ancestors');
+const cspReporting = requireCheck(ALL_CHECKS, 'security-csp-reporting');
 
 describe('csp-present', () => {
   it('passes when CSP header is present', () => {

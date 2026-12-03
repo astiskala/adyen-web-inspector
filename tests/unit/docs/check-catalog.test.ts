@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { CheckOutcomes, DefinedCheck } from '../../../src/checks/define-check';
 import { ALL_CHECKS } from '../../../src/checks/index';
 import { checkCatalogUrl } from '../../../src/shared/check-catalog';
 import { runCheck } from '../checks/requireCheck';
@@ -11,54 +12,104 @@ import {
   UNAVAILABLE_DOCUMENT_HEADERS,
 } from '../../fixtures/makeScanPayload';
 
-const CATALOG_PATH = resolve(process.cwd(), 'docs/architecture/check-catalog.md');
+const ROOT = process.cwd();
+const CATALOG_PATH = resolve(ROOT, 'docs/architecture/check-catalog.md');
 const CATALOG = readFileSync(CATALOG_PATH, 'utf8');
-const CATALOG_LINES = CATALOG.split('\n');
+const RULES_DIRECTORY = resolve(ROOT, 'src/checks/rules');
+const GENERATED_BLOCK =
+  /(<!-- generated-rules: ([a-z-]+) -->\n)[\s\S]*?(<!-- \/generated-rules -->)/g;
+const OUTCOME_ORDER = ['pass', 'info', 'notice', 'warn', 'fail', 'skip'] as const;
 
-interface CatalogEntry {
-  readonly category: string;
-  readonly id: string;
-  readonly explanation: string;
-  readonly outcomes: readonly string[];
-  readonly source: string;
+function formatOutcome(
+  severity: string,
+  declared: NonNullable<CheckOutcomes['warn' | 'notice']> | true
+): string {
+  const label = `\`${severity}\``;
+  return declared === true || declared === 'medium'
+    ? label
+    : `${label} (${[declared].flat().join(' or ')})`;
 }
 
-function readEntries(): CatalogEntry[] {
-  return CATALOG.split(/^## /m)
-    .slice(1)
-    .flatMap((section) => {
-      const [heading = '', ...rules] = section.split(/^### /m);
-      const category = heading.split('\n')[0]?.toLowerCase().replaceAll(' ', '-') ?? '';
-      return rules.map((rule) => {
-        const [id = '', ...lines] = rule.split('\n');
-        const [explanation = '', references = ''] = lines.join('\n').split('\n**Outcomes:** ');
-        const [outcomes = ''] = references.split(' · ');
-        return {
-          category,
-          id,
-          explanation: explanation.trim(),
-          outcomes: outcomes.split(', '),
-          source: /\[Source\]\(([^)]+)\)/.exec(references)?.[1] ?? '',
-        };
-      });
-    });
+function formatOutcomes(outcomes: CheckOutcomes): string {
+  const labels: string[] = [];
+  for (const severity of OUTCOME_ORDER) {
+    const declared = outcomes[severity];
+    if (declared !== undefined) labels.push(formatOutcome(severity, declared));
+  }
+  return labels.join(', ');
 }
-
-const ENTRIES = readEntries();
 
 function byText(a: string, b: string): number {
   return a.localeCompare(b);
 }
 
+function sourcePath({ category, id }: DefinedCheck): string {
+  return `src/checks/rules/${category}/${id}.ts`;
+}
+
+/**
+Rule descriptions link repository files from the root; the catalog links them from docs/architecture/.
+*/
+function renderRule(check: DefinedCheck): string {
+  const description = check.description
+    .map((paragraph) => paragraph.replaceAll('](/', '](../../'))
+    .join('\n\n');
+  const outcomes = formatOutcomes(check.outcomes);
+  return `### ${check.id}\n\n${description}\n\n**Outcomes:** ${outcomes} · [Source](../../${sourcePath(check)})\n`;
+}
+
+function renderCatalog(markdown: string): string {
+  return markdown.replaceAll(
+    GENERATED_BLOCK,
+    (_block, open: string, category: string, close: string) => {
+      const rules = ALL_CHECKS.filter((check) => check.category === category).map(renderRule);
+      return `${open}\n${rules.join('\n')}\n${close}`;
+    }
+  );
+}
+
 describe('check catalog', () => {
-  it('documents each registered check exactly once in its category', () => {
-    expect(ENTRIES.map(({ id, category }) => `${category}/${id}`).toSorted(byText)).toEqual(
-      ALL_CHECKS.map(({ id, category }) => `${category}/${id}`).toSorted(byText)
-    );
-    expect(new Set(ENTRIES.map(({ id }) => id)).size).toBe(ENTRIES.length);
+  it('is generated from the rule definitions (run pnpm docs:catalog to update)', async () => {
+    await expect(renderCatalog(CATALOG)).toMatchFileSnapshot(CATALOG_PATH);
   });
 
-  it('links from each check ID to its catalog heading and from there to its implementation', () => {
+  it('has one generated block per category, under that category heading', () => {
+    const blocks = CATALOG.matchAll(GENERATED_BLOCK)
+      .map((match) => match[2] ?? '')
+      .toArray();
+    const categories = new Set(ALL_CHECKS.map(({ category }) => category));
+    expect(blocks.toSorted(byText)).toEqual([...categories].toSorted(byText));
+
+    for (const category of blocks) {
+      const before = CATALOG.slice(0, CATALOG.indexOf(`<!-- generated-rules: ${category} -->`));
+      const heading =
+        before
+          .match(/^## .+$/gm)
+          ?.at(-1)
+          ?.slice(3) ?? '';
+      expect(heading.toLowerCase().replaceAll(' ', '-'), category).toBe(category);
+    }
+  });
+
+  it('keeps each rule in its own file, named by its ID, in its category folder', () => {
+    for (const check of ALL_CHECKS) {
+      const source = readFileSync(resolve(ROOT, sourcePath(check)), 'utf8');
+      expect(source, check.id).toContain(`id: '${check.id}'`);
+      expect(source, check.id).toContain(`category: '${check.category}'`);
+      for (const paragraph of check.description) expect(paragraph.trim(), check.id).not.toBe('');
+    }
+
+    const registered = new Set(ALL_CHECKS.map(sourcePath));
+    for (const category of readdirSync(RULES_DIRECTORY)) {
+      const files = readdirSync(resolve(RULES_DIRECTORY, category));
+      for (const file of files) {
+        const path = `src/checks/rules/${category}/${file}`;
+        if (file !== 'shared.ts') expect(registered, path).toContain(path);
+      }
+    }
+  });
+
+  it('links from each check ID to its catalog heading', () => {
     for (const { id } of ALL_CHECKS) {
       const url = new URL(checkCatalogUrl(id));
       expect(url.origin).toBe('https://github.com');
@@ -66,35 +117,11 @@ describe('check catalog', () => {
         '/astiskala/adyen-web-inspector/blob/main/docs/architecture/check-catalog.md'
       );
       expect(url.hash).toBe(`#${id}`);
-      expect(CATALOG_LINES).toContain(`### ${id}`);
-    }
-
-    for (const entry of ENTRIES) {
-      expect(entry.explanation, entry.id).not.toBe('');
-      expect(entry.source, entry.id).toMatch(/^\.\.\/\.\.\/src\/checks\/[a-z\d-]+\.ts$/);
-      const source = readFileSync(resolve(dirname(CATALOG_PATH), entry.source), 'utf8');
-      const declaredIds = source
-        .matchAll(/\.add\(\s*'([a-z\d-]+)'/g)
-        .map((match) => match[1])
-        .toArray();
-      expect(declaredIds, entry.source).toContain(entry.id);
+      expect(CATALOG.split('\n')).toContain(`### ${id}`);
     }
   });
 
-  it('lists only valid, distinct outcomes and classifies every notice', () => {
-    for (const { id, outcomes } of ENTRIES) {
-      const severities = outcomes.map((outcome) => outcome.split(' ')[0]);
-      expect(new Set(severities).size, id).toBe(outcomes.length);
-      for (const outcome of outcomes) {
-        expect(outcome, id).toMatch(
-          /^(?:`(?:pass|fail|info|skip)`|`warn`(?: \((?:high|low)\))?|`notice` \((?:low|manual|low or manual)\))$/
-        );
-      }
-    }
-  });
-
-  it('covers severities and notice impact produced by representative scan evidence', () => {
-    const byId = new Map(ENTRIES.map((entry) => [entry.id, entry]));
+  it('reports only declared outcomes for representative scan evidence', () => {
     const payloads = [
       makeScanPayload(),
       makeAdyenPayload(),
@@ -108,18 +135,8 @@ describe('check catalog', () => {
         documentHeaders: UNAVAILABLE_DOCUMENT_HEADERS,
       }),
     ];
-
     for (const payload of payloads) {
-      for (const check of ALL_CHECKS) {
-        const result = runCheck(check, payload);
-        const match = byId
-          .get(check.id)
-          ?.outcomes.find((outcome) => outcome.startsWith(`\`${result.severity}\``));
-        expect(match, check.id).toBeDefined();
-        if (result.severity === 'notice') {
-          expect(match, check.id).toContain(result.impact === 'low' ? 'low' : 'manual');
-        }
-      }
+      for (const check of ALL_CHECKS) runCheck(check, payload);
     }
   });
 });

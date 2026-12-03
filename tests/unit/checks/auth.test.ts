@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AUTH_CHECKS } from '../../../src/checks/auth';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeScanPayload,
   makeAdyenPayload,
@@ -11,9 +11,9 @@ import {
 } from '../../fixtures/makeScanPayload';
 import { requireCheck } from './requireCheck';
 
-const authClientKey = requireCheck(AUTH_CHECKS, 'auth-client-key');
-const authCountryCode = requireCheck(AUTH_CHECKS, 'auth-country-code');
-const authLocale = requireCheck(AUTH_CHECKS, 'auth-locale');
+const authClientKey = requireCheck(ALL_CHECKS, 'auth-client-key');
+const authCountryCode = requireCheck(ALL_CHECKS, 'auth-country-code');
+const authLocale = requireCheck(ALL_CHECKS, 'auth-locale');
 
 describe('auth-client-key', () => {
   it('passes when a valid test_ client key is present', () => {
@@ -225,7 +225,7 @@ describe('component configuration fallback', () => {
 });
 
 describe('auth-client-key-rejected', () => {
-  const authKeyRejected = requireCheck(AUTH_CHECKS, 'auth-client-key-rejected');
+  const authKeyRejected = requireCheck(ALL_CHECKS, 'auth-client-key-rejected');
   const sessionsUrl =
     'https://checkoutshopper-test.adyen.com/checkoutshopper/v1/sessions/CS123/setup?clientKey=test_SECRETVALUE';
 

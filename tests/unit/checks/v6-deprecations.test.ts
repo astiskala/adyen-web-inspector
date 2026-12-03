@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { V6_DEPRECATION_CHECKS } from '../../../src/checks/v6-deprecations';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import { readCheckoutOptions } from '../../../src/shared/checkout-config-schema';
 import type { ScanPayload } from '../../../src/shared/types';
 import {
@@ -43,7 +43,7 @@ describe('v6 Deprecation Checks', () => {
   // ─── Deprecated Properties ────────────────────────────────────────────────
 
   describe('v6-deprecated-properties', () => {
-    const check = requireCheck(V6_DEPRECATION_CHECKS, 'v6-deprecated-properties');
+    const check = requireCheck(ALL_CHECKS, 'v6-deprecated-properties');
 
     it('skips when no config is available', () => {
       const result = check.run(noConfigPayload());
@@ -166,7 +166,7 @@ describe('v6 Deprecation Checks', () => {
   // ─── Deprecated Callbacks ─────────────────────────────────────────────────
 
   describe('v6-deprecated-callbacks', () => {
-    const check = requireCheck(V6_DEPRECATION_CHECKS, 'v6-deprecated-callbacks');
+    const check = requireCheck(ALL_CHECKS, 'v6-deprecated-callbacks');
 
     it('skips when no config is available', () => {
       const result = check.run(noConfigPayload());
@@ -246,7 +246,9 @@ describe('v6 Deprecation Checks', () => {
 
   // ─── Registration ─────────────────────────────────────────────────────────
 
-  it('exports exactly 2 v6 deprecation checks', () => {
+  const V6_DEPRECATION_CHECKS = ALL_CHECKS.filter(({ id }) => id.startsWith('v6-'));
+
+  it('registers exactly 2 v6 deprecation checks', () => {
     expect(V6_DEPRECATION_CHECKS).toHaveLength(2);
   });
 

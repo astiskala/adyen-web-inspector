@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SDK_IDENTITY_CHECKS } from '../../../src/checks/sdk-identity';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeScanPayload,
   makeAdyenPayload,
@@ -13,12 +13,12 @@ import {
 } from '../../fixtures/makeScanPayload';
 import { requireCheck } from './requireCheck';
 
-const sdkDetected = requireCheck(SDK_IDENTITY_CHECKS, 'sdk-detected');
-const sdkFlavor = requireCheck(SDK_IDENTITY_CHECKS, 'sdk-flavor');
-const sdkImportMethod = requireCheck(SDK_IDENTITY_CHECKS, 'sdk-import-method');
-const sdkBundleType = requireCheck(SDK_IDENTITY_CHECKS, 'sdk-bundle-type');
-const sdkAnalytics = requireCheck(SDK_IDENTITY_CHECKS, 'sdk-analytics');
-const sdkMultiInit = requireCheck(SDK_IDENTITY_CHECKS, 'sdk-multi-init');
+const sdkDetected = requireCheck(ALL_CHECKS, 'sdk-detected');
+const sdkFlavor = requireCheck(ALL_CHECKS, 'sdk-flavor');
+const sdkImportMethod = requireCheck(ALL_CHECKS, 'sdk-import-method');
+const sdkBundleType = requireCheck(ALL_CHECKS, 'sdk-bundle-type');
+const sdkAnalytics = requireCheck(ALL_CHECKS, 'sdk-analytics');
+const sdkMultiInit = requireCheck(ALL_CHECKS, 'sdk-multi-init');
 const ADVANCED_COMPONENTS_BUNDLE_DOC =
   'https://docs.adyen.com/online-payments/build-your-integration/advanced-flow?platform=Web&integration=Components#add';
 const SESSIONS_DROP_IN_BUNDLE_DOC =

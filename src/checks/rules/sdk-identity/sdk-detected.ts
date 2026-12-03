@@ -1,0 +1,21 @@
+import { defineCheck } from '../../define-check.js';
+
+export const sdkDetected = defineCheck({
+  id: 'sdk-detected',
+  category: 'sdk-identity',
+  description: [
+    'Reports `info` when the page shows SDK metadata, an Adyen-hosted SDK asset, captured or mounted checkout options, or SDK fields in checkout analytics. Fails without any of these signals. Inferred options alone do not count, and SDK presence need not mean checkout is mounted.',
+  ],
+  outcomes: { info: true, fail: true },
+  run: (_payload, { sdkPresence, info, fail }) =>
+    sdkPresence.detected
+      ? info('Adyen Web SDK detected on this page.')
+      : fail({
+          title: 'Adyen Web SDK was not detected on this page.',
+          detail:
+            'No SDK metadata, Adyen-hosted SDK script, captured or mounted checkout configuration, or checkout analytics SDK fields were found.',
+          remediation:
+            'Verify that the Adyen Web SDK is loaded and checkout has initialised, then scan again. For npm imports, exposeLibraryMetadata: true can help identify the SDK before checkout is mounted. For CDN imports, confirm that the script URL is from an Adyen-hosted domain.',
+          docsUrl: 'https://docs.adyen.com/online-payments/build-your-integration/',
+        }),
+});

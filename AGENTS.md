@@ -27,6 +27,7 @@ Adyen Web Inspector is a Chrome Manifest V3 extension that analyses adyen-web (D
 | `pnpm test:coverage`    | Unit tests with V8 coverage                                           |
 | `pnpm test:integration` | Integration tests (cross-module pipeline)                             |
 | `pnpm test:e2e`         | E2E tests (Playwright + Chromium)                                     |
+| `pnpm docs:catalog`     | Regenerate the check catalog's rule entries from `src/checks/rules/`  |
 | `pnpm validate`         | Typecheck, lint, format check, depcruise, knip, coverage, integration |
 
 Keep pnpm settings such as `overrides` and `allowBuilds` in `pnpm-workspace.yaml`. pnpm 10 ignores the `pnpm` field in `package.json`, so a lockfile regenerated with settings there silently drops the security overrides.
@@ -114,7 +115,9 @@ Allowed types: `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `test`, `ci`
 | Scan browser port         | `src/background/scan-browser.ts`                  | Port types the Scan needs from the browser                       |
 | Chrome scan adapter       | `src/background/chrome-scan-browser.ts`           | Chrome adapter for the port; document and script fetches         |
 | Network recorder          | `src/background/network-recorder.ts`              | Records raw responses and analytics bodies during scans          |
-| Check modules             | `src/checks/`                                     | Pure `Check` implementations                                     |
+| Rule definition           | `src/checks/define-check.ts`                      | `defineCheck()`: declared outcomes and the helpers runners get   |
+| Check rules               | `src/checks/rules/<category>/<id>.ts`             | One pure rule per file: description, outcomes, runner            |
+| Rule inventory            | `src/checks/index.ts`                             | `ALL_CHECKS` in result order, and `runChecks()`                  |
 | Page policy               | `src/checks/page-policy.ts`                       | Document header evidence and the enforced CSP for checks         |
 | Callback source           | `src/checks/callback-source.ts`                   | Reads captured onSubmit/beforeSubmit source for checks           |
 | Pay button visibility     | `src/checks/pay-button.ts`                        | Which button-required methods render without their button        |
@@ -159,7 +162,8 @@ Each seam names the gate that enforces it.
 - **Tab state client**: the popup and DevTools render a tab through `useScanLifecycle(target, client)`, which reads and follows the tab's snapshots through a `TabStateClient`, never `chrome.storage` or raw runtime messages. The popup and panel roots pass `chromeTabStateClient`; tests connect the real tab state with `connectTabStateClient()` from `tests/fixtures/inMemoryTabStateClient.ts`. _depcruise_ `tab-state-client-wired-by-views`; _ESLint_: the hook may not use `chrome`.
 - **SDK version**: `resolveVersionInfo()` in `src/shared/sdk-version.ts` owns version precedence, the Adyen URL and bundle patterns, and the release-date lookup, and records the signal in `VersionInfo.source`. The detector reads versions with `findSdkVersionInUrls()` from the same module. Minimum-version rules (the supported version, the Standard Drop-in and Uplift minimums, v6 deprecations) read `meetsMinimumVersion()` from `src/shared/version-utilities.ts`, which answers `met`, `unmet`, or `unknown` when a version cannot be read. _Tests_: `tests/unit/shared/sdk-version.test.ts` drives every signal through `resolveVersionInfo()`, with bundle text served in memory.
 - **Scan conclusions**: `runChecks(payload, checks)` in `src/checks/index.ts` is the only way checks run: it derives the SDK presence verdict and the implementation attributes once (`ScanConclusions`) and passes the same record to every `Check.run(payload, conclusions)`; the scan assessment stores it on the `ScanResult`. _Tests_: `scan-assessment.test.ts` asserts every check receives the stored record; check tests run through `requireCheck()`/`runCheck()` from `tests/unit/checks/requireCheck.ts`, and `makeScanResult()` takes its conclusions from `runChecks()`.
-- **Rule references**: `CheckReference` uses each result's stable ID to link to its catalog entry from the Detailed popup, panel, and report. This is separate from the finding's remediation link. _Tests_: `check-catalog.test.ts` checks that every ID resolves to a heading and that each entry points to the module that defines it.
+- **Rule definition**: every rule is one file, `src/checks/rules/<category>/<id>.ts`, named by its ID and exporting one `defineCheck()` call: its ID and category (typed against `CheckIdsByCategory`), its catalog `description`, its declared `outcomes` (for example `{ pass: true, warn: 'high', skip: true }`), and its runner. The runner's context holds a helper only for each declared severity, and each issue carries the impact declared for its severity, so a rule cannot report an outcome its catalog entry does not list; a notice that can be either impact declares both and names one per finding. Helpers that several rules in a category share live in that folder's `shared.ts`; other files there are rules. _Types_: an undeclared helper does not compile; _Tests_: `runCheck()` and `requireCheck()` in `tests/unit/checks/requireCheck.ts` assert every result against its rule's declaration, and `check-catalog.test.ts` checks that each registered rule sits in the file its ID names and every file there is registered.
+- **Rule references**: `CheckReference` uses each result's stable ID to link to its catalog entry from the Detailed popup, panel, and report. This is separate from the finding's remediation link. The catalog's rule entries are generated from each rule's description and outcomes into marked blocks, one per category, and each links to the rule's file; page prose around them is written by hand. _Tests_: `check-catalog.test.ts` regenerates the blocks and fails when the catalog differs (`pnpm docs:catalog` rewrites it), and checks that every ID resolves to a heading.
 - **SDK support**: `readSdkSupport()` in `src/shared/sdk-support.ts` applies the v6+ policy after version resolution. Metadata, analytics, script URL, and request URL versions are trusted; bundle-text versions are hints only and never gate. A trusted version below v6, or the legacy checkout `create()` API or v5 `_parentInstance` mounted tree without a trusted v6+ version, makes the Scan run no checks and store `ScanResult.sdkSupport` as unsupported. The popup and panel show the upgrade state without exports, the badge shows `!`, and a report receiving that result shows the same upgrade message. Unknown support still permits checks.
 - **Implementation attributes**: `readImplementationAttributes(payload)` holds the rules for flavor, flow, environment, region, import method, and checkout activity. Checks read them from the runner context (`(payload, { attributes }) => …`); views and reports read `ScanResult.attributes` (through `summarizeImplementation()` for display values), never the inference rules. _ESLint_: popup, DevTools, and the worker may not import `shared/implementation-attributes.ts`.
 - **SDK presence**: checks read it from the runner context (`{ sdkPresence }`); views and the badge read `ScanResult.sdkPresence`; they must not infer it from the `sdk-detected` check's severity. _ESLint_: popup, DevTools, and the worker may not reference `'sdk-detected'`.
@@ -207,28 +211,30 @@ Enforced by dependency-cruiser. **Do not violate these:**
 | `popup/`      | Quick summary UI                                     | Run checks directly, access `chrome.webRequest` |
 | `devtools/`   | Full inspection panel UI                             | Run checks directly, access `chrome.webRequest` |
 
-### Check Modules
+### Check Rules
 
-Every check in `src/checks/` is a **pure function** — synchronous, no side effects, no `chrome.*` API calls:
+Every rule is a **pure function** — synchronous, no side effects, no `chrome.*` API calls — defined in its own file, `src/checks/rules/<category>/<id>.ts`:
 
 ```typescript
-interface Check {
-  readonly id: CheckId;
-  readonly category: CheckCategory;
-  run: (payload: ScanPayload, conclusions: ScanConclusions) => CheckResult;
-}
+export const riskModuleNotDisabled = defineCheck({
+  id: 'risk-module-not-disabled',
+  category: 'risk',
+  description: ['Warns at high impact when observed checkout options explicitly set `risk.enabled: false`. …'],
+  outcomes: { pass: true, warn: 'high', skip: true },
+  run: (payload, { pass, warn, skip }) => { … },
+});
 ```
 
-Check-specific guidance:
+Rule-specific guidance:
 
+- The file name is the rule's ID, and the folder is its category. A merchant who follows the catalog's **Source** link lands on this file, so keep everything the rule reports in it: its description, outcomes, and the title, detail, remediation, and `docsUrl` of each finding written where it is returned. Name a string constant only when the rule repeats it; put helpers that several rules in the category share in that folder's `shared.ts`.
+- `description` is the rule's catalog entry, one string per paragraph: what evidence it reads, what each outcome means, and what it cannot verify. Link repository files by their path from the root (a link target such as `/src/checks/callback-source.ts`) and other rules by anchor (`#risk-df-iframe`). Run `pnpm docs:catalog` after changing a description or outcomes.
+- `outcomes` declares every severity the rule can report. `pass`, `info`, `fail`, and `skip` are `true` (a `fail` is always high impact); `warn` names its impact (`'medium'`, `'high'`, or `'low'`); `notice` names `'manual'` or `'low'`, or both (`['low', 'manual']`), in which case each `notice({ …, impact })` names one.
+- Runner helpers: `pass(title, detail?)`, `info(title, detail?)`, `skip(title, reason)`, and `fail`/`warn`/`notice({ title, detail?, remediation?, docsUrl? })`. Destructure them in the runner signature (`(payload, { pass, skip }) => …`); a shared helper that reports takes `Pick<CheckContext, 'pass' | 'skip'>`.
 - Read the scan conclusions — SDK presence and implementation attributes (flavor, flow, environment, region, import method, checkout activity) — from the runner context, `(payload, { sdkPresence, attributes, pass }) => …`, not by re-deriving them from the payload. Use `documentationIntegration(attributes)` from `checks/constants.ts` for Drop-in/Components docs links.
-- Export grouped arrays (for example `CSP_CHECKS`) from check files; do not export every individual check object.
-- Add each new ID under its category in `CheckIdsByCategory` in `src/shared/types.ts`. Register it in the corresponding module and ensure that module's check array is included in `src/checks/index.ts`.
-- Prefer `createRegistry()` context helpers in check runners: `pass()`, `fail()`, `warn()`, `notice()`, `skip()`, `info()`. Destructure them in the runner signature (`(payload, { pass, skip }) => …`).
-- Start each check module with a header naming the checks, their category ID, and their scope (see `risk-module.ts`), and declare the category once as `const CATEGORY = '…' as const`.
-- Keep static outcome text (titles, details, remediation, docs URLs) in the module's `STRINGS` table. Text that interpolates values stays inline, noted with a `// KEY stays inline (dynamic: …)` comment in the table. Short fragments composed into dynamic text may stay inline.
+- Add each new ID under its category in `CheckIdsByCategory` in `src/shared/types.ts`, and add the rule to `ALL_CHECKS` in `src/checks/index.ts`, whose order is the order results are listed in.
 - Severity set is: `pass`, `warn`, `fail`, `notice`, `info`, `skip`. Use `notice` for "cannot verify automatically" outcomes.
-- Keep `docs/architecture/check-catalog.md` in sync with code changes. Each check has a heading that is its exact ID (the extension links to it), an explanation of its evidence and outcomes, and a source link. `tests/unit/docs/check-catalog.test.ts` checks the inventory, category, anchors, source links, and representative outcomes; `tests/unit/docs/documentation.test.ts` checks local Markdown links, documented pnpm commands, README health tiers, and manifest/Sonar/package version parity.
+- `tests/unit/docs/check-catalog.test.ts` checks that the catalog matches the rules, that each rule is in the file its ID names, that IDs resolve to headings, and representative outcomes; `tests/unit/docs/documentation.test.ts` checks local Markdown links, documented pnpm commands, README health tiers, and manifest/Sonar/package version parity.
 
 ---
 
@@ -238,7 +244,7 @@ Check-specific guidance:
 
 - Location: `tests/unit/` (subdirectories: `background/`, `checks/`, `content/`, `devtools/`, `popup/`, `shared/`, `docs/`)
 - Framework: Vitest with jsdom
-- Fixtures: `tests/fixtures/makeScanPayload.ts` — use `makeScanPayload()`, `makeAdyenPayload()` (complete captured options), `makeCheckoutPage()` (the merged page on a payload), `makePageExtract()` (one frame's extraction; both take `observedConfig` with only the observed sources, such as `{ captured: makeCapturedConfig(…) }`), `makeCapturedConfig(options, complete?)`, `makeCheckoutConfig()`, `makeDocumentHeaders(headers?)` and `UNAVAILABLE_DOCUMENT_HEADERS`, `makeAdyenMetadata()`, `makeRequest()`, `makeHeader()`, `makeScanResult()` (derives the conclusions, health score, and Standard assessment from its payload and checks; the default payload exposes SDK metadata, so pass a payload without it for a scan that found no SDK). Run a check with `requireCheck(checks, id).run(payload)` or `runCheck(check, payload)`.
+- Fixtures: `tests/fixtures/makeScanPayload.ts` — use `makeScanPayload()`, `makeAdyenPayload()` (complete captured options), `makeCheckoutPage()` (the merged page on a payload), `makePageExtract()` (one frame's extraction; both take `observedConfig` with only the observed sources, such as `{ captured: makeCapturedConfig(…) }`), `makeCapturedConfig(options, complete?)`, `makeCheckoutConfig()`, `makeDocumentHeaders(headers?)` and `UNAVAILABLE_DOCUMENT_HEADERS`, `makeAdyenMetadata()`, `makeRequest()`, `makeHeader()`, `makeScanResult()` (derives the conclusions, health score, and Standard assessment from its payload and checks; the default payload exposes SDK metadata, so pass a payload without it for a scan that found no SDK). Run a check with `requireCheck(ALL_CHECKS, id).run(payload)` or `runCheck(check, payload)`; both fail the test when a result is not one of the rule's declared outcomes.
 - Scan tests: drive `runScan()` through `createFakeScanBrowser()` and `framesOf()` from `tests/fixtures/fakeScanBrowser.ts`, passing raw network traffic (`network: { responses, posts }`); assert on the returned `ScanResult` and the recorded port calls. Test traffic reading, document headers, and analytics through `runScan()`; test frame selection and field scope with `mergeFrames()` directly.
 - Tab state tests: drive `createTabState()` with `createFakeTabStateBrowser()` and a controllable scan function; assert on stored state, badges, and the published snapshots, including navigation while a Scan is pending.
 - Scan lifecycle hook tests: connect the real tab state with `connectTabStateClient()` from `tests/fixtures/inMemoryTabStateClient.ts` and render the hook; no `chrome` stubs are needed.
@@ -278,11 +284,12 @@ macOS has a **case-insensitive** filesystem. This means `popup.tsx` and `Popup.t
 
 When adding a new check:
 
-1. Add or extend a file in `src/checks/`
-2. Read checkout configuration with `readCheckoutField()` and choose a severity for each evidence state (`present`, `absent`, `unobserved`); read response headers with `readDocumentHeader()` and CSP with `readPagePolicy()`; read what an Adyen URL means with `readAdyenEndpoint()`; read flavor, flow, environment, and region from the context's `attributes`
-3. Add its stable ID to `CheckIdsByCategory`, register it in its module, and include the module's array in `index.ts` → `ALL_CHECKS`
-4. Add tests in `tests/unit/checks/` covering pass/fail/warn/skip states
-5. Add or update the rule's entry in `docs/architecture/check-catalog.md`, including its ID heading and source link
+1. Add its stable ID to `CheckIdsByCategory` in `src/shared/types.ts`
+2. Create `src/checks/rules/<category>/<id>.ts` with one `defineCheck()` call: its description, declared outcomes, and runner
+3. Read checkout configuration with `readCheckoutField()` and choose a severity for each evidence state (`present`, `absent`, `unobserved`); read response headers with `readDocumentHeader()` and CSP with `readPagePolicy()`; read what an Adyen URL means with `readAdyenEndpoint()`; read flavor, flow, environment, and region from the context's `attributes`
+4. Add the rule to `ALL_CHECKS` in `src/checks/index.ts`
+5. Add tests in `tests/unit/checks/` covering each declared outcome
+6. Run `pnpm docs:catalog` to generate its catalog entry
 
 When capturing a new checkout option:
 

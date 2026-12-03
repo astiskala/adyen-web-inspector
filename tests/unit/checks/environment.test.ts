@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ENVIRONMENT_CHECKS } from '../../../src/checks/environment';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeScanPayload,
   makeAdyenPayload,
@@ -10,11 +10,11 @@ import {
 } from '../../fixtures/makeScanPayload';
 import { requireCheck } from './requireCheck';
 
-const environmentRegion = requireCheck(ENVIRONMENT_CHECKS, 'env-region');
-const environmentCdnMismatch = requireCheck(ENVIRONMENT_CHECKS, 'env-cdn-mismatch');
-const environmentKeyMismatch = requireCheck(ENVIRONMENT_CHECKS, 'env-key-mismatch');
-const environmentNotIframe = requireCheck(ENVIRONMENT_CHECKS, 'env-not-iframe');
-const environmentRegionMismatch = requireCheck(ENVIRONMENT_CHECKS, 'env-region-mismatch');
+const environmentRegion = requireCheck(ALL_CHECKS, 'env-region');
+const environmentCdnMismatch = requireCheck(ALL_CHECKS, 'env-cdn-mismatch');
+const environmentKeyMismatch = requireCheck(ALL_CHECKS, 'env-key-mismatch');
+const environmentNotIframe = requireCheck(ALL_CHECKS, 'env-not-iframe');
+const environmentRegionMismatch = requireCheck(ALL_CHECKS, 'env-region-mismatch');
 
 describe('env-region', () => {
   it('skips region check in test environment', () => {

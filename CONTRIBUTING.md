@@ -106,7 +106,7 @@ Module boundaries are enforced by [dependency-cruiser](https://github.com/sverwe
 - `devtools/` may only import from `popup/components/` within `popup/`
 - `content/` cannot import from `background/`, `popup/`, or `devtools/`
 - `shared/` cannot import from any other layer
-- Check modules (`src/checks/`) may only import from `shared/` and other check modules; only the scan assessment imports their entry point in production
+- Check rules and their helpers (`src/checks/`) may only import from `shared/` and other check modules; only the scan assessment imports their entry point in production
 - The Scan (`scan-orchestrator.ts`, `scan-assessment.ts`, `frame-merge.ts`, `captured-traffic.ts`) reaches the browser only through the `ScanBrowser` port in `scan-browser.ts`, and the tab state (`tab-state.ts`) only through its `TabStateBrowser` port; only the service worker imports the Chrome adapters (`chrome-scan-browser.ts`, `chrome-tab-state-browser.ts`), and only the Chrome scan adapter imports the network recorder and npm registry
 - Only the popup and DevTools panel roots import the Chrome tab state client (`popup/components/chrome-tab-state-client.ts`)
 - The config field schema (`shared/checkout-config-schema.ts`), the Adyen endpoint reading (`shared/adyen-endpoint.ts`), and the port (`scan-browser.ts`) may import `shared/types.ts` only; the other shared modules that content scripts inline (capture record, configuration evidence, SDK presence, checkout signals) have their own allow-lists
@@ -131,43 +131,54 @@ Every check is a **pure function** — synchronous, no side effects, independent
 
 Read the SDK presence verdict and implementation attributes (integration flavor and flow, environment, region, import method, checkout activity) from the runner context's `sdkPresence` and `attributes`; the scan assessment concludes them once per scan and passes the same record to every check. Read checkout configuration with `readCheckoutField(payload, key)`. It returns `present` (with the value and its source: `captured`, `component`, or `inferred`, plus the `signal` for inferred values: `adyen-request` or `page-json`), `absent` (proven by AdyenCheckout options captured whole), or `unobserved` (with reason `no-config` or `partial-config`). Pass `{ includeInferred: false }` when inferred values must not count. Each check decides the severity for each state; only `absent` may justify a missing-field failure. Read response headers with `readDocumentHeader(payload, name)`, which returns `present`, `absent`, or `unavailable`; skip header checks when headers are unavailable.
 
-### 1. Create the check
+### 1. Create the rule
 
-Add or extend a module in [`src/checks/`](src/checks/index.ts). Each check implements:
-
-```typescript
-interface Check {
-  readonly id: CheckId;
-  readonly category: CheckCategory;
-  run: (payload: ScanPayload, conclusions: ScanConclusions) => CheckResult;
-}
-```
-
-Use the check registry helper (`createRegistry`) and the runner context helpers (`pass`, `fail`, `warn`, `notice`, `skip`, `info`):
+Each rule is one file, `src/checks/rules/<category>/<id>.ts`, named by its ID. Merchants reach it from the **Source** link of its [check catalog](docs/architecture/check-catalog.md) entry, so it holds everything the rule reports. Define it with [`defineCheck()`](src/checks/define-check.ts):
 
 ```typescript
-export const SECURITY_CHECKS = createRegistry('security')
-  .add('my-check', (_payload, { pass, fail }) => {
-    if (/* condition */) {
-      return fail('Explain the issue', 'Optional detail', 'How to fix', 'https://docs...');
+import { defineCheck } from '../../define-check.js';
+import { isLiveEnvironment } from './shared.js';
+
+export const securityHttps = defineCheck({
+  id: 'security-https',
+  category: 'security',
+  description: [
+    'Fails when the document running live checkout does not use HTTPS. Skips when the environment is test or unknown.',
+  ],
+  outcomes: { pass: true, fail: true, skip: true },
+  run: (payload, { attributes, pass, fail, skip }) => {
+    if (!isLiveEnvironment(attributes)) {
+      return skip('HTTPS check skipped.', 'Not required for test environment.');
     }
-    return pass('All good.');
-  })
-  .getChecks();
+    return payload.page.pageProtocol === 'https:'
+      ? pass('Live environment served over HTTPS.')
+      : fail({
+          title: 'Live environment must be served over HTTPS.',
+          detail: 'Payment pages on live environments must use HTTPS.',
+          remediation: 'Configure TLS/SSL on your server and redirect all HTTP requests to HTTPS.',
+          docsUrl: 'https://docs.adyen.com/development-resources/pci-dss-compliance-guide/',
+        });
+  },
+});
 ```
 
-### 2. Register the check
+- `description` becomes the rule's catalog entry, one string per paragraph. Explain what evidence it reads, what each outcome means, and what it cannot verify. Link repository files from the root (`/src/...`) and other rules by anchor (`#rule-id`).
+- `outcomes` declares every severity the rule can report, and the impact of each issue: `warn: 'medium' | 'high' | 'low'`, and `notice: 'manual' | 'low'`, or both as `['low', 'manual']`, in which case each `notice({ …, impact })` names one. A `fail` is always high impact.
+- The runner receives a helper only for each declared severity: `pass(title, detail?)`, `info(title, detail?)`, `skip(title, reason)`, and `fail`/`warn`/`notice({ title, detail?, remediation?, docsUrl? })`. Write each finding's text where it is returned, so a merchant can search the file for the title they saw.
+- Put helpers that several rules in a category share in that folder's `shared.ts`.
 
-Add the ID under its category in `CheckIdsByCategory` in `src/shared/types.ts`, then register the check in the appropriate module. `createRegistry` only accepts IDs belonging to that category. If you add a module, include its exported array in `ALL_CHECKS` in `src/checks/index.ts`.
+### 2. Register the rule
 
-Treat the ID as a public reference: it appears in JSON exports and is the catalog anchor. Keep warning or notice impact overrides beside the rule, using the `warnImpact` or `noticeImpact` policy when it applies to every outcome of that severity.
+Add the ID under its category in `CheckIdsByCategory` in `src/shared/types.ts`; `defineCheck()` only accepts IDs belonging to the rule's category. Then add the rule to `ALL_CHECKS` in `src/checks/index.ts`, whose order is the order results are listed in.
+
+Treat the ID as a public reference: it appears in JSON exports, is the catalog anchor, and names the rule's file.
 
 ### 3. Write tests
 
 Create or update a test file in `tests/unit/checks/`. Use the fixture factories from `tests/fixtures/makeScanPayload.ts`:
 
 ```typescript
-import { SECURITY_CHECKS } from '../../../src/checks/security';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeCapturedConfig,
   makeCheckoutConfig,
@@ -176,7 +187,7 @@ import {
 } from '../../fixtures/makeScanPayload';
 import { requireCheck } from './requireCheck';
 
-const httpsCheck = requireCheck(SECURITY_CHECKS, 'security-https');
+const httpsCheck = requireCheck(ALL_CHECKS, 'security-https');
 
 it('fails for live checkout over HTTP', () => {
   const payload = makeScanPayload({
@@ -189,13 +200,19 @@ it('fails for live checkout over HTTP', () => {
 });
 ```
 
+`requireCheck()` and `runCheck()` fail the test when a result is not one of the rule's declared outcomes, so cover each declared outcome.
+
 **Coverage target:** every file in `src/` needs 100% lines, statements, branches, and functions, enforced per file in CI. When a branch cannot be reached through the module's interface, remove it instead of excluding it from coverage.
 
-### 4. Update the check catalog
+### 4. Generate the catalog entry
 
-Add an entry under the rule's category in the [check catalog](docs/architecture/check-catalog.md). Use `### <id>` as the heading: the extension links to that exact anchor. Explain what evidence the rule reads, what triggers a finding, and what it cannot verify. List its outcomes (including notice impact) and link to its source.
+```bash
+pnpm docs:catalog
+```
 
-`tests/unit/docs/check-catalog.test.ts` checks that registered IDs have unique catalog entries in the right category and that each entry links to its defining module. It also checks documented outcomes against representative scan evidence. `tests/unit/docs/documentation.test.ts` checks local links, documented pnpm commands, README health tiers, and manifest/Sonar/package version parity.
+The [check catalog](docs/architecture/check-catalog.md)'s rule entries are generated from each rule's description and outcomes, under a `### <id>` heading the extension links to, with a link to the rule's file. Write page-level prose (category introductions, shared sections) by hand outside the generated blocks.
+
+`tests/unit/docs/check-catalog.test.ts` fails when the catalog differs from the rules, and checks that each rule is in the file its ID names. `tests/unit/docs/documentation.test.ts` checks local links, documented pnpm commands, README health tiers, and manifest/Sonar/package version parity.
 
 ---
 
@@ -256,7 +273,7 @@ GitHub Actions runs the full validation pipeline on every push and PR:
 11. `pnpm exec playwright test` (E2E against the build from step 9)
 12. Upload `dist/` as artifact
 
-A separate weekly workflow (`.github/workflows/links.yml`, also runnable on demand) checks that the documentation links in check modules are reachable, because those tests make live requests and are skipped in the normal test run.
+A separate weekly workflow (`.github/workflows/links.yml`, also runnable on demand) checks that the documentation links in check rules are reachable, because those tests make live requests and are skipped in the normal test run.
 
 ---
 

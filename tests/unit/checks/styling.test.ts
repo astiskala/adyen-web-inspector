@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { STYLING_CHECKS } from '../../../src/checks/styling';
+import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeAdyenPayload,
   makeCheckoutPage,
@@ -9,7 +9,7 @@ import {
 } from '../../fixtures/makeScanPayload';
 import { requireCheck } from './requireCheck';
 
-const cssCustomProperties = requireCheck(STYLING_CHECKS, 'styling-css-custom-props');
+const cssCustomProperties = requireCheck(ALL_CHECKS, 'styling-css-custom-props');
 
 describe('Styling Checks', () => {
   describe('styling-css-custom-props', () => {

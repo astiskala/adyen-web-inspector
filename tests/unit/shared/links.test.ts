@@ -15,7 +15,8 @@ function collectDocumentationUrls(): Set<string> {
   // Match URLs in docsUrl properties and string constant assignments.
   const urlPattern = /['"`](https?:\/\/[^'"`\s]+)['"`]/g;
 
-  for (const file of readdirSync(checksDirectory)) {
+  const files = readdirSync(checksDirectory, { recursive: true, encoding: 'utf8' });
+  for (const file of files) {
     if (!file.endsWith('.ts')) continue;
     const content = readFileSync(resolve(checksDirectory, file), 'utf8');
     for (const match of content.matchAll(urlPattern)) {
@@ -50,6 +51,10 @@ function isAllowedHost(url: string): boolean {
 }
 
 const urlsToTest = [...collectDocumentationUrls()].filter((url) => isAllowedHost(url));
+
+it('collects the documentation links of every rule', () => {
+  expect(urlsToTest).toContain('https://docs.adyen.com/risk-management/');
+});
 
 describe.skipIf(process.env['RUN_LINK_CHECKS'] === undefined)('Link Validation', () => {
   describe('Referenced Documentation Links', () => {

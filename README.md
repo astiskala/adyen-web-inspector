@@ -56,7 +56,7 @@ The inspector supports Adyen Web v6+. The Scan itself refuses inspection in both
 ### Why did a check report this?
 
 Follow the **Inspector rule** link in the Detailed popup, DevTools panel, or full report.
-The [check catalog](docs/architecture/check-catalog.md) explains the evidence and outcomes for each rule and links to its source.
+The [check catalog](docs/architecture/check-catalog.md) explains the evidence and outcomes for each rule and links to its source file, `src/checks/rules/<category>/<id>.ts`, where each finding's title is written next to the logic that returns it.
 If you have a JSON export, look up its `id` in the same catalog.
 Use **Read documentation** in a finding for remediation guidance.
 
@@ -100,7 +100,7 @@ Contributor workflow and coding conventions: [CONTRIBUTING.md](CONTRIBUTING.md)
 - `src/background/frame-merge.ts`: turns every frame's page extraction into the Checkout page.
 - `src/background/chrome-scan-browser.ts`: Chrome adapter for the browser port (tabs, scripting, webRequest, fetch).
 - `src/background/scan-assessment.ts`: payload assembly and assessment.
-- [`src/checks/`](src/checks/index.ts): pure check modules. The scan assessment calls the runner; the rules do not collect evidence or depend on Chrome.
+- [`src/checks/rules/`](src/checks/rules): one file per rule, `<category>/<id>.ts`, holding its catalog description, possible outcomes, and logic. [`src/checks/index.ts`](src/checks/index.ts) lists them; the scan assessment runs them, and they do not collect evidence or depend on Chrome.
 - `src/content/config-interceptor.ts`: MAIN-world config capture (CDN and NPM).
 - `src/content/detector.ts`: passive checkout activity detection.
 - `src/content/page-extractor.ts`: on-demand page-world extraction.
