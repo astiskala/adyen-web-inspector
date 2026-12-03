@@ -130,6 +130,15 @@
   margin-top: 10px;
 }
 
+.promptSummary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.promptSummary + * {
+  margin-top: 8px;
+}
+
 .about {
   display: grid;
   gap: 8px;

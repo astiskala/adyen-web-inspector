@@ -8,7 +8,7 @@ export const thirdPartySessionReplay = defineCheck({
   description: [
     'Warns when a script URL matches a known session replay or screen recording vendor. It cannot tell from the URL whether recording was active or which fields were masked.',
   ],
-  outcomes: { pass: true, warn: 'medium' },
+  outcomes: { pass: true, warn: { impact: 'medium', certainty: 'confirmed' } },
   run: (payload, { pass, warn }) => {
     const found = findThirdPartyScripts(payload, SESSION_REPLAY_PATTERNS);
     return found.length === 0

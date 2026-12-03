@@ -8,7 +8,12 @@ export const securityCspFrameSource = defineCheck({
   description: [
     'Warns at high impact if any enforced policy restricts arbitrary HTTPS issuer iframes required for 3D Secure. Gives a low-impact notice if neither `frame-src` nor `child-src` is declared, even if the fallback allows those frames. Skips without a known enforced policy.',
   ],
-  outcomes: { pass: true, notice: 'low', warn: 'high', skip: true },
+  outcomes: {
+    pass: true,
+    notice: 'low',
+    warn: { impact: 'high', certainty: 'confirmed' },
+    skip: true,
+  },
   run: (payload, context) => {
     const { warn, notice, pass } = context;
     const policy = readPagePolicy(payload);

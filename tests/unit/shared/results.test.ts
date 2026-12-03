@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getImpactLevel, IMPACT_LABELS } from '../../../src/shared/results';
+import { getCertainty, getImpactLevel, IMPACT_LABELS, isIssue } from '../../../src/shared/results';
 import type { CheckResult } from '../../../src/shared/types';
 
 function makeCheck(overrides: Partial<CheckResult> = {}): CheckResult {
@@ -49,5 +49,28 @@ describe('notice impact mapping', () => {
     });
 
     expect(getImpactLevel(check)).toBe('manual');
+  });
+});
+
+function certaintyOf(overrides: Partial<CheckResult>): string {
+  const check = makeCheck(overrides);
+  if (!isIssue(check)) throw new Error('Expected an issue.');
+  return getCertainty(check);
+}
+
+describe('issue certainty', () => {
+  it('takes a warning at the certainty its rule declares', () => {
+    expect(certaintyOf({ severity: 'warn', certainty: 'confirmed' })).toBe('confirmed');
+    expect(certaintyOf({ severity: 'warn', certainty: 'suspected' })).toBe('suspected');
+  });
+
+  it('suspects a warning stored before rules declared certainty', () => {
+    expect(certaintyOf({ severity: 'warn' })).toBe('suspected');
+  });
+
+  it('confirms a failure and a low-impact notice, and suspects a finding to verify manually', () => {
+    expect(certaintyOf({ severity: 'fail' })).toBe('confirmed');
+    expect(certaintyOf({ severity: 'notice', impact: 'low' })).toBe('confirmed');
+    expect(certaintyOf({ severity: 'notice' })).toBe('suspected');
   });
 });

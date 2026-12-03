@@ -89,6 +89,7 @@ describe('issue rows', () => {
       title: 'Country code missing',
       impact: 'High impact',
       impactLevel: 'high',
+      certainty: 'confirmed',
       detail: 'No countryCode in config',
       observed: null,
       remediation:

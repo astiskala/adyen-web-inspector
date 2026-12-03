@@ -8,7 +8,12 @@ export const callbackActionsPattern = defineCheck({
   description: [
     'For captured `onSubmit` source, passes when it recognizes the v6 `actions.resolve()` or `actions.reject()` pattern in all observed handlers. Warns if it sees legacy component callbacks instead, and reports `info` if the pattern is unclear. Skips without applicable callback source.',
   ],
-  outcomes: { pass: true, info: true, warn: 'medium', skip: true },
+  outcomes: {
+    pass: true,
+    info: true,
+    warn: { impact: 'medium', certainty: 'suspected' },
+    skip: true,
+  },
   run: (payload, context) => {
     const { attributes, pass, warn, info } = context;
     const onSubmit = readOnSubmitSource(payload, attributes.flow.value);

@@ -8,6 +8,7 @@ import {
 } from '../../popup/components/useScanLifecycle.js';
 import { chromeReportBrowser } from '../../popup/components/chrome-report-browser.js';
 import { EmptyState } from '../../popup/components/EmptyState.js';
+import { FixPromptButton } from '../../popup/components/FixPromptButton.js';
 import { VersionOutdated } from '../../popup/components/VersionOutdated.js';
 import { InspectorIcon } from '../../popup/components/InspectorIcon.js';
 import { describeFindings, HealthTier } from '../../popup/components/HealthScore.js';
@@ -16,7 +17,7 @@ import { useTheme } from '../../popup/components/useTheme.js';
 import { formatScannedAt } from '../../shared/export-metadata.js';
 import { compareScans, sdkNotDetectedGuidance } from '../../shared/export-report.js';
 import { describeScanFailure } from '../../shared/messages.js';
-import { exportJson, openReport } from '../../shared/report-export.js';
+import { copyFixPrompt, exportJson, openReport } from '../../shared/report-export.js';
 import type { ScanResult } from '../../shared/types.js';
 import { describeError } from '../../shared/utilities.js';
 import {
@@ -57,6 +58,10 @@ function getInspectedTabId(): number {
 }
 
 const inspectedTab = { getTabId: getInspectedTabId } as const;
+
+async function copyPrompt(result: ScanResult): Promise<void> {
+  await copyFixPrompt(result, chromeReportBrowser);
+}
 
 function isContextInvalidated(error: unknown): boolean {
   return describeError(error).includes(CONTEXT_INVALIDATED_ERROR_TEXT);
@@ -296,6 +301,7 @@ function PanelToolbar({
           />
           <span>Include raw evidence</span>
         </label>
+        <FixPromptButton key={result?.scannedAt} result={result} onCopy={copyPrompt} />
         {result?.attributes.checkoutActivity === true && (
           <div class={s('toolbarScore')}>
             <HealthTier tier={result.health.tier} />
@@ -311,7 +317,7 @@ function PanelToolbar({
         )}
         <p class="scanStamp">
           Exports redact URL query values, the client key, and callback source unless raw evidence
-          is included.
+          is included. The fix prompt is always redacted.
         </p>
       </div>
     </>

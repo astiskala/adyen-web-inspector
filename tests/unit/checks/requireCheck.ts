@@ -26,12 +26,14 @@ function declaredImpacts(
   const declared = outcomes[severity];
   if (declared === undefined) return [];
   if (severity === 'fail') return ['high'];
+  if (typeof declared === 'object' && 'impact' in declared) return [declared.impact];
   return declared === true ? [undefined] : [declared].flat();
 }
 
 /**
 Runs a check the way a scan does, with the conclusions drawn from the payload, and asserts
-that the result is one of the outcomes the rule declares (and the catalog publishes).
+that the result is one of the outcomes the rule declares (and the catalog publishes), with a
+certainty its warnings declare.
 */
 export function runCheck(check: DefinedCheck, payload: ScanPayload): CheckResult {
   const [result] = runChecks(payload, [check]).results;
@@ -40,6 +42,10 @@ export function runCheck(check: DefinedCheck, payload: ScanPayload): CheckResult
     declaredImpacts(check.outcomes, result.severity),
     `${check.id} reported an undeclared outcome: ${result.severity} (${result.impact ?? 'no impact'})`
   ).toContain(result.impact);
+  expect(
+    result.severity === 'warn' ? [check.outcomes.warn?.certainty].flat() : [undefined],
+    `${check.id} reported an undeclared certainty: ${result.certainty ?? 'none'}`
+  ).toContain(result.certainty);
   return result;
 }
 

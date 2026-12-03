@@ -14,7 +14,12 @@ export const callbackOnError = defineCheck({
   description: [
     'Warns when the technical error handler is verifiably absent. Adyen documents `onError` as optional, so this is a best-practice gap, not a failure. Component-only registration gives a low-impact notice, and unverified registration skips.',
   ],
-  outcomes: { pass: true, notice: 'low', warn: 'medium', skip: true },
+  outcomes: {
+    pass: true,
+    notice: 'low',
+    warn: { impact: 'medium', certainty: 'confirmed' },
+    skip: true,
+  },
   run: (payload, context) => {
     const { attributes, warn, unverified } = context;
     const evidence = readCallback(payload, 'onError');

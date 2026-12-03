@@ -13,7 +13,12 @@ export const callbackOnSubmitStateData = defineCheck({
     'Send SDK-produced payment data to your server. Construct `/payments` there from allowed fields and trusted order data. The scan cannot see that allowlist or verify what the server forwarded.',
     'The rule also checks `shopperReference`, `shopperInteraction`, `recurringProcessingModel`, `authenticationData`, `splits`, `additionalData`, `metadata`, `lineItems`, and `captureDelayHours`. It does not flag `channel`, `countryCode`, or `store` beside `state.data`, or nested SDK fields such as `bankAccount.countryCode`.',
   ],
-  outcomes: { info: true, notice: 'manual', warn: 'medium', skip: true },
+  outcomes: {
+    info: true,
+    notice: 'manual',
+    warn: { impact: 'medium', certainty: 'suspected' },
+    skip: true,
+  },
   run: (payload, context) => {
     const { attributes, warn, notice, info } = context;
     const onSubmit = readOnSubmitSource(payload, attributes.flow.value);

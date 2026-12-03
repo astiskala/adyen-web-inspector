@@ -6,7 +6,12 @@ export const sdkMultiInit = defineCheck({
   description: [
     'Warns when more than one distinct mounted checkout instance is observed. If the mount count is unavailable and interception recorded more than one initialization, asks for manual verification instead: a lifetime count can include SPA navigation and does not show concurrent mounts.',
   ],
-  outcomes: { pass: true, notice: 'manual', warn: 'medium', skip: true },
+  outcomes: {
+    pass: true,
+    notice: 'manual',
+    warn: { impact: 'medium', certainty: 'confirmed' },
+    skip: true,
+  },
   run: (payload, { pass, notice, warn, unverified }) => {
     const hasMountedCount = payload.page.componentMountCount !== undefined;
     const initCount = payload.page.componentMountCount ?? payload.page.checkoutInitCount;

@@ -10,7 +10,7 @@ export const thirdPartyCookiebotAutoBlocking = defineCheck({
   description: [
     'Warns when a Cookiebot loader from its `.com` or `.eu` consent host has `data-blockingmode="auto"` on a page showing Card, Custom Card secured fields, or Drop-in. It reports a potential interaction, not that fields were actually blocked.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, warn: { impact: 'medium', certainty: 'confirmed' }, skip: true },
   run: (payload, { skip, pass, warn }) => {
     const { page } = payload;
     if (!hasCardCheckout(payload) && page.hasDropinDOM !== true) {

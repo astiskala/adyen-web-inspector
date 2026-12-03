@@ -36,7 +36,7 @@ describe('env-not-iframe', () => {
       page: makeCheckoutPage({ checkoutInIframe: true }),
     });
     const result = environmentNotIframe.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'warn', certainty: 'suspected' });
     expect(result.detail).toContain('redirect');
     expect(result.detail).toContain('different domain');
     expect(result.remediation).toContain('redirectFromTopWhenInIframe');
@@ -53,7 +53,7 @@ describe('env-not-iframe', () => {
 
   it('warns that redirectFromTopWhenInIframe has no effect in a cross-origin frame', () => {
     const result = environmentNotIframe.run(topRedirectPayload(false));
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'warn', certainty: 'confirmed' });
     expect(result.title).toContain('no effect');
   });
 

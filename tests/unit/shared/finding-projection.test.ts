@@ -189,6 +189,7 @@ describe('buildFindingProjection', () => {
         metadata: { extensionVersion: '1', browser: 'Test' },
         onExportJson: () => {},
         onExportPdf: () => {},
+        onCopyFixPrompt: async () => {},
       }),
       host
     );

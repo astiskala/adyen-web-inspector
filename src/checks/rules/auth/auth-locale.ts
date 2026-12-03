@@ -15,7 +15,12 @@ From this version, Adyen Web formats amounts and dates for the requested locale,
 */
 const FORMATS_REQUESTED_LOCALE_SINCE = '6.47.0';
 
-const OUTCOMES = { pass: true, notice: ['low', 'manual'], warn: 'medium', skip: true } as const;
+const OUTCOMES = {
+  pass: true,
+  notice: ['low', 'manual'],
+  warn: { impact: 'medium', certainty: 'confirmed' },
+  skip: true,
+} as const;
 type Context = CheckContext<typeof OUTCOMES>;
 
 /**

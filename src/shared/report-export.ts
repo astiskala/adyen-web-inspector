@@ -4,13 +4,15 @@ stores the result under a one-time token, opens the report page, and lets
 that page take the result out of shared storage exactly once; the page keeps
 it for its own tab, so a reload shows the report again. The JSON export
 downloads the report data. Exports are redacted for sharing unless the user
-asks for the raw evidence. Views and the report page reach the browser only
+asks for the raw evidence; the fix prompt, which is copied for a coding
+agent, is always redacted. Views and the report page reach the browser only
 through a `ReportBrowser`: Chrome in production, in memory in tests.
 */
 
 import { describeBrowser, exportFileStem, type ReportMetadata } from './export-metadata.js';
 import { buildJsonExport } from './export-json.js';
 import { redactScanResult } from './export-redaction.js';
+import { buildFixPrompt } from './fix-prompt.js';
 import type { CheckId, ScanResult } from './types.js';
 import { isScanResult } from './utilities.js';
 
@@ -58,6 +60,10 @@ export interface ReportBrowser {
   Saves text as a downloaded file.
   */
   readonly download: (filename: string, text: string, type: string) => void;
+  /**
+  Puts text on the clipboard; rejects when the browser does not allow it.
+  */
+  readonly copy: (text: string) => Promise<void>;
   readonly newToken: () => string;
   /**
   Current time in Unix milliseconds.
@@ -187,4 +193,14 @@ export function exportJson(result: ScanResult, browser: ReportBrowser, isRaw = f
     JSON.stringify(data, null, 2),
     'application/json'
   );
+}
+
+/**
+Copies the fix prompt for the result's findings to the clipboard. Rejects
+when the scan has nothing to fix or the clipboard cannot be written.
+*/
+export async function copyFixPrompt(result: ScanResult, browser: ReportBrowser): Promise<void> {
+  const prompt = buildFixPrompt(result);
+  if (prompt === null) throw new Error('This scan has no findings to fix.');
+  await browser.copy(prompt);
 }

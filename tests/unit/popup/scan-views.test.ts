@@ -73,6 +73,15 @@ function findButton(label: string): HTMLButtonElement | undefined {
   return [...harness.host.querySelectorAll('button')].find((b) => b.textContent.trim() === label);
 }
 
+/**
+What the view's status regions say, in document order.
+*/
+function statusText(): string {
+  return [...harness.host.querySelectorAll('[role="status"]')]
+    .map((status) => status.textContent)
+    .join(' ');
+}
+
 async function clickButton(label: string): Promise<void> {
   const button = findButton(label);
   expect(button).toBeDefined();
@@ -273,9 +282,7 @@ describe('scan views', () => {
     await mount(View);
 
     await vi.waitFor(() => {
-      expect(harness.host.querySelector('[role="status"]')?.textContent).toContain(
-        'This page cannot be scanned.'
-      );
+      expect(statusText()).toContain('This page cannot be scanned.');
     });
   });
 
@@ -372,6 +379,55 @@ describe('scan views', () => {
         (button) => button.textContent.trim() === 'Export JSON'
       )?.disabled
     ).toBe(true);
+    expect(findButton('Copy fix prompt')?.disabled).toBe(true);
+    expect(harness.host.textContent).not.toContain('No findings to fix');
+  });
+
+  it('copies the fix prompt for the findings from the DevTools panel toolbar', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    onTestFinished(() => {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    });
+    harness.sendMessage.mockResolvedValue(
+      snapshot(
+        makeResult({
+          checks: [
+            {
+              id: 'callback-on-error',
+              category: 'callbacks',
+              severity: 'warn',
+              certainty: 'confirmed',
+              title: 'onError callback is missing.',
+            },
+          ],
+        })
+      )
+    );
+    await mount(Panel);
+    await vi.waitFor(() => {
+      expect(findButton('Copy fix prompt')?.disabled).toBe(false);
+    });
+
+    await clickButton('Copy fix prompt');
+
+    await vi.waitFor(() => {
+      expect(statusText()).toContain('Copied');
+    });
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('## Confirmed findings (1)\n\n### 1. onError callback is missing.')
+    );
+    expect(harness.host.textContent).toContain('The fix prompt is always redacted.');
+  });
+
+  it('says why the DevTools panel has no fix prompt for a scan with nothing to fix', async () => {
+    harness.sendMessage.mockResolvedValue(snapshot(makeResult()));
+    await mount(Panel);
+
+    await vi.waitFor(() => {
+      expect(statusText()).toContain('No findings to fix');
+    });
+    expect(findButton('Copy fix prompt')?.disabled).toBe(true);
   });
 
   it('renders every DevTools panel tab for a detected result', async () => {
@@ -483,9 +539,7 @@ describe('scan views', () => {
       await pending.promise;
     });
     await vi.waitFor(() => {
-      expect(harness.host.querySelector('[role="status"]')?.textContent).toContain(
-        'File check passed'
-      );
+      expect(statusText()).toContain('File check passed');
     });
     expect(fetch).toHaveBeenCalledOnce();
     expect(form.querySelector('fieldset')?.disabled).toBe(false);

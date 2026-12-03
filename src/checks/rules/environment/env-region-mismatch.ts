@@ -8,7 +8,7 @@ export const environmentRegionMismatch = defineCheck({
   description: [
     'Warns at low impact when the Adyen CDN region differs from the checkout region, for latency and data-residency review. A regionless live CDN host means EU. Skips if either region is unknown.',
   ],
-  outcomes: { pass: true, warn: 'low', skip: true },
+  outcomes: { pass: true, warn: { impact: 'low', certainty: 'confirmed' }, skip: true },
   run: (_payload, { attributes, skip, unverified, pass, warn }) => {
     const cdnRegion = attributes.region.cdn;
     if (cdnRegion === 'unknown') {

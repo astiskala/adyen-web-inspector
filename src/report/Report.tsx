@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { formatScannedAt, type ReportMetadata } from '../shared/export-metadata.js';
 import {
   buildFindingProjection,
@@ -13,6 +13,7 @@ import {
   type IssueRow,
 } from '../shared/export-report.js';
 import { redactScanResult } from '../shared/export-redaction.js';
+import { buildFixPrompt } from '../shared/fix-prompt.js';
 import type { ScanResult } from '../shared/types.js';
 import { InspectorBrand } from '../popup/components/InspectorBrand.js';
 import { InspectorIcon } from '../popup/components/InspectorIcon.js';
@@ -21,6 +22,7 @@ import { StandardComplianceBadge } from '../popup/components/StandardComplianceB
 import { IdentityCard } from '../popup/components/IdentityCard.js';
 import { VersionOutdated } from '../popup/components/VersionOutdated.js';
 import { CodeSection } from '../popup/components/CodeSection.js';
+import { FixPromptButton } from '../popup/components/FixPromptButton.js';
 import {
   DocumentHeadersGrid,
   FindingGrid,
@@ -52,6 +54,10 @@ interface Properties {
   */
   readonly onExportJson: (isRaw: boolean) => void;
   readonly onExportPdf: () => void;
+  /**
+  Copies the fix prompt for the result; rejects when it cannot.
+  */
+  readonly onCopyFixPrompt: (result: ScanResult) => Promise<void>;
 }
 
 function ReportMetadataBlock({
@@ -176,6 +182,23 @@ function FixFirst({ issues }: { readonly issues: readonly IssueRow[] }): JSX.Ele
   );
 }
 
+/**
+Shows the exact text the toolbar copies, on screen only, so the reader can
+review it before pasting it into a coding agent.
+*/
+function FixPrompt({ prompt }: { readonly prompt: string }): JSX.Element {
+  return (
+    <details class={s('screenOnly')}>
+      <summary class={s('promptSummary')}>Fix prompt for a coding agent</summary>
+      <CodeSection
+        title="Fix prompt"
+        text={prompt}
+        note="Paste this into a coding agent that has the source code of this checkout. It is always redacted, whatever the raw evidence setting."
+      />
+    </details>
+  );
+}
+
 function FindingSection({
   title,
   groups,
@@ -279,9 +302,11 @@ export function Report({
   initialRaw = false,
   onExportJson,
   onExportPdf,
+  onCopyFixPrompt,
 }: Properties): JSX.Element {
   useTheme();
   const [raw, setRaw] = useState(initialRaw);
+  const fixPrompt = useMemo(() => buildFixPrompt(scanned), [scanned]);
   if (scanned.sdkSupport.status === 'unsupported') {
     return (
       <main>
@@ -315,6 +340,7 @@ export function Report({
             />
             <span>Include raw evidence</span>
           </label>
+          <FixPromptButton result={scanned} onCopy={onCopyFixPrompt} />
           <button
             class="btn"
             onClick={() => {
@@ -329,7 +355,7 @@ export function Report({
         </div>
         <p class={s('exportNote')}>
           Exports redact URL query values, the client key, and callback source unless raw evidence
-          is included.
+          is included. The fix prompt is always redacted.
         </p>
       </header>
       <main class={s('report')}>
@@ -347,6 +373,7 @@ export function Report({
           ))}
         </ul>
         <FixFirst issues={issues} />
+        {fixPrompt !== null && <FixPrompt prompt={fixPrompt} />}
         <AboutReport result={result} raw={raw} />
         <IdentityCard result={result} />
         <Findings projection={projection} totals={totals} />

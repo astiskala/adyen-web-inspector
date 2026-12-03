@@ -2,7 +2,8 @@ import { h, render } from 'preact';
 import '../shared/base.css';
 import { chromeReportBrowser } from '../popup/components/chrome-report-browser.js';
 import { reportTitle } from '../shared/export-metadata.js';
-import { exportJson, takeReport } from '../shared/report-export.js';
+import { copyFixPrompt, exportJson, takeReport } from '../shared/report-export.js';
+import type { ScanResult } from '../shared/types.js';
 import { Report } from './Report.js';
 
 function showError(message: string): void {
@@ -17,6 +18,10 @@ function showError(message: string): void {
     ),
     document.body
   );
+}
+
+async function copyPrompt(result: ScanResult): Promise<void> {
+  await copyFixPrompt(result, chromeReportBrowser);
 }
 
 function triggerPrint(): void {
@@ -53,6 +58,7 @@ try {
           exportJson(result, chromeReportBrowser, isRaw);
         },
         onExportPdf: triggerPrint,
+        onCopyFixPrompt: copyPrompt,
       }),
       document.body
     );

@@ -9,7 +9,7 @@ export const sdkAnalytics = defineCheck({
   description: [
     'Warns when an active Adyen checkout explicitly sets `analytics.enabled: false`. Initial SDK data can still be sent in v6; interaction and diagnostic events stop. Skips if the setting is only inferred or cannot be verified.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, warn: { impact: 'medium', certainty: 'confirmed' }, skip: true },
   run: (payload, { sdkPresence, attributes, unverified, warn, pass }) => {
     if (!sdkPresence.detected || !attributes.checkoutActivity) {
       return unverified(SKIPPED, 'SDK not active on this page.');

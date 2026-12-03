@@ -13,7 +13,13 @@ export const callbackOnSubmitStateDataFields = defineCheck({
   description: [
     'Warns when selective field reads appear to omit SDK fields needed for the observed methods or options. The finding names the reads and the missing fields. Skips whole-object forwarding or unavailable source; truncated source needs manual review and unclear forwarding is informational. See [expected fields](/src/checks/state-data-fields.ts).',
   ],
-  outcomes: { pass: true, info: true, notice: 'manual', warn: 'medium', skip: true },
+  outcomes: {
+    pass: true,
+    info: true,
+    notice: 'manual',
+    warn: { impact: 'medium', certainty: 'suspected' },
+    skip: true,
+  },
   run: (payload, context) => {
     const { attributes, skip, pass, warn, notice, info } = context;
     const onSubmit = readOnSubmitSource(payload, attributes.flow.value);

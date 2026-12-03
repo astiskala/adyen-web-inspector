@@ -17,7 +17,12 @@ export const securityCspConnectSource = defineCheck({
   description: [
     'Warns at high impact if any enforced `connect-src` (or its `default-src` fallback) blocks an Adyen Web request needed for the configured environment. It checks API, analytics, and applicable translations against specific URLs, so permitting only the Sessions path can still block another operation such as a BIN lookup. Gives a low-impact notice when only checkout analytics is blocked, because payments still work. Skips without an enforced policy or a usable environment.',
   ],
-  outcomes: { pass: true, notice: 'low', warn: 'high', skip: true },
+  outcomes: {
+    pass: true,
+    notice: 'low',
+    warn: { impact: 'high', certainty: 'confirmed' },
+    skip: true,
+  },
   run: (payload, context) => {
     const { attributes, pass, unverified, notice, warn } = context;
     const policy = readPagePolicy(payload);

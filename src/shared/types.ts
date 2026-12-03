@@ -7,6 +7,12 @@ This module does not depend on any implementation layer.
 
 export type Severity = 'pass' | 'warn' | 'fail' | 'notice' | 'info' | 'skip';
 export type CheckImpact = 'high' | 'medium' | 'low' | 'manual';
+/**
+How sure a scan is of an issue: `confirmed` when the evidence shows what the
+finding states, `suspected` when the finding is inferred, for example from
+reading callback source, and needs checking before anyone acts on it.
+*/
+export type Certainty = 'confirmed' | 'suspected';
 
 /**
 Stable rule IDs as used in scan results, JSON exports, and check catalog anchors.
@@ -107,6 +113,10 @@ export interface CheckResult {
   The value the finding rests on, as the scan observed it.
   */
   readonly observed?: string;
+  /**
+  On a warning: how sure its rule is of it. Other issues take their certainty from their severity.
+  */
+  readonly certainty?: Certainty;
   /**
   On a skip: the scan lacked the evidence to decide, so the check may still
   apply. A skip without it does not apply to this integration.

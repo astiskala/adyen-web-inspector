@@ -8,7 +8,7 @@ export const securityCspFormAction = defineCheck({
   description: [
     'Warns at high impact if an enforced `form-action` restricts HTTPS destinations used for 3D Secure or POST redirects. With no `form-action` there is no restriction from this directive: it does not inherit `default-src`. Skips without a known enforced policy.',
   ],
-  outcomes: { pass: true, warn: 'high', skip: true },
+  outcomes: { pass: true, warn: { impact: 'high', certainty: 'confirmed' }, skip: true },
   run: (payload, context) => {
     const { pass, warn } = context;
     const policy = readPagePolicy(payload);

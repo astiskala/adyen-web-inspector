@@ -59,6 +59,7 @@ for (const colorScheme of COLOR_SCHEMES) {
     const report = await opened;
     await report.emulateMedia({ colorScheme });
     await expect(report.getByRole('heading', { name: 'Integration health report' })).toBeVisible();
+    await expandAll(report);
     await expectNoViolations(report);
   });
 

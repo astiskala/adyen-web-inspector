@@ -21,7 +21,12 @@ export const callbackCustomPayButtonCompatibility = defineCheck({
   description: [
     "Fails for PayPal and warns for Klarna when the component's own pay button is hidden. The scan prefers what the component reported rendering, then the method configuration, then checkout-level `showPayButton` for a known offered method ([evidence precedence](/src/checks/pay-button.ts)). Click to Pay keeps its own button regardless of that option. Skips without visibility evidence.",
   ],
-  outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
+  outcomes: {
+    pass: true,
+    warn: { impact: 'medium', certainty: 'confirmed' },
+    fail: true,
+    skip: true,
+  },
   run: (payload, { unverified, pass, warn, fail }) => {
     const { hidden, reported } = readPayButtonVisibility(payload);
     if (hidden.length > 0) {

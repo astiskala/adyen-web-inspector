@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { exportJson, openReport, takeReport } from '../../../src/shared/report-export';
+import {
+  copyFixPrompt,
+  exportJson,
+  openReport,
+  takeReport,
+} from '../../../src/shared/report-export';
 import { createFakeReportBrowser } from '../../fixtures/fakeReportBrowser';
 import { makeScanResult } from '../../fixtures/makeScanPayload';
 
@@ -144,5 +149,47 @@ describe('exportJson', () => {
       redacted: false,
       reportMetadata: { inspectedUrl: result.pageUrl },
     });
+  });
+});
+
+describe('copyFixPrompt', () => {
+  const failing = makeScanResult({
+    pageUrl: 'https://merchant.example/checkout?email=jane.doe%40example.com',
+    checks: [
+      {
+        id: 'security-https',
+        category: 'security',
+        severity: 'fail',
+        title: 'Live environment must be served over HTTPS.',
+        observed: 'https://merchant.example/checkout?email=jane.doe%40example.com',
+      },
+    ],
+  });
+
+  it('copies the fix prompt for the findings, redacted', async () => {
+    const browser = createFakeReportBrowser();
+
+    await copyFixPrompt(failing, browser);
+
+    expect(browser.copied).toHaveLength(1);
+    expect(browser.copied[0]).toContain('### 1. Live environment must be served over HTTPS.');
+    expect(browser.copied[0]).toContain('https://merchant.example/checkout?email=…');
+    expect(browser.copied[0]).not.toContain('jane.doe');
+  });
+
+  it('rejects for a scan with nothing to fix, without touching the clipboard', async () => {
+    const browser = createFakeReportBrowser();
+
+    await expect(copyFixPrompt(makeScanResult(), browser)).rejects.toThrow(
+      'This scan has no findings to fix.'
+    );
+    expect(browser.copied).toEqual([]);
+  });
+
+  it('rejects when the clipboard cannot be written', async () => {
+    const browser = createFakeReportBrowser();
+    browser.failing.add('copy');
+
+    await expect(copyFixPrompt(failing, browser)).rejects.toThrow('clipboard blocked');
   });
 });

@@ -239,6 +239,33 @@ test.describe('DevTools panel', () => {
     await panel.getByRole('tab', { name: 'Extracted config', exact: true }).click();
     await expect(panel.locator('pre').first()).toContainText('"clientKey": "test_dummy"');
   });
+
+  test('copies a redacted fix prompt for the findings of the inspected tab', async ({
+    context,
+    extensionId,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const page = await openFixture(context, 'dummy-merchant.html?scenario=advanced-components');
+    const panel = await openDevtoolsPanelFor(context, extensionId, page);
+    const copy = panel.getByRole('button', { name: 'Copy fix prompt' });
+
+    await expect(copy).toBeDisabled();
+    await panel.getByRole('button', { name: 'Run scan', exact: true }).first().click();
+    await expect(copy).toBeEnabled({ timeout: SCAN_TIMEOUT_MS });
+    const result = await requireStoredResult(context, extensionId, page);
+    const finding = requireCheck(result, 'callback-on-submit');
+
+    await copy.click();
+    await expect(panel.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
+    const prompt = await panel.evaluate(() => navigator.clipboard.readText());
+
+    expect(prompt.startsWith('# Fix Adyen Web integration findings')).toBe(true);
+    expect(prompt).toContain('## Confirmed findings');
+    expect(prompt).toContain(`. ${finding.title}\n\`callback-on-submit\``);
+    expect(prompt).toContain('- Page: localhost:4321/dummy-merchant.html');
+    expect(prompt).not.toContain('scenario=advanced-components');
+    expect(prompt).not.toContain('test_dummy');
+  });
 });
 
 test('opens the full report at the finding selected in the popup', async ({
@@ -331,6 +358,12 @@ test('opens the full report, filters findings and exports at narrow widths', asy
   await expect(report.getByText('test_dummy')).toHaveCount(0);
   await report.getByLabel('Include raw evidence').check();
   await expect(report.getByText('"clientKey": "test_dummy"')).toBeVisible();
+  // The fix prompt is previewed as it will be copied, and stays redacted.
+  const promptPreview = report.locator('details', { hasText: 'Fix prompt for a coding agent' });
+  await expect(report.getByRole('button', { name: 'Copy fix prompt' })).toBeEnabled();
+  await promptPreview.locator('summary').click();
+  await expect(promptPreview.locator('pre')).toContainText('# Fix Adyen Web integration findings');
+  await expect(promptPreview.locator('pre')).not.toContainText('test_dummy');
   await report.getByLabel('Include raw evidence').uncheck();
   // A reload shows the report again instead of losing it.
   await report.reload();
@@ -340,6 +373,7 @@ test('opens the full report, filters findings and exports at narrow widths', asy
 
   await report.emulateMedia({ media: 'print' });
   await expect(report.getByRole('button', { name: 'Export PDF' })).toBeHidden();
+  await expect(report.getByText('Fix prompt for a coding agent')).toBeHidden();
   await expect(warningRows.first()).toBeVisible();
   await expect(failRows.first()).toBeVisible();
   await expect(rule).toBeVisible();

@@ -40,7 +40,7 @@ export const v6DeprecatedCallbacks = defineCheck({
   description: [
     'Warns on observed `onValid`, `onOrderCreated`, `onShippingChange`, or `onShopperDetails` handlers. The finding lists which ones it saw and their replacements where applicable. Skips without usable config evidence.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, warn: { impact: 'medium', certainty: 'confirmed' }, skip: true },
   run: (payload, { pass, unverified, warn }) => {
     const found = findDeprecated(payload, DEPRECATED_CALLBACKS);
     if (found.length === 0) {

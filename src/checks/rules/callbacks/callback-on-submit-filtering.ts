@@ -12,7 +12,12 @@ export const callbackOnSubmitFiltering = defineCheck({
   description: [
     'Warns when captured source appears to branch by payment method or action code before submission without a clear catch-all. Truncated source or a visible v6 actions pattern without obvious filtering can still require manual verification. Skips when it has no applicable source.',
   ],
-  outcomes: { info: true, notice: 'manual', warn: 'medium', skip: true },
+  outcomes: {
+    info: true,
+    notice: 'manual',
+    warn: { impact: 'medium', certainty: 'suspected' },
+    skip: true,
+  },
   run: (payload, context) => {
     const { attributes, warn, notice, info } = context;
     const onSubmit = readOnSubmitSource(payload, attributes.flow.value);

@@ -11,7 +11,7 @@ export const upliftCobadgedVersion = defineCheck({
   description: [
     'Warns for versions earlier than v6.16.0 for active Drop-in or Components with evidence of card checkout (such as a card form, secured fields, or analytics). No card evidence is required for Drop-in. The scan cannot tell whether the integration uses Adyen Uplift, so this is a warning, not a failure. Skips when the check does not apply or the minimum cannot be evaluated. This is one browser-visible Adyen Uplift requirement, not an Uplift certification.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, warn: { impact: 'medium', certainty: 'confirmed' }, skip: true },
   run: (payload, { attributes, warn, pass, skip, unverified }) => {
     const flavor = attributes.flavor.value;
     if (!attributes.checkoutActivity || (flavor !== 'Drop-in' && flavor !== 'Components')) {

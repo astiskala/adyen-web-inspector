@@ -4,6 +4,7 @@ the outcomes it can report, and the runner that chooses between them.
 */
 
 import type {
+  Certainty,
   Check,
   CheckCategory,
   CheckIdsByCategory,
@@ -18,14 +19,25 @@ import { getDefaultImpact } from '../shared/results.js';
 type NoticeImpact = Extract<CheckImpact, 'low' | 'manual'>;
 
 /**
+The impact a rule's warnings carry, and how sure the rule is of them: `confirmed` when the
+evidence shows what the warning states, `suspected` when the warning is inferred. A rule that
+reports both kinds lists both, and each warning names its own.
+*/
+interface WarnOutcome {
+  readonly impact: Exclude<CheckImpact, 'manual'>;
+  readonly certainty: Certainty | readonly [Certainty, Certainty];
+}
+
+/**
 The outcomes a rule can report, and the impact each issue severity carries. A `fail` is always
-high impact. A notice that can carry either impact lists both, and each finding names its own.
+high impact and confirmed. A notice that can carry either impact lists both, and each finding
+names its own; a notice for manual verification is suspected, and a low-impact one confirmed.
 */
 export interface CheckOutcomes {
   readonly pass?: true;
   readonly info?: true;
   readonly notice?: NoticeImpact | readonly [NoticeImpact, NoticeImpact];
-  readonly warn?: Exclude<CheckImpact, 'manual'>;
+  readonly warn?: WarnOutcome;
   readonly fail?: true;
   readonly skip?: true;
 }
@@ -55,6 +67,7 @@ export interface CheckOutcome {
   readonly remediation?: string;
   readonly docsUrl?: string;
   readonly observed?: string;
+  readonly certainty?: Certainty;
   readonly unverified?: true;
 }
 
@@ -62,11 +75,17 @@ type NoticeFinding<O extends CheckOutcomes> = O['notice'] extends readonly Notic
   ? Finding & { readonly impact: O['notice'][number] }
   : Finding;
 
+type WarnFinding<O extends CheckOutcomes> = O['warn'] extends {
+  readonly certainty: readonly Certainty[];
+}
+  ? Finding & { readonly certainty: Certainty }
+  : Finding;
+
 interface OutcomeHelpers<O extends CheckOutcomes> {
   readonly pass: (title: string, detail?: string) => CheckOutcome;
   readonly info: (title: string, detail?: string) => CheckOutcome;
   readonly notice: (finding: NoticeFinding<O>) => CheckOutcome;
-  readonly warn: (finding: Finding) => CheckOutcome;
+  readonly warn: (finding: WarnFinding<O>) => CheckOutcome;
   readonly fail: (finding: Finding) => CheckOutcome;
   /**
   Skips a check that does not apply to this integration.
@@ -130,7 +149,13 @@ const HELPERS = {
   info: (title: string, detail?: string): CheckOutcome => toOutcome('info', { title, detail }),
   notice: (finding: Finding & { readonly impact?: NoticeImpact }): CheckOutcome =>
     toOutcome('notice', finding, finding.impact),
-  warn: (finding: Finding): CheckOutcome => toOutcome('warn', finding),
+  warn: ({
+    certainty,
+    ...finding
+  }: Finding & { readonly certainty?: Certainty }): CheckOutcome => ({
+    ...toOutcome('warn', finding),
+    ...(certainty !== undefined && { certainty }),
+  }),
   fail: (finding: Finding): CheckOutcome => toOutcome('fail', finding),
   skip: (title: string, reason: string): CheckOutcome =>
     toOutcome('skip', { title, detail: reason }),
@@ -141,15 +166,23 @@ const HELPERS = {
 };
 
 function declaredImpact(severity: Severity, outcomes: CheckOutcomes): CheckImpact | undefined {
-  if (severity === 'warn') return outcomes.warn;
+  if (severity === 'warn') return outcomes.warn?.impact;
   return severity === 'notice' && typeof outcomes.notice === 'string'
     ? outcomes.notice
     : getDefaultImpact(severity);
 }
 
 /**
+The certainty a warning carries: its own when its rule declares both kinds, else the declared one.
+*/
+function warnCertainty(outcome: CheckOutcome, outcomes: CheckOutcomes): Certainty | undefined {
+  const declared = outcome.severity === 'warn' ? outcomes.warn?.certainty : undefined;
+  return typeof declared === 'string' ? declared : outcome.certainty;
+}
+
+/**
 Defines a rule. Its runner can only report the outcomes it declares, and each issue carries the
-impact declared for its severity.
+impact declared for its severity; a warning also carries its declared certainty.
 */
 export function defineCheck<Category extends CheckCategory, const O extends CheckOutcomes>(
   definition: CheckDefinition<Category, O>
@@ -163,7 +196,14 @@ export function defineCheck<Category extends CheckCategory, const O extends Chec
     run: (payload, conclusions): CheckResult => {
       const outcome = run(payload, { ...HELPERS, ...conclusions });
       const impact = outcome.impact ?? declaredImpact(outcome.severity, outcomes);
-      return { ...outcome, id, category, ...(impact !== undefined && { impact }) };
+      const certainty = warnCertainty(outcome, outcomes);
+      return {
+        ...outcome,
+        id,
+        category,
+        ...(impact !== undefined && { impact }),
+        ...(certainty !== undefined && { certainty }),
+      };
     },
   };
 }

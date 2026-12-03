@@ -166,6 +166,41 @@ describe('report page', () => {
     }
   });
 
+  it('copies the fix prompt from the opened report tab', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+      await openReport(
+        await handOver(
+          makeScanResult({
+            checks: [
+              {
+                id: 'security-csp-present',
+                category: 'security',
+                severity: 'warn',
+                certainty: 'confirmed',
+                title: 'Content-Security-Policy header is missing.',
+              },
+            ],
+          })
+        )
+      );
+
+      [...document.querySelectorAll('button')]
+        .find((button) => button.textContent.trim() === 'Copy fix prompt')
+        ?.click();
+      await vi.waitFor(() => {
+        expect(document.querySelector('header [role="status"]')?.textContent).toBe('Copied');
+      });
+
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringContaining('### 1. Content-Security-Policy header is missing.')
+      );
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
   it('explains a handed-over result the report cannot be built from', async () => {
     const url = await handOver({
       pageUrl: 'https://merchant.example/',

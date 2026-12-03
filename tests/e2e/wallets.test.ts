@@ -135,17 +135,23 @@ test('Wallets tab probes only on submit and does not follow an Apple Pay file re
   await panel.getByRole('combobox', { name: 'Apple Pay certificate' }).selectOption('adyen');
   const button = panel.getByRole('button', { name: 'Check Apple Pay domain' });
   await button.click();
-  await expect(panel.getByRole('status')).toContainText('Enter a public hostname');
+  await expect(panel.getByRole('tabpanel').getByRole('status')).toContainText(
+    'Enter a public hostname'
+  );
   expect(requests).toEqual([]);
 
   await hostname.fill('redirect.example.com');
   await button.click();
-  await expect(panel.getByRole('status')).toContainText('The file URL redirected');
+  await expect(panel.getByRole('tabpanel').getByRole('status')).toContainText(
+    'The file URL redirected'
+  );
   expect(requests).toEqual([`https://redirect.example.com${ASSOCIATION}`]);
 
   await hostname.fill('checkout.example.com');
   await button.click();
-  await expect(panel.getByRole('status')).toContainText('its bytes match the Adyen reference');
+  await expect(panel.getByRole('tabpanel').getByRole('status')).toContainText(
+    'its bytes match the Adyen reference'
+  );
   expect(requests).toEqual([
     `https://redirect.example.com${ASSOCIATION}`,
     `https://checkout.example.com${ASSOCIATION}`,

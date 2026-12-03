@@ -24,6 +24,20 @@ function stubChrome(getManifest: () => { version: string } = () => ({ version: '
   return { session, create };
 }
 
+function stubCopyCommand(isCopied: boolean): { copied: string[] } {
+  const copied: string[] = [];
+  const commands = document as unknown as Record<string, unknown>;
+  commands['execCommand'] = (command: string): boolean => {
+    const field = document.activeElement as HTMLTextAreaElement;
+    copied.push(`${command}: ${field.value.slice(field.selectionStart, field.selectionEnd)}`);
+    return isCopied;
+  };
+  onTestFinished(() => {
+    Reflect.deleteProperty(commands, 'execCommand');
+  });
+  return { copied };
+}
+
 describe('chromeReportBrowser', () => {
   it('reads, writes and removes session storage', async () => {
     const { session } = stubChrome();
@@ -98,6 +112,46 @@ describe('chromeReportBrowser', () => {
     expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(click.mock.contexts[0]).toMatchObject({ download: 'report.json', href: 'blob:report' });
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:report');
+  });
+
+  it('copies text with the Clipboard API where the browser allows it', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    onTestFinished(() => {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    });
+
+    await chromeReportBrowser.copy('fix prompt');
+
+    expect(writeText).toHaveBeenCalledWith('fix prompt');
+  });
+
+  describe('where the Clipboard API is refused, as in a DevTools panel', () => {
+    it('copies through a selection and gives focus back to the button', async () => {
+      const { copied } = stubCopyCommand(true);
+      const button = document.createElement('button');
+      document.body.append(button);
+      onTestFinished(() => {
+        button.remove();
+      });
+      button.focus();
+
+      await chromeReportBrowser.copy('fix prompt');
+
+      expect(copied).toEqual(['copy: fix prompt']);
+      expect(document.activeElement).toBe(button);
+      expect(document.querySelector('textarea')).toBeNull();
+    });
+
+    it('rejects when the copy command is refused too', async () => {
+      stubCopyCommand(false);
+      vi.spyOn(document, 'activeElement', 'get').mockReturnValueOnce(null);
+
+      await expect(chromeReportBrowser.copy('fix prompt')).rejects.toThrow(
+        'The browser refused to copy.'
+      );
+      expect(document.querySelector('textarea')).toBeNull();
+    });
   });
 
   it('reads the token, clock, and extension version, or Unknown without a manifest', () => {

@@ -31,8 +31,9 @@ Each rule is one [`defineCheck()`](define-check.ts) call, for example
 
 - `id` and `category`: the stable ID, and the group the rule is listed under.
 - `description`: the rule's catalog entry.
-- `outcomes`: every result the rule can report, with the impact of a warning or notice. A rule
-  cannot report an outcome it does not declare.
+- `outcomes`: every result the rule can report, with the impact of a warning or notice, and
+  whether a warning is confirmed by the evidence or only suspected. A rule cannot report an
+  outcome it does not declare.
 - `run`: the logic. It receives the scan payload and the scan's conclusions (SDK presence and the
   implementation attributes: flavor, flow, environment, region), and returns one outcome.
 

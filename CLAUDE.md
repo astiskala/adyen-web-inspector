@@ -17,6 +17,7 @@ See [AGENTS.md](./AGENTS.md) for full project conventions, architecture, and cod
 - Views render issue rows from the finding projection (`shared/export-report.ts`) and read `ScanResult.attributes`; they may not import `shared/results.ts`, the implementation-attribute rules, or storage keys (lint-enforced).
 - A rule skips with `skip()` when it does not apply and with `unverified()` when the scan lacked the evidence; views count unverified checks and never show Healthy or green for them. Pass titles state only what the evidence shows.
 - Exports go through `shared/report-export.ts` and are redacted by `redactScanResult()` unless the user includes raw evidence. Every view of a result shows `ScanStamp`.
+- A rule's `warn` outcome declares its certainty (`confirmed` or `suspected`); the fix prompt (`shared/fix-prompt.ts`) is built from the issue rows, is always redacted, and tells a coding agent to check a suspected finding against the source before changing code.
 - New captured checkout options go in `readCheckoutOptions()` (`src/shared/checkout-config-schema.ts`).
 - Module boundaries and the seams in AGENTS.md → Key Seams are enforced by dependency-cruiser. `shared/` imports nothing outside `shared/`.
 - `knip` enforces no unused exports (including exports used only by tests, via `knip --production`) — remove dead code, don't suppress.

@@ -16,7 +16,7 @@ export const securityCspImgSource = defineCheck({
   description: [
     "Warns at low impact if the checkout environment's CDN payment-method logos are blocked by any enforced `img-src` (or its `default-src` fallback). Skips without an enforced policy or a usable environment.",
   ],
-  outcomes: { pass: true, warn: 'low', skip: true },
+  outcomes: { pass: true, warn: { impact: 'low', certainty: 'confirmed' }, skip: true },
   run: (payload, context) => {
     const { attributes, pass, unverified, warn } = context;
     const policy = readPagePolicy(payload);

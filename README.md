@@ -13,6 +13,7 @@ Adyen Web Inspector is a Chrome Manifest V3 extension that inspects `adyen-web` 
 - Separates checks that do not apply from checks the scan could not verify, and never shows Healthy while any could not be verified.
 - Stamps every result with its scan time (to the second), page, and how much checkout configuration was captured; the DevTools panel shows what changed since the previous scan of the same page.
 - Exports scan results as JSON and printable PDF reports, redacted for sharing by default.
+- Copies a prompt that asks a coding agent to fix the findings, and says which ones the scan confirmed and which it only suspects.
 
 ## Getting Started
 
@@ -56,6 +57,19 @@ pnpm build
 Exports redact URL query values (the keys stay), the client key, analytics session IDs, and captured callback source. Tick **Include raw evidence** in the report or the panel to export the result as scanned.
 
 The Inspector supports Adyen Web v6 or later. The Scan itself refuses inspection in both the popup and DevTools panel when a trusted version (metadata, analytics, script URL, or request URL) is earlier than v6. It also refuses when the legacy checkout `create()` API or a v5-shaped mounted tree is observed without a trusted version of v6 or later. Bundle-text versions are hints only and never gate inspection; unknown versions can still be scanned. Unsupported pages show an upgrade message instead of findings or export actions. Scans are snapshots of browser-visible signals, not proof of server-side settings or payment success. A check that could not be verified is not a pass, and a pass shows only what its detail says. Findings marked for manual review require independent verification. Exports that include raw evidence can contain sensitive URLs, the client key, and merchant callback source; review them before sharing.
+
+### Fix findings with a coding agent
+
+**Copy fix prompt**, in the full report and in the DevTools panel, copies a prompt to paste into a coding agent that has the source code of the checkout. The prompt holds:
+
+- The scanned page and what the scan inferred about the integration.
+- Every failure, warning, and finding to verify manually, each with what was observed, why it matters, the fix, its usual owner, and a documentation link.
+- Recommended improvements as one line each, which the agent is told not to implement unless asked.
+- How many checks the scan could not verify, as out of scope.
+
+The findings are split by certainty. A **confirmed** finding states what the scan observed, and the agent is asked to fix it. A **suspected** finding is inferred, for example from reading captured callback source, and the agent is asked to check it against the source first and to leave the code alone if the finding does not hold. Each rule's entry in the [check catalog](docs/architecture/check-catalog.md#how-to-read-a-result) says which kind its warnings are.
+
+The prompt is always redacted, whatever the **Include raw evidence** setting, because it is pasted into a third-party model. The report shows the exact text under **Fix prompt for a coding agent**. The button is unavailable when a scan has no failures, warnings, or findings to verify. The agent cannot rerun the scan, so scan the page again after its changes.
 
 ### Why did a check report this?
 

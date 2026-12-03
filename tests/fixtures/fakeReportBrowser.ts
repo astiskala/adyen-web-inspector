@@ -21,9 +21,13 @@ export interface FakeReportBrowser extends ReportBrowser {
   readonly opened: string[];
   readonly downloads: Download[];
   /**
+  Texts put on the clipboard, in order.
+  */
+  readonly copied: string[];
+  /**
   Makes the matching operations reject, to exercise browser failures.
   */
-  readonly failing: Set<'read' | 'remove' | 'open'>;
+  readonly failing: Set<'read' | 'remove' | 'open' | 'copy'>;
 }
 
 /**
@@ -35,6 +39,7 @@ export function createFakeReportBrowser(): FakeReportBrowser {
     kept: new Map(),
     opened: [],
     downloads: [],
+    copied: [],
     failing: new Set(),
     async write(items) {
       for (const [key, value] of Object.entries(items)) browser.storage.set(key, value);
@@ -59,6 +64,10 @@ export function createFakeReportBrowser(): FakeReportBrowser {
     },
     download(filename, text, type) {
       browser.downloads.push({ filename, text, type });
+    },
+    async copy(text) {
+      if (browser.failing.has('copy')) throw new Error('clipboard blocked');
+      browser.copied.push(text);
     },
     newToken: () => 'token-1',
     now: () => Date.UTC(2026, 2, 18, 1, 23, 45),

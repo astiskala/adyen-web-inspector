@@ -10,7 +10,7 @@ export const riskModuleNotDisabled = defineCheck({
   description: [
     'Warns at high impact when observed checkout options explicitly set `risk.enabled: false`. Skips if the scan cannot establish the setting. This does not check that collection actually ran; see [`risk-df-iframe`](#risk-df-iframe).',
   ],
-  outcomes: { pass: true, warn: 'high', skip: true },
+  outcomes: { pass: true, warn: { impact: 'high', certainty: 'confirmed' }, skip: true },
   run: (payload, { unverified, warn, pass }) => {
     const risk = readCheckoutField(payload, 'riskEnabled', { includeInferred: false });
     if (risk.state === 'unobserved' && risk.reason === 'no-config') {

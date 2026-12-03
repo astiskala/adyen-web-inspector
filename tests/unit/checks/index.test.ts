@@ -67,6 +67,28 @@ describe('ALL_CHECKS registry', () => {
     expect(getImpactLevel(risk)).toBe('high');
   });
 
+  it('gives every warning the certainty its rule declares, and no other result one', () => {
+    const risk = requireCheck(ALL_CHECKS, 'risk-module-not-disabled').run(
+      makeAdyenPayload({}, { riskEnabled: false })
+    );
+    const actions = requireCheck(ALL_CHECKS, 'callback-actions-pattern').run(
+      makeAdyenPayload(
+        {},
+        {
+          onSubmit: 'checkout',
+          onSubmitSources: ["(state, component) => component.setStatus('success')"],
+        }
+      )
+    );
+
+    expect(risk).toMatchObject({ severity: 'warn', certainty: 'confirmed' });
+    expect(actions).toMatchObject({ severity: 'warn', certainty: 'suspected' });
+    for (const check of ALL_CHECKS) {
+      const result = runCheck(check, makeAdyenPayload());
+      expect(result.certainty === undefined, check.id).toBe(result.severity !== 'warn');
+    }
+  });
+
   it('marks a skip as unverified when the scan lacked the evidence to decide', () => {
     const blind = makeScanPayload({
       page: makeCheckoutPage({ adyenMetadata: makeAdyenMetadata() }),

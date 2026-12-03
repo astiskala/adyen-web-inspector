@@ -1,10 +1,10 @@
 /**
 Severity policy — which check results are issues, which count toward the
-health score, the impact each issue carries, and the labels every view
-shows for impact groups.
+health score, the impact each issue carries, how sure the scan is of it, and
+the labels every view shows for impact groups.
 */
 
-import type { CheckImpact, CheckResult, Severity } from './types.js';
+import type { Certainty, CheckImpact, CheckResult, Severity } from './types.js';
 
 /**
 Impact buckets in priority order, used to group and sort issues.
@@ -63,4 +63,15 @@ Maps a check result to the normalised impact bucket used for prioritisation.
 export function getImpactLevel(check: CheckResult): CheckImpact | 'none' {
   const defaultImpact = getDefaultImpact(check.severity);
   return defaultImpact === undefined ? 'none' : (check.impact ?? defaultImpact);
+}
+
+/**
+How sure the scan is of an issue. A fail and a low-impact notice state what
+the evidence shows, and a notice for manual verification is a suspicion by
+definition. A warning is what its rule declares; one that declares nothing,
+from a scan stored before rules declared certainty, is treated as suspected.
+*/
+export function getCertainty(check: IssueCheck): Certainty {
+  if (check.severity === 'warn') return check.certainty ?? 'suspected';
+  return getImpactLevel(check) === 'manual' ? 'suspected' : 'confirmed';
 }

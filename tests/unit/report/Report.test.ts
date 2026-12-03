@@ -44,7 +44,11 @@ const METADATA: ReportMetadata = {
 
 function renderReport(
   result: ScanResult,
-  properties: { initialRaw?: boolean; onExportJson?: (isRaw: boolean) => void } = {}
+  properties: {
+    initialRaw?: boolean;
+    onExportJson?: (isRaw: boolean) => void;
+    onCopyFixPrompt?: (result: ScanResult) => Promise<void>;
+  } = {}
 ): HTMLElement {
   const host = document.createElement('div');
   // Connected, because browsers fire a checkbox's change event only in a document.
@@ -55,6 +59,7 @@ function renderReport(
       metadata: METADATA,
       onExportJson: () => {},
       onExportPdf: () => {},
+      onCopyFixPrompt: async () => {},
       ...properties,
     }),
     host
@@ -577,5 +582,69 @@ describe('Report redaction', () => {
 
     expect(host.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(true);
     expect(host.textContent).toContain('jane.doe%40example.com');
+  });
+});
+
+function preview(host: HTMLElement): HTMLDetailsElement | undefined {
+  return [...host.querySelectorAll('details')].find(
+    (details) => details.querySelector('summary')?.textContent === 'Fix prompt for a coding agent'
+  );
+}
+
+async function copyFrom(host: HTMLElement): Promise<void> {
+  await act(async () => {
+    findButton(host, 'Copy fix prompt')?.click();
+    await Promise.resolve();
+  });
+}
+
+describe('Report fix prompt', () => {
+  const failing = makeResult({
+    pageUrl: 'https://example.com/checkout?email=jane.doe%40example.com',
+    checks: [
+      makeCheck({
+        id: 'security-https',
+        category: 'security',
+        severity: 'fail',
+        title: 'Live environment must be served over HTTPS.',
+        observed: 'https://example.com/checkout?email=jane.doe%40example.com',
+      }),
+    ],
+  });
+
+  it('previews the prompt the toolbar copies, redacted whatever the evidence setting', async () => {
+    const onCopyFixPrompt = vi.fn().mockResolvedValue(undefined);
+    const host = renderReport(failing, { initialRaw: true, onCopyFixPrompt });
+    const prompt = preview(host)?.querySelector('pre')?.textContent;
+
+    expect(prompt).toContain('### 1. Live environment must be served over HTTPS.');
+    expect(prompt).toContain('- Observed: https://example.com/checkout?email=…');
+    expect(prompt).not.toContain('jane.doe');
+    expect(preview(host)?.open).toBe(false);
+
+    await copyFrom(host);
+
+    expect(onCopyFixPrompt).toHaveBeenCalledWith(failing);
+    expect(host.querySelector(':scope header [role="status"]')?.textContent).toBe('Copied');
+  });
+
+  it('says when the prompt could not be copied', async () => {
+    const host = renderReport(failing, {
+      onCopyFixPrompt: vi.fn().mockRejectedValue(new Error('clipboard blocked')),
+    });
+
+    await copyFrom(host);
+
+    expect(host.querySelector(':scope header [role="status"]')?.textContent).toBe('Could not copy');
+  });
+
+  it('offers no prompt for a scan with nothing to fix, and says why', () => {
+    const host = renderReport(makeResult());
+
+    expect(findButton(host, 'Copy fix prompt')?.disabled).toBe(true);
+    expect(host.querySelector(':scope header [role="status"]')?.textContent).toBe(
+      'No findings to fix'
+    );
+    expect(preview(host)).toBeUndefined();
   });
 });

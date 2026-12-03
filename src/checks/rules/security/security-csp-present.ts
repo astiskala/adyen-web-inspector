@@ -13,7 +13,7 @@ export const securityCspPresent = defineCheck({
   description: [
     'Warns when the checkout document has no enforced `Content-Security-Policy` header or applicable head meta policy. A `Content-Security-Policy-Report-Only` header is not enforcement. If the scan cannot read the response headers, it skips instead.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, warn: { impact: 'medium', certainty: 'confirmed' }, skip: true },
   run: (payload, { pass, warn, unverified }) => {
     const policy = readPagePolicy(payload);
     if (policy.status === 'unavailable') {

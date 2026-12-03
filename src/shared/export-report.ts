@@ -11,6 +11,7 @@ itself.
 import { readAdyenEndpoint } from './adyen-endpoint.js';
 import { INTEGRATION_FLOW_LABELS } from './constants.js';
 import {
+  getCertainty,
   getImpactLevel,
   IMPACT_LABELS,
   isIssue,
@@ -23,6 +24,7 @@ import type {
   AdyenEnvironment,
   AdyenRegion,
   CapturedRequest,
+  Certainty,
   CheckCategory,
   CheckId,
   CheckImpact,
@@ -36,7 +38,11 @@ import type {
   StandardCompliance,
 } from './types.js';
 
-const ADYEN_WEB_BEST_PRACTICES_DOC = 'https://docs.adyen.com/online-payments/web-best-practices/';
+/**
+Adyen's Web best practices, the documentation of a finding whose check names none.
+*/
+export const ADYEN_WEB_BEST_PRACTICES_DOC =
+  'https://docs.adyen.com/online-payments/web-best-practices/';
 
 const BEST_PRACTICE_CATEGORIES: ReadonlySet<CheckCategory> = new Set([
   'sdk-identity',
@@ -100,6 +106,10 @@ export interface IssueRow {
   */
   readonly impact: string;
   readonly impactLevel: CheckImpact;
+  /**
+  Whether the evidence shows the finding or the scan inferred it.
+  */
+  readonly certainty: Certainty;
   readonly detail: string | null;
   /**
   The value the finding rests on, when the check reported one.
@@ -306,6 +316,7 @@ function toIssueRow(check: IssueCheck, impact: CheckImpact): IssueRow {
     title: check.title,
     impact: IMPACT_LABELS[impact],
     impactLevel: impact,
+    certainty: getCertainty(check),
     detail: check.detail ?? null,
     observed: check.observed ?? null,
     remediation: resolveRemediation(check, impact),

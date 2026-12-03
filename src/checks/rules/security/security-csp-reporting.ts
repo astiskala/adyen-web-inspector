@@ -21,7 +21,13 @@ export const securityCspReporting = defineCheck({
   description: [
     'Warns when enforced CSP declares `report-to` but no response header names its endpoint. Gives a low-impact notice when only the deprecated `Report-To` header names it (Chromium still delivers those reports), for `report-uri` alone, or for no reporting. Report-only CSP with no enforced policy is informational. Skips without a CSP or without response headers. A pass does not verify endpoint delivery.',
   ],
-  outcomes: { pass: true, info: true, notice: 'low', warn: 'medium', skip: true },
+  outcomes: {
+    pass: true,
+    info: true,
+    notice: 'low',
+    warn: { impact: 'medium', certainty: 'confirmed' },
+    skip: true,
+  },
   run: (payload, { info, pass, notice, warn, skip, unverified }) => {
     const policy = readPagePolicy(payload);
     if (policy.status === 'unavailable') {

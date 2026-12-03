@@ -26,9 +26,13 @@ function formatOutcome(
   declared: NonNullable<CheckOutcomes['warn' | 'notice']> | true
 ): string {
   const label = `\`${severity}\``;
-  return declared === true || declared === 'medium'
-    ? label
-    : `${label} (${[declared].flat().join(' or ')})`;
+  if (declared === true) return label;
+  if (typeof declared === 'object' && 'impact' in declared) {
+    const certainty = [declared.certainty].flat().join(' or ');
+    const impact = declared.impact === 'medium' ? '' : `${declared.impact}, `;
+    return `${label} (${impact}${certainty})`;
+  }
+  return `${label} (${[declared].flat().join(' or ')})`;
 }
 
 function formatOutcomes(outcomes: CheckOutcomes): string {

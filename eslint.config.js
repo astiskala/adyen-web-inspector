@@ -425,6 +425,15 @@ export default defineConfig([
     },
   },
   {
+    // A DevTools panel is refused the Clipboard API, so the report adapter falls back to
+    // document.execCommand('copy'), which has no replacement there.
+    files: ['src/popup/components/chrome-report-browser.ts'],
+    rules: {
+      '@typescript-eslint/no-deprecated': 'off',
+      'sonarjs/deprecation': 'off',
+    },
+  },
+  {
     files: ['src/popup/**/*.{ts,tsx}', 'src/devtools/**/*.{ts,tsx}', 'src/background/worker.ts'],
     rules: {
       'no-restricted-syntax': [

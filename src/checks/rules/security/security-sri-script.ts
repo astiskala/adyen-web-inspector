@@ -8,7 +8,7 @@ export const securitySriScript = defineCheck({
   description: [
     'Warns when an observed Adyen-hosted SDK script tag has an absent or empty `integrity` or `crossorigin` attribute. Adyen recommends Subresource Integrity; it is not a requirement. Skips without applicable script tags. It checks attribute presence, not whether the digest matches the bytes.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, warn: { impact: 'medium', certainty: 'confirmed' }, skip: true },
   run: (payload, { pass, warn, skip }) => {
     const adyenScripts = payload.page.scripts.filter((s) => isAdyenCheckoutResource(s.src));
     if (adyenScripts.length === 0) {

@@ -79,7 +79,12 @@ export const securityCspScriptSource = defineCheck({
   description: [
     "Warns at high impact when any enforced policy appears to block an observed Adyen SDK script or a recognized payment-method script loaded by Adyen Web. A listed nonce or integrity hash can allow a script without a host match. Under `'strict-dynamic'`, an SDK script whose trust cannot be established from its attributes needs manual verification. The scan distinguishes an exact nonce match from one assumed on a refetched response.",
   ],
-  outcomes: { pass: true, notice: 'manual', warn: 'high', skip: true },
+  outcomes: {
+    pass: true,
+    notice: 'manual',
+    warn: { impact: 'high', certainty: 'suspected' },
+    skip: true,
+  },
   run: (payload, context) => {
     const { skip, notice } = context;
     const policy = readPagePolicy(payload);
