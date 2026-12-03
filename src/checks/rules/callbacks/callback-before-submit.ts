@@ -13,9 +13,9 @@ export const callbackBeforeSubmit = defineCheck({
   id: 'callback-before-submit',
   category: 'callbacks',
   description: [
-    'Warns if `beforeSubmit` is registered in Advanced flow, where it does not run. Component-only registration also warns. A verified absence is informational because the callback is optional; unverified registration skips.',
+    'Warns if `beforeSubmit` is registered in Advanced flow, where it does not run. Component-only registration gives a low-impact notice. A verified absence is informational because the callback is optional; unverified registration skips.',
   ],
-  outcomes: { pass: true, info: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, info: true, notice: 'low', warn: 'medium', skip: true },
   run: (payload, context) => {
     const { attributes, info, skip, warn } = context;
     const evidence = readCallback(payload, 'beforeSubmit');

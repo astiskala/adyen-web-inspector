@@ -6,9 +6,9 @@ export const securitySriCss = defineCheck({
   id: 'security-sri-css',
   category: 'security',
   description: [
-    'Warns at high impact when an observed Adyen SDK stylesheet link lacks a nonempty `integrity` or `crossorigin` attribute. Skips without applicable links.',
+    'Warns when an observed Adyen SDK stylesheet link lacks a nonempty `integrity` or `crossorigin` attribute. Adyen recommends Subresource Integrity; it is not a requirement. Skips without applicable links.',
   ],
-  outcomes: { pass: true, warn: 'high', skip: true },
+  outcomes: { pass: true, warn: 'medium', skip: true },
   run: (payload, { pass, warn, skip }) => {
     const adyenLinks = payload.page.links.filter((l) => isAdyenCheckoutResource(l.href));
     if (adyenLinks.length === 0) {

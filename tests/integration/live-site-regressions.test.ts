@@ -105,7 +105,7 @@ describe('Payment Checkout live-site controls', () => {
       severity: 'pass',
     });
     expect(result.checks.find(({ id }) => id === 'security-sri-script')).toMatchObject({
-      severity: 'fail',
+      severity: 'warn',
     });
   });
 });

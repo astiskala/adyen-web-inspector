@@ -14,9 +14,9 @@ export const callbackOnSubmit = defineCheck({
   id: 'callback-on-submit',
   category: 'callbacks',
   description: [
-    "Fails when `onSubmit` is verifiably absent outside Sessions. Warns if it is registered only on a component, or if session signals are also present: in that case `onSubmit` replaces the session's `/payments` handling. Skips for Sessions or when registration cannot be verified.",
+    "Fails when `onSubmit` is verifiably absent outside Sessions. Warns if session signals are also present: in that case `onSubmit` replaces the session's `/payments` handling. Gives a low-impact notice if it is registered only on a component. Skips for Sessions or when registration cannot be verified.",
   ],
-  outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
+  outcomes: { pass: true, notice: 'low', warn: 'medium', fail: true, skip: true },
   run: (payload, context) => {
     const { attributes, fail, skip, warn } = context;
     const { flow } = attributes;

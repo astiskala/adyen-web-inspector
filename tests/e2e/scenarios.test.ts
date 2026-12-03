@@ -64,7 +64,7 @@ test('Advanced Components reports missing callbacks, locale, country and disable
   expect(requireCheck(result, 'flow-type').title).toContain('Advanced');
   expect(requireCheck(result, 'callback-on-submit').severity).toBe('fail');
   expect(requireCheck(result, 'callback-on-additional-details').severity).toBe('fail');
-  expect(requireCheck(result, 'callback-on-error').severity).toBe('fail');
+  expect(requireCheck(result, 'callback-on-error').severity).toBe('warn');
   expect(requireCheck(result, 'auth-country-code').severity).toBe('fail');
   expect(requireCheck(result, 'auth-locale').severity).toBe('warn');
   expect(requireCheck(result, 'sdk-analytics').severity).toBe('warn');
@@ -93,7 +93,7 @@ test('Live config with test key and test CDN flags independent environment and s
   expect(requireCheck(result, 'env-region').title).toBe('Region: EU.');
   expect(requireCheck(result, 'security-https').severity).toBe('fail');
   expect(requireCheck(result, 'security-hsts').severity).toBe('notice');
-  expect(requireCheck(result, 'security-sri-script').severity).toBe('fail');
+  expect(requireCheck(result, 'security-sri-script').severity).toBe('warn');
   expect(result.health.tier).toBe('critical');
 });
 
@@ -136,7 +136,7 @@ test('Unrelated merchant page has no Adyen SDK or checkout evidence', async ({
 
   expect(result.payload.page.adyenMetadata).toBeNull();
   expect(result.payload.page.observedConfig.captured).toBeNull();
-  expect(requireCheck(result, 'sdk-detected').severity).toBe('fail');
+  expect(requireCheck(result, 'sdk-detected').severity).toBe('notice');
   expect(requireCheck(result, 'flow-type').title).toContain('Unknown');
   expect(requireCheck(result, 'risk-df-iframe').severity).toBe('skip');
 });
@@ -191,10 +191,10 @@ test('Older v6 checkout reveals deprecated options, legacy callback and repeated
   expect(result.payload.page.checkoutInitCount).toBe(2);
   expect(requireCheck(result, 'version-latest').severity).toBe('warn');
   expect(requireCheck(result, 'version-latest').title).toContain('more than 6 months ago');
-  expect(requireCheck(result, 'uplift-cobadged-version').severity).toBe('fail');
+  expect(requireCheck(result, 'uplift-cobadged-version').severity).toBe('warn');
   expect(requireCheck(result, 'v6-deprecated-properties').severity).toBe('warn');
   expect(requireCheck(result, 'v6-deprecated-callbacks').severity).toBe('warn');
-  expect(requireCheck(result, 'sdk-multi-init').severity).toBe('warn');
+  expect(requireCheck(result, 'sdk-multi-init').severity).toBe('notice');
   expect(requireCheck(result, 'callback-on-submit').severity).toBe('pass');
   expect(requireCheck(result, 'callback-actions-pattern').severity).toBe('warn');
 });
@@ -230,7 +230,7 @@ test('Known third-party scripts on checkout produce inventory and replay finding
   expect(result.payload.page.scripts).toHaveLength(5);
   expect(requireCheck(result, '3p-tag-manager').severity).toBe('notice');
   expect(requireCheck(result, '3p-session-replay').severity).toBe('warn');
-  expect(requireCheck(result, '3p-ad-pixels').severity).toBe('warn');
+  expect(requireCheck(result, '3p-ad-pixels').severity).toBe('notice');
   expect(requireCheck(result, '3p-no-sri').severity).toBe('notice');
 });
 
@@ -381,10 +381,7 @@ test('Card-only onSubmit logic with PayPal on its own button raises no false pos
   expect(requireCheck(result, 'callback-custom-pay-button-compatibility').severity).toBe('pass');
 });
 
-test('Restrictive CSP and missing CSS SRI are reported while iframe referrer policy is present', async ({
-  context,
-  extensionId,
-}) => {
+test('Restrictive CSP and missing CSS SRI are reported', async ({ context, extensionId }) => {
   const result = await scanFixture(
     context,
     extensionId,
@@ -399,8 +396,11 @@ test('Restrictive CSP and missing CSS SRI are reported while iframe referrer pol
   );
   expect(requireCheck(result, 'security-csp-present').severity).toBe('pass');
   expect(requireCheck(result, 'security-csp-script-src').severity).toBe('warn');
-  expect(requireCheck(result, 'security-sri-css').severity).toBe('warn');
-  expect(requireCheck(result, 'security-iframe-referrerpolicy').severity).toBe('pass');
+  expect(requireCheck(result, 'security-csp-script-src').impact).toBe('high');
+  expect(requireCheck(result, 'security-sri-css')).toMatchObject({
+    severity: 'warn',
+    impact: 'medium',
+  });
 });
 
 test('Synthetic client-side API key pattern is reported as exposed', async ({
@@ -553,7 +553,7 @@ test('Sessions Drop-in with server-side country but missing outcome handlers rep
   expect(requireCheck(result, 'callback-on-submit').severity).toBe('skip');
   expect(requireCheck(result, 'callback-on-payment-completed').severity).toBe('fail');
   expect(requireCheck(result, 'callback-on-payment-failed').severity).toBe('fail');
-  expect(requireCheck(result, 'risk-df-iframe').severity).toBe('warn');
+  expect(requireCheck(result, 'risk-df-iframe').severity).toBe('notice');
   expect(result.health.tier).toBe('critical');
   expect(result.standardCompliance.compliant).toBe(true);
 });
@@ -612,11 +612,11 @@ test('Card-only callback registration warns instead of treating handlers as chec
     onPaymentFailed: 'component',
     onSubmitSources: [expect.stringContaining('actions.resolve')],
   });
-  expect(requireCheck(result, 'callback-on-submit').severity).toBe('warn');
-  expect(requireCheck(result, 'callback-on-additional-details').severity).toBe('warn');
-  expect(requireCheck(result, 'callback-on-error').severity).toBe('warn');
-  expect(requireCheck(result, 'callback-on-payment-completed').severity).toBe('warn');
-  expect(requireCheck(result, 'callback-on-payment-failed').severity).toBe('warn');
+  expect(requireCheck(result, 'callback-on-submit').severity).toBe('notice');
+  expect(requireCheck(result, 'callback-on-additional-details').severity).toBe('notice');
+  expect(requireCheck(result, 'callback-on-error').severity).toBe('notice');
+  expect(requireCheck(result, 'callback-on-payment-completed').severity).toBe('notice');
+  expect(requireCheck(result, 'callback-on-payment-failed').severity).toBe('notice');
 });
 
 test('SPA route change reuses one Drop-in initialization', async ({ context, extensionId }) => {
@@ -645,7 +645,7 @@ test('SPA rerender reports lifetime initialisations when mounted instances canno
 
   expect(result.pageUrl).toContain('#checkout');
   expect(result.payload.page.checkoutInitCount).toBe(2);
-  expect(requireCheck(result, 'sdk-multi-init').severity).toBe('warn');
+  expect(requireCheck(result, 'sdk-multi-init').severity).toBe('notice');
   expect(requireCheck(result, 'sdk-multi-init').title).toContain('initialized 2 times');
   expect(requireCheck(result, 'sdk-multi-init').detail).toContain('SPA navigation');
   expect(requireCheck(result, 'sdk-flavor').title).toContain('Drop-in');
@@ -688,7 +688,7 @@ test('The same documented CDN URLs without SRI fail integrity checks', async ({
   expect(
     result.payload.page.scripts.some((script) => script.src.includes('/sdk/6.31.0/adyen.js'))
   ).toBe(true);
-  expect(requireCheck(result, 'security-sri-script').severity).toBe('fail');
+  expect(requireCheck(result, 'security-sri-script').severity).toBe('warn');
   expect(requireCheck(result, 'security-sri-css').severity).toBe('warn');
   expect(requireCheck(result, 'security-csp-script-src').severity).toBe('pass');
 });

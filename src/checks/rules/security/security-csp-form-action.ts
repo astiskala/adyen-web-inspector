@@ -6,9 +6,9 @@ export const securityCspFormAction = defineCheck({
   id: 'security-csp-form-action',
   category: 'security',
   description: [
-    'Warns if an enforced `form-action` restricts HTTPS destinations used for 3D Secure or POST redirects. With no `form-action` there is no restriction from this directive: it does not inherit `default-src`. Skips without a known enforced policy.',
+    'Warns at high impact if an enforced `form-action` restricts HTTPS destinations used for 3D Secure or POST redirects. With no `form-action` there is no restriction from this directive: it does not inherit `default-src`. Skips without a known enforced policy.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, warn: 'high', skip: true },
   run: (payload, context) => {
     const { pass, warn } = context;
     const policy = readPagePolicy(payload);

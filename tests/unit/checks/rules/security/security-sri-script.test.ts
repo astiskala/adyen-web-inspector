@@ -56,7 +56,7 @@ describe('security-sri-script', () => {
     expect(sriScript.run(payload).severity).toBe('skip');
   });
 
-  it('returns fail when Adyen CDN script is missing SRI', () => {
+  it('warns when Adyen CDN script is missing SRI', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({
         scripts: [
@@ -65,7 +65,7 @@ describe('security-sri-script', () => {
       }),
     });
     const result = sriScript.run(payload);
-    expect(result.severity).toBe('fail');
+    expect(result).toMatchObject({ severity: 'warn', impact: 'medium' });
     expect(result.title).toBe('1 Adyen script tag missing SRI attributes.');
     expect(result.detail).toContain('Without SRI');
   });

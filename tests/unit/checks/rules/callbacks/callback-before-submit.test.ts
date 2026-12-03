@@ -53,7 +53,7 @@ describe('callback-before-submit', () => {
   it('warns when callback is present at component level only', () => {
     const payload = makeAdyenPayload({}, { beforeSubmit: 'component', hasSession: true });
     const result = beforeSubmit.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
     expect(result.title).toContain('component level');
     expect(result.docsUrl).toContain('/sessions-flow');
   });

@@ -73,7 +73,7 @@ test.describe('Popup', () => {
       .toBe(page.url());
 
     const result = await requireStoredResult(context, extensionId, page);
-    expect(requireCheck(result, 'sdk-detected').severity).toBe('fail');
+    expect(requireCheck(result, 'sdk-detected').severity).toBe('notice');
     await expect(popup.getByRole('button', { name: 'Attempt scan', exact: true })).toBeEnabled();
     await expect(popup.getByText('Health score')).toHaveCount(0);
     expect(await getBadgeText(context, extensionId, page)).toBe('');

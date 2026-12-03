@@ -78,13 +78,11 @@ function extractLinks(): LinkTag[] {
 
 function extractIframes(): IframeInfo[] {
   return [...document.querySelectorAll<HTMLIFrameElement>('iframe')].map((f) => {
-    const info: { name?: string; src?: string; referrerpolicy?: string } = {};
+    const info: { name?: string; src?: string } = {};
     const name = f.getAttribute('name');
     const source = f.getAttribute('src');
-    const rp = f.getAttribute('referrerpolicy');
     if (name !== null && name !== '') info.name = name;
     if (source !== null && source !== '') info.src = source;
-    if (rp !== null && rp !== '') info.referrerpolicy = rp;
     return info;
   });
 }

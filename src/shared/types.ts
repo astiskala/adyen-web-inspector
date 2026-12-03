@@ -65,7 +65,6 @@ export interface CheckIdsByCategory {
     | 'security-x-content-type'
     | 'security-xss-protection'
     | 'security-hsts'
-    | 'security-iframe-referrerpolicy'
     | 'security-api-key-exposed'
     | 'wallet-apple-pay-context'
     | 'wallet-google-pay-context'
@@ -190,7 +189,6 @@ export interface LinkTag {
 export interface IframeInfo {
   readonly name?: string;
   readonly src?: string;
-  readonly referrerpolicy?: string;
 }
 
 export interface ObservedRequest {

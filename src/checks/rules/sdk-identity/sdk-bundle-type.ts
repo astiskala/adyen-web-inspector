@@ -53,7 +53,10 @@ export const sdkBundleType = defineCheck({
       );
     }
 
-    const bundleType = metadataBundleType ?? analyticsBuildType ?? 'unknown';
+    const bundleType = metadataBundleType ?? analyticsBuildType;
+    if (bundleType === undefined) {
+      return skip(SKIPPED, 'Neither AdyenWebMetadata nor checkout analytics name a bundle type.');
+    }
     if (bundleType === 'auto') {
       return notice({
         title: 'Using the NPM auto bundle.',

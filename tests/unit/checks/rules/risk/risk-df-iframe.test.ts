@@ -43,7 +43,7 @@ describe('risk-df-iframe', () => {
 
   it('warns when dfIframe is absent', () => {
     const payload = makeAdyenPayload();
-    expect(riskIframe.run(payload).severity).toBe('warn');
+    expect(riskIframe.run(payload)).toMatchObject({ severity: 'notice', impact: 'manual' });
   });
 
   it('does not warn twice when the merchant disabled risk data collection', () => {
@@ -63,7 +63,7 @@ describe('risk-df-iframe', () => {
         },
       }),
     });
-    expect(riskIframe.run(payload).severity).toBe('warn');
+    expect(riskIframe.run(payload)).toMatchObject({ severity: 'notice', impact: 'manual' });
   });
 
   it('skips when no active Adyen checkout is detected', () => {

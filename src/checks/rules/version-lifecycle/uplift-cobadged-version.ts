@@ -9,10 +9,10 @@ export const upliftCobadgedVersion = defineCheck({
   id: 'uplift-cobadged-version',
   category: 'version-lifecycle',
   description: [
-    'Fails for versions earlier than v6.16.0 for active Drop-in or Components with evidence of card checkout (such as a card form, secured fields, or analytics). No card evidence is required for Drop-in. Skips when the check does not apply or the minimum cannot be evaluated. This is one browser-visible Adyen Uplift requirement, not an Uplift certification.',
+    'Warns for versions earlier than v6.16.0 for active Drop-in or Components with evidence of card checkout (such as a card form, secured fields, or analytics). No card evidence is required for Drop-in. The scan cannot tell whether the integration uses Adyen Uplift, so this is a warning, not a failure. Skips when the check does not apply or the minimum cannot be evaluated. This is one browser-visible Adyen Uplift requirement, not an Uplift certification.',
   ],
-  outcomes: { pass: true, fail: true, skip: true },
-  run: (payload, { attributes, fail, pass, skip }) => {
+  outcomes: { pass: true, warn: 'medium', skip: true },
+  run: (payload, { attributes, warn, pass, skip }) => {
     const flavor = attributes.flavor.value;
     if (!attributes.checkoutActivity || (flavor !== 'Drop-in' && flavor !== 'Components')) {
       return skip(SKIPPED, 'No active Drop-in or Components checkout was verified.');
@@ -33,7 +33,7 @@ export const upliftCobadgedVersion = defineCheck({
     }
 
     return requirement === 'unmet'
-      ? fail({
+      ? warn({
           title: 'SDK version does not support the Adyen Uplift co-badged card requirement.',
           detail:
             'The Adyen Uplift Optimize module requires co-badged card support, which needs Web Drop-in or Components v6.16.0 or later.',

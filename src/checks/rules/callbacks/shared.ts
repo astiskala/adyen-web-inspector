@@ -99,19 +99,20 @@ export function unavailableSourceReason(
 }
 
 /**
-A present callback: a pass when registered on AdyenCheckout, a warning when only on a component.
+A present callback: a pass when registered on AdyenCheckout, a low-impact notice when only on a
+component, which Adyen Web supports but which leaves other payment methods without the callback.
 */
 export function callbackPresent(
   label: CallbackKey,
   registration: CallbackSource,
   { presentTitle, documentationUrl }: { presentTitle: string; documentationUrl: string },
-  { pass, warn }: Pick<CheckContext, 'pass' | 'warn'>
+  { pass, notice }: Pick<CheckContext, 'pass' | 'notice'>
 ): CheckOutcome {
   return registration === 'component'
-    ? warn({
+    ? notice({
         title: `${label} is handled at the component level.`,
-        detail: `${label} was detected on a component, not on AdyenCheckout. A callback on AdyenCheckout applies to all payment methods.`,
-        remediation: `Move ${label} from your component configuration to your AdyenCheckout configuration.`,
+        detail: `${label} was detected on a component, not on AdyenCheckout. Adyen Web supports this, but only a callback on AdyenCheckout applies to all payment methods.`,
+        remediation: `If other payment methods need ${label}, move it from your component configuration to your AdyenCheckout configuration.`,
         docsUrl: documentationUrl,
       })
     : pass(presentTitle);

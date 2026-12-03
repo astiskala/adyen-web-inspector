@@ -55,7 +55,7 @@ describe('callback-on-payment-completed', () => {
       { capturedRequests: sessionsRequests }
     );
     const result = onPaymentCompleted.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
     expect(result.title).toContain('component level');
   });
 

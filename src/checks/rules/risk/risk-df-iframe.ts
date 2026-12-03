@@ -8,10 +8,10 @@ export const riskDfIframe = defineCheck({
   id: 'risk-df-iframe',
   category: 'risk',
   description: [
-    'Warns at high impact when checkout is active but no Adyen device-fingerprint iframe or matching request was observed, including evidence recorded before the scan. The iframe is removed after it runs, so reload and scan again to rule out a late scan. Skips if checkout is inactive or risk collection was explicitly disabled.',
+    'Asks for manual verification when checkout is active but no Adyen device-fingerprint iframe or matching request was observed, including evidence recorded before the scan. The iframe is removed after it runs, so a late scan cannot prove that it was blocked; reload and scan again. Skips if checkout is inactive or risk collection was explicitly disabled.',
   ],
-  outcomes: { pass: true, warn: 'high', skip: true },
-  run: (payload, { attributes, pass, skip, warn }) => {
+  outcomes: { pass: true, notice: 'manual', skip: true },
+  run: (payload, { attributes, pass, skip, notice }) => {
     if (!attributes.checkoutActivity) {
       return skip(SKIPPED, 'No active Adyen checkout detected.');
     }
@@ -34,7 +34,7 @@ export const riskDfIframe = defineCheck({
           'Device fingerprint iframe loaded.',
           'Adyen device fingerprint iframe creation was observed; this does not verify successful fingerprint collection.'
         )
-      : warn({
+      : notice({
           title: 'Device fingerprint iframe was not detected.',
           detail:
             'No device fingerprint iframe activity was observed. Fingerprinting runs once at checkout initialization. Its iframe is removed after completion or error, so a late scan alone cannot prove it was blocked.',

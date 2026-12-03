@@ -59,7 +59,7 @@ describe('sdk-multi-init', () => {
       page: makeCheckoutPage({ checkoutInitCount: 2 }),
     });
     const result = sdkMultiInit.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
     expect(result.title).toBe("AdyenCheckout initialized 2 times during this page's life.");
     expect(result.detail).toContain('SPA navigation');
   });

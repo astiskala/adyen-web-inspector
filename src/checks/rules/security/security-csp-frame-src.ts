@@ -6,11 +6,11 @@ export const securityCspFrameSource = defineCheck({
   id: 'security-csp-frame-src',
   category: 'security',
   description: [
-    'Warns if any enforced policy restricts arbitrary HTTPS issuer iframes required for 3D Secure. Also warns if neither `frame-src` nor `child-src` is declared, even if the fallback allows those frames. Skips without a known enforced policy.',
+    'Warns at high impact if any enforced policy restricts arbitrary HTTPS issuer iframes required for 3D Secure. Gives a low-impact notice if neither `frame-src` nor `child-src` is declared, even if the fallback allows those frames. Skips without a known enforced policy.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, notice: 'low', warn: 'high', skip: true },
   run: (payload, context) => {
-    const { warn, pass } = context;
+    const { warn, notice, pass } = context;
     const policy = readPagePolicy(payload);
     if (policy.status !== 'enforced') {
       return skipUnenforced(policy, 'CSP frame-src check skipped.', context);
@@ -33,7 +33,7 @@ export const securityCspFrameSource = defineCheck({
     return policy
       .governing('frame-src')
       .some((governing) => governing === null || governing.directive === 'default-src')
-      ? warn({
+      ? notice({
           title: 'CSP frame-src/child-src is not explicitly set.',
           detail:
             'Without an explicit frame-src policy, iframes follow default-src (or are unrestricted). Adyen describes this as functional but not stable for 3D Secure issuer iframes.',

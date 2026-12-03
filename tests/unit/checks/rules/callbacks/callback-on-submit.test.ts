@@ -38,7 +38,7 @@ describe('callback-on-submit', () => {
   it('warns when callback is present at component level only', () => {
     const payload = makeAdyenPayload({}, { onSubmit: 'component' });
     const result = onSubmit.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
     expect(result.title).toContain('component level');
   });
 

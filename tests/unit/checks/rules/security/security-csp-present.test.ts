@@ -65,7 +65,7 @@ describe('security-csp-present', () => {
     expect(reporting.title).toBe(presence.title);
     expect(reporting.detail).toBe(presence.detail);
     expect(cspScriptSource.run(payload).severity).toBe('skip');
-    expect(cspFrameAncestors.run(payload).severity).toBe('warn');
+    expect(cspFrameAncestors.run(payload).severity).toBe('notice');
   });
 
   it('skips CSP checks when response headers could not be captured', () => {

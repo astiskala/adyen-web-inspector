@@ -46,19 +46,19 @@ describe('security-csp-frame-src', () => {
       ]),
     });
     const result = cspFrameSource.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'warn', impact: 'high' });
     expect(result.title).toBe('CSP frame-src can be too restrictive for 3D Secure issuer iframes.');
     expect(result.detail).toContain('inherit a default-src');
   });
 
-  it('warns that frame-src is not explicit when default-src allows HTTPS', () => {
+  it('gives a low-impact notice that frame-src is not explicit when default-src allows HTTPS', () => {
     const payload = makeScanPayload({
       documentHeaders: makeDocumentHeaders([
         makeHeader('content-security-policy', 'default-src https:'),
       ]),
     });
     const result = cspFrameSource.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
     expect(result.title).toBe('CSP frame-src/child-src is not explicitly set.');
   });
 

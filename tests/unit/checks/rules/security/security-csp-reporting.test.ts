@@ -29,7 +29,7 @@ describe('security-csp-reporting', () => {
     expect(cspReporting.run(payload).severity).toBe('warn');
   });
 
-  it('returns info when report-uri is configured', () => {
+  it('gives a low-impact notice when only report-uri is configured', () => {
     const payload = makeScanPayload({
       documentHeaders: makeDocumentHeaders([
         makeHeader(
@@ -38,20 +38,29 @@ describe('security-csp-reporting', () => {
         ),
       ]),
     });
-    expect(cspReporting.run(payload).severity).toBe('info');
+    expect(cspReporting.run(payload)).toMatchObject({
+      severity: 'notice',
+      impact: 'low',
+      title: 'CSP report-uri is configured, but report-to is recommended.',
+    });
   });
 
-  it('returns info when CSP present but no reporting configured', () => {
+  it('gives a low-impact notice when CSP is present but no reporting is configured', () => {
     const payload = makeScanPayload({
       documentHeaders: makeDocumentHeaders([
         makeHeader('content-security-policy', "default-src 'self'"),
       ]),
     });
-    expect(cspReporting.run(payload).severity).toBe('info');
+    const result = cspReporting.run(payload);
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
+    expect(result.remediation).toContain('report-to directive');
   });
 
-  it('returns info when no CSP (check skipped)', () => {
+  it('skips when there is no CSP to report on', () => {
     const payload = makeScanPayload({ documentHeaders: makeDocumentHeaders([]) });
-    expect(cspReporting.run(payload).severity).toBe('info');
+    expect(cspReporting.run(payload)).toMatchObject({
+      severity: 'skip',
+      detail: 'No Content-Security-Policy header present.',
+    });
   });
 });

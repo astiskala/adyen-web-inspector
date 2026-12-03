@@ -13,9 +13,9 @@ export const callbackOnAdditionalDetails = defineCheck({
   id: 'callback-on-additional-details',
   category: 'callbacks',
   description: [
-    'Fails when this handler is verifiably absent outside Sessions. It handles follow-up data for actions such as 3D Secure. Component-only registration warns; Sessions or unverified registration skips.',
+    'Fails when this handler is verifiably absent outside Sessions. It handles follow-up data for actions such as 3D Secure. Component-only registration gives a low-impact notice; Sessions or unverified registration skips.',
   ],
-  outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
+  outcomes: { pass: true, notice: 'low', fail: true, skip: true },
   run: (payload, context) => {
     const { attributes, fail, skip } = context;
     const evidence = readCallback(payload, 'onAdditionalDetails');

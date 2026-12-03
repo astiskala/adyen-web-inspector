@@ -29,7 +29,7 @@ describe('security-csp-frame-ancestors', () => {
         ]),
       });
       const result = cspFrameAncestors.run(payload);
-      expect(result.severity).toBe('warn');
+      expect(result.severity).toBe('notice');
       expect(result.title).toBe('CSP frame-ancestors allows framing by any site.');
     }
   );
@@ -63,8 +63,8 @@ describe('security-csp-frame-ancestors', () => {
   it.each([
     [['SAMEORIGIN, SAMEORIGIN'], 'pass'],
     [['DENY', 'deny'], 'pass'],
-    [['DENY, SAMEORIGIN'], 'warn'],
-    [['SAMEORIGIN', 'DENY'], 'warn'],
+    [['DENY, SAMEORIGIN'], 'notice'],
+    [['SAMEORIGIN', 'DENY'], 'notice'],
   ])('reads repeated X-Frame-Options %j as Chromium does', (values, severity) => {
     const payload = makeScanPayload({
       documentHeaders: makeDocumentHeaders(
@@ -80,7 +80,7 @@ describe('security-csp-frame-ancestors', () => {
       const payload = makeScanPayload({
         documentHeaders: makeDocumentHeaders([makeHeader('x-frame-options', value)]),
       });
-      expect(cspFrameAncestors.run(payload).severity).toBe('warn');
+      expect(cspFrameAncestors.run(payload).severity).toBe('notice');
     }
   );
 
@@ -91,13 +91,13 @@ describe('security-csp-frame-ancestors', () => {
       ]),
     });
     const result = cspFrameAncestors.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result.severity).toBe('notice');
     expect(result.detail).toContain('clickjacking');
     expect(result.detail).not.toContain('PCI');
   });
 
   it('warns when no headers at all', () => {
     const payload = makeScanPayload({ documentHeaders: makeDocumentHeaders([]) });
-    expect(cspFrameAncestors.run(payload).severity).toBe('warn');
+    expect(cspFrameAncestors.run(payload).severity).toBe('notice');
   });
 });

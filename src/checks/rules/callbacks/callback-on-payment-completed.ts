@@ -12,9 +12,9 @@ export const callbackOnPaymentCompleted = defineCheck({
   id: 'callback-on-payment-completed',
   category: 'callbacks',
   description: [
-    "Fails in Sessions and warns otherwise when the success handler is verifiably absent. Component-only registration warns; unverified registration skips. The handler updates shopper-facing UI, not the server's source of truth for fulfillment.",
+    "Fails in Sessions and warns otherwise when the success handler is verifiably absent. Component-only registration gives a low-impact notice; unverified registration skips. The handler updates shopper-facing UI, not the server's source of truth for fulfillment.",
   ],
-  outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
+  outcomes: { pass: true, notice: 'low', warn: 'medium', fail: true, skip: true },
   run: (payload, context) => {
     const { attributes, fail, skip, warn } = context;
     const evidence = readCallback(payload, 'onPaymentCompleted');

@@ -259,7 +259,6 @@ describe('page extractor', () => {
       {
         name: 'adyen-card',
         src: 'https://checkoutshopper-live.adyen.com/card.html',
-        referrerpolicy: 'origin',
       },
       {},
     ]);

@@ -4,13 +4,13 @@ export const sdkDetected = defineCheck({
   id: 'sdk-detected',
   category: 'sdk-identity',
   description: [
-    'Reports `info` when the page shows SDK metadata, an Adyen-hosted SDK asset, captured or mounted checkout options, or SDK fields in checkout analytics. Fails without any of these signals. Inferred options alone do not count, and SDK presence need not mean checkout is mounted.',
+    'Reports `info` when the page shows SDK metadata, an Adyen-hosted SDK asset, captured or mounted checkout options, or SDK fields in checkout analytics. Asks for manual verification without any of these signals, because the scan cannot tell a page without the SDK from an SDK it did not observe. Inferred options alone do not count, and SDK presence need not mean checkout is mounted.',
   ],
-  outcomes: { info: true, fail: true },
-  run: (_payload, { sdkPresence, info, fail }) =>
+  outcomes: { info: true, notice: 'manual' },
+  run: (_payload, { sdkPresence, info, notice }) =>
     sdkPresence.detected
       ? info('Adyen Web SDK detected on this page.')
-      : fail({
+      : notice({
           title: 'Adyen Web SDK was not detected on this page.',
           detail:
             'No SDK metadata, Adyen-hosted SDK script, captured or mounted checkout configuration, or checkout analytics SDK fields were found.',

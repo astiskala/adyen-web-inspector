@@ -23,8 +23,8 @@ describe('version-detected', () => {
     expect(versionDetected.run(fromMetadata).detail).toContain('AdyenWebMetadata');
   });
 
-  it('returns warn when version cannot be detected', () => {
+  it('asks for manual verification when version cannot be detected', () => {
     const payload = makeScanPayload({ versionInfo: makeVersionInfo({ detected: null }) });
-    expect(versionDetected.run(payload).severity).toBe('warn');
+    expect(versionDetected.run(payload)).toMatchObject({ severity: 'notice', impact: 'manual' });
   });
 });

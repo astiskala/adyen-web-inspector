@@ -12,11 +12,11 @@ export const callbackOnError = defineCheck({
   id: 'callback-on-error',
   category: 'callbacks',
   description: [
-    'Fails when the technical error handler is verifiably absent. Component-only registration warns, and unverified registration skips.',
+    'Warns when the technical error handler is verifiably absent. Adyen documents `onError` as optional, so this is a best-practice gap, not a failure. Component-only registration gives a low-impact notice, and unverified registration skips.',
   ],
-  outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
+  outcomes: { pass: true, notice: 'low', warn: 'medium', skip: true },
   run: (payload, context) => {
-    const { attributes, fail, skip } = context;
+    const { attributes, warn, skip } = context;
     const evidence = readCallback(payload, 'onError');
     if (isConfigMissing(evidence)) {
       return skip('onError check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
@@ -35,7 +35,7 @@ export const callbackOnError = defineCheck({
     }
     return evidence.state === 'unobserved'
       ? callbackAbsenceUnverified('onError', context)
-      : fail({
+      : warn({
           title: 'onError callback is missing.',
           detail:
             'Without onError, technical checkout failures can fail silently and block shopper recovery.',

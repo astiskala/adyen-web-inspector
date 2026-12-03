@@ -13,9 +13,9 @@ export const securityCspConnectSource = defineCheck({
   id: 'security-csp-connect-src',
   category: 'security',
   description: [
-    'Warns if any enforced `connect-src` (or its `default-src` fallback) blocks an Adyen Web request needed for the configured environment. It checks API, analytics, and applicable translations against specific URLs, so permitting only the Sessions path can still block another operation such as a BIN lookup. Skips without an enforced policy or a usable environment.',
+    'Warns at high impact if any enforced `connect-src` (or its `default-src` fallback) blocks an Adyen Web request needed for the configured environment. It checks API, analytics, and applicable translations against specific URLs, so permitting only the Sessions path can still block another operation such as a BIN lookup. Skips without an enforced policy or a usable environment.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
+  outcomes: { pass: true, warn: 'high', skip: true },
   run: (payload, context) => {
     const { attributes, pass, skip, warn } = context;
     const policy = readPagePolicy(payload);

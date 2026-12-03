@@ -24,10 +24,10 @@ export const securityCspFrameAncestors = defineCheck({
   id: 'security-csp-frame-ancestors',
   category: 'security',
   description: [
-    'Warns if there is no effective anti-framing policy. Once enforced CSP declares `frame-ancestors`, `X-Frame-Options` does not override it; an unrestricted value still warns. Without `frame-ancestors`, the rule accepts `DENY` or `SAMEORIGIN`. If repeated, the `X-Frame-Options` values must agree.',
+    'Gives a low-impact notice if there is no effective anti-framing policy. Once enforced CSP declares `frame-ancestors`, `X-Frame-Options` does not override it; an unrestricted value still gives the notice. Without `frame-ancestors`, the rule accepts `DENY` or `SAMEORIGIN`. If repeated, the `X-Frame-Options` values must agree.',
   ],
-  outcomes: { pass: true, warn: 'medium', skip: true },
-  run: (payload, { pass, warn, skip }) => {
+  outcomes: { pass: true, notice: 'low', skip: true },
+  run: (payload, { pass, notice, skip }) => {
     const policy = readPagePolicy(payload);
     if (policy.status === 'unavailable') {
       return skip('CSP frame-ancestors check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
@@ -35,7 +35,7 @@ export const securityCspFrameAncestors = defineCheck({
     // Browsers ignore X-Frame-Options once a policy declares frame-ancestors.
     if (policy.status === 'enforced' && policy.declares('frame-ancestors')) {
       return policy.restrictive('frame-ancestors') === undefined
-        ? warn({
+        ? notice({
             title: 'CSP frame-ancestors allows framing by any site.',
             detail:
               'frame-ancestors set to *, or to a scheme such as https:, lets any site embed checkout. Browsers then ignore X-Frame-Options, so checkout can be abused in clickjacking attacks.',
@@ -47,7 +47,7 @@ export const securityCspFrameAncestors = defineCheck({
     const xfo = readDocumentHeader(payload, 'x-frame-options');
     return xfo.state === 'present' && isFramingDeniedByXfo(xfo.value)
       ? pass('X-Frame-Options header denies cross-origin framing.')
-      : warn({
+      : notice({
           title: 'No frame-ancestors CSP directive or enforced X-Frame-Options header found.',
           detail:
             'Without anti-framing protection, checkout can be embedded and abused in clickjacking attacks.',

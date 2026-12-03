@@ -19,7 +19,7 @@ describe('3p-ad-pixels', () => {
     'https://sc-static.net/scevent.min.js',
   ])('detects advertising loader %s', (source) => {
     const payload = makeScanPayload({ page: makeScriptPage([source]) });
-    expect(adPixels.run(payload).severity).toBe('warn');
+    expect(adPixels.run(payload).severity).toBe('notice');
   });
 
   it('does not call non-tracking Pinterest assets or URL markers ad pixels', () => {
@@ -42,7 +42,7 @@ describe('3p-ad-pixels', () => {
       page: makeScriptPage(['https://connect.facebook.net/en_US/fbevents.js']),
     });
     const result = adPixels.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result.severity).toBe('notice');
     expect(result.title).toContain('Meta Pixel');
   });
 
@@ -50,6 +50,6 @@ describe('3p-ad-pixels', () => {
     const payload = makeScanPayload({
       page: makeScriptPage(['https://analytics.tiktok.com/i18n/pixel/events.js']),
     });
-    expect(adPixels.run(payload).severity).toBe('warn');
+    expect(adPixels.run(payload).severity).toBe('notice');
   });
 });

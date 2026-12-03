@@ -40,7 +40,9 @@ describe('ALL_CHECKS registry', () => {
   });
 
   it('attaches check-owned impact to high-priority warnings and low-impact notices', () => {
-    const risk = requireCheck(ALL_CHECKS, 'risk-df-iframe').run(makeAdyenPayload());
+    const risk = requireCheck(ALL_CHECKS, 'risk-module-not-disabled').run(
+      makeAdyenPayload({}, { riskEnabled: false })
+    );
     const sri = requireCheck(ALL_CHECKS, 'security-sri-css').run(
       makeScanPayload({
         page: makeCheckoutPage({
@@ -58,7 +60,7 @@ describe('ALL_CHECKS registry', () => {
     );
 
     expect(risk).toMatchObject({ severity: 'warn', impact: 'high' });
-    expect(sri).toMatchObject({ severity: 'warn', impact: 'high' });
+    expect(sri).toMatchObject({ severity: 'warn', impact: 'medium' });
     expect(bundle).toMatchObject({ severity: 'notice', impact: 'low' });
     expect(getImpactLevel(risk)).toBe('high');
   });

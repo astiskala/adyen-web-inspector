@@ -6,14 +6,14 @@ export const thirdPartyAdPixels = defineCheck({
   id: '3p-ad-pixels',
   category: 'third-party',
   description: [
-    'Warns when a script URL matches a known advertising or conversion pixel. The scan does not establish what the pixel collected. Review whether the checkout needs it.',
+    'Asks for manual verification when a script URL matches a known advertising or conversion pixel. The scan does not establish what the pixel collected. Review whether the checkout needs it.',
   ],
-  outcomes: { pass: true, warn: 'medium' },
-  run: (payload, { pass, warn }) => {
+  outcomes: { pass: true, notice: 'manual' },
+  run: (payload, { pass, notice }) => {
     const found = findThirdPartyScripts(payload, AD_PIXEL_PATTERNS);
     return found.length === 0
       ? pass('No known ad pixels detected.')
-      : warn({
+      : notice({
           title: `Ad pixel detected: ${found.join(', ')}.`,
           detail:
             'Ad pixels add scripts to the payment page. PCI DSS requirement 6.4.3 requires an inventory and authorization of all scripts on the payment page. Ad pixels can also expose payment journey metadata to third-party advertising networks.',

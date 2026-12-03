@@ -108,13 +108,14 @@ describe('sdk-bundle-type', () => {
     expect(result.docsUrl).toBe(SESSIONS_DROP_IN_BUNDLE_DOC);
   });
 
-  it('reports an unknown bundle type when metadata and analytics name none', () => {
+  it('skips, and does not pass, when metadata and analytics name no bundle type', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({ adyenMetadata: { version: '6.30.0' } }),
     });
-    const result = sdkBundleType.run(payload);
-    expect(result.severity).toBe('pass');
-    expect(result.title).toContain('unknown');
+    expect(sdkBundleType.run(payload)).toMatchObject({
+      severity: 'skip',
+      detail: 'Neither AdyenWebMetadata nor checkout analytics name a bundle type.',
+    });
   });
 
   it('prefers metadata bundleType over analytics buildType', () => {

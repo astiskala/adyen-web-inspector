@@ -54,7 +54,7 @@ describe('callback-on-payment-failed', () => {
       { capturedRequests: sessionsRequests }
     );
     const result = onPaymentFailed.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
     expect(result.title).toContain('component level');
   });
 

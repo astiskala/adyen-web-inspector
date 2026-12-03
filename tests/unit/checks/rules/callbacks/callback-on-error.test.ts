@@ -43,14 +43,14 @@ describe('callback-on-error', () => {
   it('warns when callback is present at component level only', () => {
     const payload = makeAdyenPayload({}, { onError: 'component' });
     const result = onError.run(payload);
-    expect(result.severity).toBe('warn');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'low' });
     expect(result.title).toContain('component level');
   });
 
-  it('fails when callback is missing', () => {
+  it('warns when callback is missing, because Adyen documents onError as optional', () => {
     const payload = makeAdyenPayload({}, { onError: undefined });
     const result = onError.run(payload);
-    expect(result.severity).toBe('fail');
+    expect(result).toMatchObject({ severity: 'warn', impact: 'medium' });
     expect(result.title).toBe('onError callback is missing.');
     expect(result.detail).toContain('technical checkout failures can fail silently');
     expect(result.docsUrl).toContain('/advanced-flow');

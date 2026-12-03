@@ -74,7 +74,7 @@ describe('uplift-cobadged-version', () => {
 
   it.each(cardEvidence)('applies to Components with %s', (_label, page, analytics) => {
     const payload = { ...cardCheckout('6.15.9', page), analytics };
-    expect(upliftCobadgedVersion.run(payload).severity).toBe('fail');
+    expect(upliftCobadgedVersion.run(payload).severity).toBe('warn');
   });
 
   it('skips a card checkout whose SDK version cannot be detected', () => {
@@ -86,13 +86,13 @@ describe('uplift-cobadged-version', () => {
 
   it('applies to Drop-in without card evidence, because Drop-in renders only the selected method', () => {
     const payload = cardCheckout('6.15.9', { hasCardDOM: false, hasDropinDOM: true });
-    expect(upliftCobadgedVersion.run(payload).severity).toBe('fail');
+    expect(upliftCobadgedVersion.run(payload).severity).toBe('warn');
   });
 
   it('fails below the minimum supported version', () => {
     const payload = cardCheckout('6.15.9');
     const result = upliftCobadgedVersion.run(payload);
-    expect(result.severity).toBe('fail');
+    expect(result.severity).toBe('warn');
     expect(result.docsUrl).toBe('https://docs.adyen.com/uplift/uplift-requirements/');
   });
 

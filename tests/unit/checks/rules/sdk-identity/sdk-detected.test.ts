@@ -35,7 +35,7 @@ describe('sdk-detected', () => {
         },
       }),
     });
-    expect(sdkDetected.run(payload).severity).toBe('fail');
+    expect(sdkDetected.run(payload).severity).toBe('notice');
   });
 
   it('returns info when AdyenWebMetadata is present', () => {
@@ -65,9 +65,9 @@ describe('sdk-detected', () => {
     expect(sdkDetected.run(payload).severity).toBe('info');
   });
 
-  it('returns fail when no SDK or CDN script found', () => {
+  it('asks for manual verification when no SDK or CDN script is found', () => {
     const payload = makeScanPayload();
     const result = sdkDetected.run(payload);
-    expect(result.severity).toBe('fail');
+    expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
   });
 });

@@ -52,7 +52,6 @@ import { securityCspReporting } from './rules/security/security-csp-reporting.js
 import { securityCspScriptSource } from './rules/security/security-csp-script-src.js';
 import { securityHsts } from './rules/security/security-hsts.js';
 import { securityHttps } from './rules/security/security-https.js';
-import { securityIframeReferrerpolicy } from './rules/security/security-iframe-referrerpolicy.js';
 import { securityReferrerPolicy } from './rules/security/security-referrer-policy.js';
 import { securitySriCss } from './rules/security/security-sri-css.js';
 import { securitySriScript } from './rules/security/security-sri-script.js';
@@ -117,7 +116,6 @@ export const ALL_CHECKS: readonly DefinedCheck[] = [
   securityXContentType,
   securityXssProtection,
   securityHsts,
-  securityIframeReferrerpolicy,
   securityApiKeyExposed,
   securityCspPresent,
   securityCspScriptSource,
