@@ -21,7 +21,7 @@ export const securityCspReporting = defineCheck({
     if (policy.status === 'absent') {
       return policy.reportOnly === true
         ? info(CSP_REPORT_ONLY_TITLE, CSP_REPORT_ONLY_DETAIL)
-        : info('CSP reporting check skipped. No CSP header present.');
+        : info('CSP reporting does not apply without a Content-Security-Policy header.');
     }
 
     const reportingEndpoints = readDocumentHeader(payload, 'reporting-endpoints');
@@ -41,11 +41,11 @@ export const securityCspReporting = defineCheck({
     return policy.declares('report-uri')
       ? info(
           'CSP report-uri is configured, but report-to is recommended.',
-          `Migrate from the older report-uri directive to report-to. See: ${REPORTING_DOCS_URL}`
+          "report-uri is the older reporting directive. Adyen's PCI DSS guidance collects CSP violations with report-to and a Reporting-Endpoints header."
         )
       : info(
           'CSP reporting is not configured.',
-          `Configure CSP violation reporting by adding the report-to directive. See: ${REPORTING_DOCS_URL}`
+          "No report-to or report-uri directive is set, so CSP violations are not reported. Adyen's PCI DSS guidance collects them with report-to and a Reporting-Endpoints header."
         );
   },
 });

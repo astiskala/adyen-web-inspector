@@ -4,7 +4,7 @@ export const sdkMultiInit = defineCheck({
   id: 'sdk-multi-init',
   category: 'sdk-identity',
   description: [
-    'Warns when more than one distinct mounted checkout instance is observed, or, if the mount count is unavailable, when interception recorded more than one initialisation. A lifetime count can include SPA navigation; it does not show concurrent mounts.',
+    'Warns when more than one distinct mounted checkout instance is observed, or, if the mount count is unavailable, when interception recorded more than one initialization. A lifetime count can include SPA navigation; it does not show concurrent mounts.',
   ],
   outcomes: { pass: true, warn: 'medium', skip: true },
   run: (payload, { pass, warn, skip }) => {
@@ -21,17 +21,16 @@ export const sdkMultiInit = defineCheck({
       return pass(
         hasMountedCount
           ? 'One mounted checkout instance detected.'
-          : "AdyenCheckout initialised once during this page's life."
+          : "AdyenCheckout initialized once during this page's life."
       );
     }
-    const title = hasMountedCount
-      ? 'Multiple distinct checkout instances are currently mounted.'
-      : "AdyenCheckout initialised multiple times during this page's life.";
     return warn({
-      title: `${title} (count: ${initCount})`,
+      title: hasMountedCount
+        ? `${initCount} distinct checkout instances are currently mounted.`
+        : `AdyenCheckout initialized ${initCount} times during this page's life.`,
       detail: hasMountedCount
-        ? 'Mounted trees expose multiple distinct checkout instances. Components sharing one checkout count once. Unintended overlapping instances can duplicate event listeners and increase resource use.'
-        : 'This is a lifetime count, not a count of concurrent checkouts. SPA navigation or framework re-renders can initialise checkout again after an earlier instance was removed; review whether instances overlap before treating this as a duplicate.',
+        ? 'Mounted trees expose multiple distinct checkout instances. Components that share one checkout count once. Multiple AdyenCheckout instances link several checkout attempt IDs to one session, so the conversion rate looks lower than it is. Unintended overlapping instances can also duplicate event listeners.'
+        : 'This is a lifetime count, not a count of concurrent checkouts. SPA navigation or framework re-renders can initialize checkout again after an earlier instance was removed. Review whether instances overlap before you treat this as a duplicate.',
       remediation:
         'Avoid unintended overlapping checkout instances. Reuse a stable instance for re-renders, and unmount the previous checkout when navigating or replacing it.',
       docsUrl:

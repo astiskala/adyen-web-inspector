@@ -101,7 +101,7 @@ describe('v6-deprecated-properties', () => {
     const checkout = check.run(makeV6AdyenPayload({}, readCheckoutOptions(pmc, 'checkout') ?? {}));
     expect(checkout.severity).toBe('warn');
     expect(checkout.title).toContain('paymentMethodsConfiguration on AdyenCheckout');
-    expect(checkout.detail).toContain('Dropin configuration');
+    expect(checkout.detail).toContain('Drop-in configuration');
     const dropin = check.run(makeV6AdyenPayload({}, readCheckoutOptions(pmc, 'component') ?? {}));
     expect(dropin.severity).toBe('pass');
   });

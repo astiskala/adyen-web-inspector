@@ -4,6 +4,8 @@ import { defineCheck } from '../../define-check.js';
 import { inferredFrom } from './shared.js';
 
 const UNVERIFIED_TITLE = 'countryCode presence cannot be verified.';
+const UNVERIFIED_REMEDIATION =
+  'Confirm that countryCode is set in your AdyenCheckout configuration or, in the Sessions flow, in your /sessions request.';
 const DOCS_URL =
   'https://docs.adyen.com/online-payments/upgrade-your-integration/upgrade-to-web-v6/';
 
@@ -11,7 +13,7 @@ export const authCountryCode = defineCheck({
   id: 'auth-country-code',
   category: 'auth',
   description: [
-    'Passes when the scan can read `countryCode` from checkout options or a mounted component. A verified missing field fails outside Sessions. In Sessions the server can supply it, so the same missing field instead needs manual verification. Inferred values and incomplete config also need review; no config evidence skips.',
+    'Fails when `countryCode` is verifiably absent outside Sessions. In Sessions the server can supply it, so the same missing field instead needs manual verification. Inferred values and incomplete config also need review. Passes when the scan can read the field from checkout options or a mounted component; no config evidence skips.',
   ],
   outcomes: { pass: true, notice: 'manual', fail: true, skip: true },
   run: (payload, { attributes, pass, fail, skip, notice }) => {
@@ -20,9 +22,11 @@ export const authCountryCode = defineCheck({
       return countryCode.source === 'inferred'
         ? notice({
             title: UNVERIFIED_TITLE,
-            detail: `countryCode "${countryCode.value}" was observed ${inferredFrom(countryCode.signal)}, but its presence in checkout configuration could not be verified.`,
+            detail: `countryCode "${countryCode.value}" was observed ${inferredFrom(countryCode.signal)}, but its presence in checkout configuration cannot be verified.`,
+            remediation: UNVERIFIED_REMEDIATION,
+            docsUrl: DOCS_URL,
           })
-        : pass('countryCode is set correctly.');
+        : pass('countryCode is set.');
     }
 
     if (countryCode.state === 'unobserved' && countryCode.reason === 'no-config') {
@@ -33,6 +37,8 @@ export const authCountryCode = defineCheck({
         title: UNVERIFIED_TITLE,
         detail:
           'Only partial checkout configuration was observed; countryCode absence cannot be verified.',
+        remediation: UNVERIFIED_REMEDIATION,
+        docsUrl: DOCS_URL,
       });
     }
 
@@ -41,7 +47,7 @@ export const authCountryCode = defineCheck({
           title:
             'countryCode is not set in the checkout configuration; confirm the session sets it.',
           detail:
-            'In the Sessions flow, countryCode can be set in the /sessions request instead of AdyenCheckout. The inspector cannot see that server-side request.',
+            'In the Sessions flow, countryCode can be set in the /sessions request instead of AdyenCheckout. The Inspector cannot see that server-side request.',
           remediation:
             "Confirm that your /sessions request includes the shopper's countryCode, or set countryCode in your AdyenCheckout configuration.",
           docsUrl: DOCS_URL,
@@ -49,9 +55,9 @@ export const authCountryCode = defineCheck({
       : fail({
           title: 'countryCode is not set in the checkout configuration.',
           detail:
-            "countryCode is required to ensure the correct payment methods are shown for the shopper's country.",
+            "Adyen Web v6 requires countryCode when checkout is initialized and uses it to show the payment methods for the shopper's country.",
           remediation:
-            "Set the countryCode property in your AdyenCheckout configuration to the ISO 3166-1 alpha-2 code for the shopper's country. This is required to display the correct payment methods for that market and to route the payment correctly.",
+            "Set the countryCode property in your AdyenCheckout configuration to the ISO 3166-1 alpha-2 code for the shopper's country.",
           docsUrl: DOCS_URL,
         });
   },

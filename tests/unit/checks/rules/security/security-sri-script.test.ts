@@ -66,6 +66,19 @@ describe('security-sri-script', () => {
     });
     const result = sriScript.run(payload);
     expect(result.severity).toBe('fail');
+    expect(result.title).toBe('1 Adyen script tag missing SRI attributes.');
     expect(result.detail).toContain('Without SRI');
+  });
+
+  it('counts every Adyen script tag that is missing SRI', () => {
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({
+        scripts: [
+          { src: 'https://checkoutshopper-test.cdn.adyen.com/sdk/6.31.0/adyen.js' },
+          { src: 'https://checkoutshopper-test.adyen.com/checkoutshopper-sdk/5.67.0/adyen.js' },
+        ],
+      }),
+    });
+    expect(sriScript.run(payload).title).toBe('2 Adyen script tags missing SRI attributes.');
   });
 });

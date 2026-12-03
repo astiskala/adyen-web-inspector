@@ -46,7 +46,7 @@ export const authClientKeyRejected = defineCheck({
           title: 'Adyen rejected client-side requests from this page.',
           detail: `Observed ${describeRejectedRequests(rejected)}. A 401 or 403 from these endpoints usually means the client key is not valid for this environment or this page origin is not an allowed origin for the key. Adyen Web then cannot load card fields or complete Sessions requests.`,
           remediation:
-            'Check that the client key belongs to the same environment as your checkout configuration, and add this page origin to the allowed origins of the API credential that owns the client key.',
+            'Check that the client key belongs to the same environment as your checkout configuration. Add this page origin to the allowed origins of the API credential that owns the client key.',
           docsUrl:
             'https://docs.adyen.com/development-resources/client-side-authentication/#allowed-origins',
         });

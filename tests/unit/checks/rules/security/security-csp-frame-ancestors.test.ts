@@ -93,7 +93,7 @@ describe('security-csp-frame-ancestors', () => {
     const result = cspFrameAncestors.run(payload);
     expect(result.severity).toBe('warn');
     expect(result.detail).toContain('clickjacking');
-    expect(result.detail).toContain('PCI compliance');
+    expect(result.detail).not.toContain('PCI');
   });
 
   it('warns when no headers at all', () => {

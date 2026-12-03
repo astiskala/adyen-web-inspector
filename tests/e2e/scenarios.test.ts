@@ -646,7 +646,7 @@ test('SPA rerender reports lifetime initialisations when mounted instances canno
   expect(result.pageUrl).toContain('#checkout');
   expect(result.payload.page.checkoutInitCount).toBe(2);
   expect(requireCheck(result, 'sdk-multi-init').severity).toBe('warn');
-  expect(requireCheck(result, 'sdk-multi-init').title).toContain('count: 2');
+  expect(requireCheck(result, 'sdk-multi-init').title).toContain('initialized 2 times');
   expect(requireCheck(result, 'sdk-multi-init').detail).toContain('SPA navigation');
   expect(requireCheck(result, 'sdk-flavor').title).toContain('Drop-in');
 });

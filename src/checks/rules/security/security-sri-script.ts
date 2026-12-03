@@ -18,9 +18,9 @@ export const securitySriScript = defineCheck({
     const missing = adyenScripts.filter(hasMissingSriAttributes);
     return missing.length > 0
       ? fail({
-          title: `${missing.length} Adyen script tag(s) missing SRI attributes.`,
+          title: `${missing.length} Adyen script ${missing.length === 1 ? 'tag' : 'tags'} missing SRI attributes.`,
           detail:
-            'Without SRI, a compromised CDN response could inject malicious JavaScript into checkout.',
+            'Without SRI, a compromised CDN response can inject malicious JavaScript into checkout.',
           remediation:
             'Add integrity and crossorigin="anonymous" attributes to Adyen CDN script tags.',
           docsUrl: SRI_DOCS_URL,

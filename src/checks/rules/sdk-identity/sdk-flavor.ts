@@ -8,7 +8,7 @@ const SOURCE_DETAILS: Partial<Record<FlavorSource, string>> = {
   'dropin-pattern': 'Detected based on Drop-in resource URL patterns.',
   'dropin-dom': 'Detected based on Drop-in DOM element present on the page.',
   'checkout-config':
-    'Detected based on checkout config presence (analytics disabled or unavailable).',
+    'Detected based on checkout configuration presence (analytics disabled or unavailable).',
 };
 
 export const sdkFlavor = defineCheck({
@@ -23,12 +23,12 @@ export const sdkFlavor = defineCheck({
     return source === 'sdk-loaded-no-checkout'
       ? info(
           'No active Adyen Web checkout was identified on this page.',
-          'The Adyen Web SDK JavaScript is loaded, but no Drop-in or Component activity was observed. Navigate to the page where checkout is rendered and scan again.'
+          'The Adyen Web SDK JavaScript is loaded, but no Drop-in or Components activity was observed. Go to the page where checkout is rendered and scan again.'
         )
       : info(
           `Integration flavor: ${flavor}.`,
           SOURCE_DETAILS[source] ??
-            'Could not determine the integration flavor from analytics, URL patterns, or page config.'
+            'Cannot determine the integration flavor from analytics, URL patterns, or checkout configuration.'
         );
   },
 });

@@ -21,7 +21,10 @@ export const callbackOnError = defineCheck({
     if (isConfigMissing(evidence)) {
       return skip('onError check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
     }
-    const documentationUrl = callbackDocumentationUrl(attributes, 'advanced');
+    const documentationUrl = callbackDocumentationUrl(
+      attributes,
+      attributes.flow.value === 'sessions' ? 'sessions' : 'advanced'
+    );
     if (evidence.state === 'present') {
       return callbackPresent(
         'onError',

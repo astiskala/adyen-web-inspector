@@ -32,7 +32,7 @@ describe('security-csp-form-action', () => {
     'passes when %s allows HTTPS destinations',
     (policy) => {
       expect(cspFormAction.run(withCsp(policy)).title).toBe(
-        'CSP form-action allows 3DS and redirect form submissions.'
+        'CSP form-action allows 3D Secure and redirect form submissions.'
       );
     }
   );

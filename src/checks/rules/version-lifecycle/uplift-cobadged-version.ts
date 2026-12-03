@@ -9,13 +9,13 @@ export const upliftCobadgedVersion = defineCheck({
   id: 'uplift-cobadged-version',
   category: 'version-lifecycle',
   description: [
-    'Fails below v6.16.0 for active Drop-in or Components with evidence of card checkout (such as a card form, secured fields, or analytics). No card evidence is required for Drop-in. Skips when the check does not apply or the minimum cannot be evaluated. This is one browser-visible Adyen Uplift requirement, not an Uplift certification.',
+    'Fails for versions earlier than v6.16.0 for active Drop-in or Components with evidence of card checkout (such as a card form, secured fields, or analytics). No card evidence is required for Drop-in. Skips when the check does not apply or the minimum cannot be evaluated. This is one browser-visible Adyen Uplift requirement, not an Uplift certification.',
   ],
   outcomes: { pass: true, fail: true, skip: true },
   run: (payload, { attributes, fail, pass, skip }) => {
     const flavor = attributes.flavor.value;
     if (!attributes.checkoutActivity || (flavor !== 'Drop-in' && flavor !== 'Components')) {
-      return skip(SKIPPED, 'No active Drop-in or Components checkout could be verified.');
+      return skip(SKIPPED, 'No active Drop-in or Components checkout was verified.');
     }
 
     // Drop-in renders only the selected method and offers whatever /paymentMethods returns, which
@@ -29,16 +29,16 @@ export const upliftCobadgedVersion = defineCheck({
 
     const requirement = meetsMinimumVersion(payload.versionInfo.detected, MINIMUM_VERSION);
     if (requirement === 'unknown') {
-      return skip(SKIPPED, 'Could not determine the current SDK version.');
+      return skip(SKIPPED, 'Cannot determine the current SDK version.');
     }
 
     return requirement === 'unmet'
       ? fail({
           title: 'SDK version does not support the Adyen Uplift co-badged card requirement.',
           detail:
-            'Adyen Uplift requires Web Drop-in or Components v6.16.0 or later to support co-badged cards.',
+            'The Adyen Uplift Optimize module requires co-badged card support, which needs Web Drop-in or Components v6.16.0 or later.',
           remediation:
-            'Upgrade @adyen/adyen-web to v6.16.0 or later. Adyen recommends v6.18.1 or later for the documented co-badged card capability.',
+            'Update Adyen Web to v6.16.0 or later. Adyen recommends v6.18.1 or later for the documented co-badged card capability.',
           docsUrl: 'https://docs.adyen.com/uplift/uplift-requirements/',
         })
       : pass('SDK version supports the Adyen Uplift co-badged card requirement.');

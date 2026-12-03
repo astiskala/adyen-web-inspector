@@ -24,7 +24,7 @@ export const callbackOnSubmitStateData = defineCheck({
     const documentationUrl = makePaymentDocumentationUrl(attributes);
     if (serverFields.length > 0) {
       return warn({
-        title: 'onSubmit combines state.data with fields your server should set.',
+        title: 'onSubmit combines state.data with fields that your server must set.',
         detail: `onSubmit sets ${SIGNAL_LIST.format(serverFields)} together with state.data in the browser. A shopper can change anything the browser sends, so these values must come from your server. The Inspector cannot inspect your server.`,
         remediation: REMEDIATION,
         docsUrl: documentationUrl,
@@ -43,13 +43,13 @@ export const callbackOnSubmitStateData = defineCheck({
       return notice({
         title: 'Verify how onSubmit forwards state.data and how your server uses it.',
         detail:
-          'The captured callback source may be truncated. Regardless of what onSubmit forwards, your server must allowlist fields when it builds /payments. The Inspector cannot inspect your server.',
+          'The captured callback source reached the capture limit and can be incomplete. Regardless of what onSubmit forwards, your server must allowlist fields when it builds /payments. The Inspector cannot inspect your server.',
         remediation: REMEDIATION,
         docsUrl: documentationUrl,
       });
     }
     return kind === 'unknown'
-      ? info('Could not determine how onSubmit passes state.data on.')
+      ? info('Cannot determine how onSubmit passes state.data on.')
       : info(
           'onSubmit appears to send selected state.data fields.',
           'Selecting fields in the browser does not protect /payments. Your server must allowlist fields when it builds the request. The Inspector cannot inspect your server.'

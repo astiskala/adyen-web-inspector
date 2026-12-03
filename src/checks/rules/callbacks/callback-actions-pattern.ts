@@ -6,7 +6,7 @@ export const callbackActionsPattern = defineCheck({
   id: 'callback-actions-pattern',
   category: 'callbacks',
   description: [
-    'For captured `onSubmit` source, passes when it recognises the v6 `actions.resolve()` or `actions.reject()` pattern in all observed handlers. Warns if it sees legacy component callbacks instead, and reports `info` if the pattern is unclear. Skips without applicable callback source.',
+    'For captured `onSubmit` source, passes when it recognizes the v6 `actions.resolve()` or `actions.reject()` pattern in all observed handlers. Warns if it sees legacy component callbacks instead, and reports `info` if the pattern is unclear. Skips without applicable callback source.',
   ],
   outcomes: { pass: true, info: true, warn: 'medium', skip: true },
   run: (payload, { attributes, skip, pass, warn, info }) => {
@@ -19,13 +19,13 @@ export const callbackActionsPattern = defineCheck({
     }
     return onSubmit.usesComponentCallbacks
       ? warn({
-          title:
-            'onSubmit appears to use v5-style component callbacks. Update to v6 actions pattern.',
-          detail: 'v6 adopts actions.resolve() / actions.reject() inside onSubmit.',
+          title: 'onSubmit appears to use v5-style component callbacks.',
+          detail:
+            'In Adyen Web v6, onSubmit reports the /payments result through actions.resolve() or actions.reject(); no such call was found in the captured source.',
           remediation:
             'Migrate your onSubmit handler from the v5-style component callbacks to the v6 actions pattern.',
           docsUrl: callbackDocumentationUrl(attributes, 'advanced'),
         })
-      : info('Could not determine onSubmit callback pattern from static analysis.');
+      : info('Cannot determine onSubmit callback pattern from static analysis.');
   },
 });

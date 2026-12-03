@@ -28,13 +28,13 @@ export const callbackOnSubmitStateDataFields = defineCheck({
       return notice({
         title: 'Verify that onSubmit forwards every state.data field needed for payment.',
         detail:
-          'The captured callback source may be truncated, so the Inspector could not check the full handler.',
+          'The captured callback source reached the capture limit and can be incomplete, so the Inspector cannot check the full handler.',
         remediation: REMEDIATION,
         docsUrl: makePaymentDocumentationUrl(attributes),
       });
     }
     if (kind === 'unknown') {
-      return info('Could not determine which state.data fields onSubmit sends.');
+      return info('Cannot determine which state.data fields onSubmit sends.');
     }
 
     const missing = expectedStateDataFields(payload).filter((field) => !fields.includes(field));
@@ -43,7 +43,7 @@ export const callbackOnSubmitStateDataFields = defineCheck({
     const read = fields.map((field) => `state.data.${field}`).join(', ');
     const dropped = SIGNAL_LIST.format(missing.map((field) => `state.data.${field}`));
     return warn({
-      title: 'onSubmit appears to drop state.data fields that payments may need.',
+      title: 'onSubmit appears to drop state.data fields that payments can need.',
       detail: `onSubmit reads ${read} but not ${dropped}. Adyen Web can provide these fields for the applicable payment methods or checkout settings.`,
       remediation: REMEDIATION,
       docsUrl: makePaymentDocumentationUrl(attributes),

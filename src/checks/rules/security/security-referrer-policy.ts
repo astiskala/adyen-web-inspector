@@ -1,7 +1,7 @@
 import { SKIP_REASONS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
 import { readDocumentHeader } from '../../page-policy.js';
-import { headerValue } from './shared.js';
+import { headerValue, OWASP_SECURE_HEADERS_URL } from './shared.js';
 
 const ACCEPTED_POLICIES: ReadonlySet<string> = new Set([
   'strict-origin-when-cross-origin',
@@ -49,11 +49,11 @@ export const securityReferrerPolicy = defineCheck({
       title:
         value === null || value === ''
           ? 'Referrer-Policy header is not set.'
-          : `Referrer-Policy is "${value}". Consider using the recommended value.`,
+          : `Referrer-Policy "${value}" is not a recommended value.`,
       detail:
         'A missing or overly permissive referrer policy can leak checkout URL data to third-party origins.',
       remediation: 'Add a Referrer-Policy header set to strict-origin-when-cross-origin.',
-      docsUrl: 'https://owasp.org/www-project-secure-headers/#referrer-policy',
+      docsUrl: OWASP_SECURE_HEADERS_URL,
     });
   },
 });

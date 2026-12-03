@@ -4,7 +4,7 @@ import { callbackDocumentationUrl, SIGNAL_LIST, unavailableSourceReason } from '
 
 const NOTICE_TITLE = 'Verify that onSubmit handles every payment method and action code.';
 const REMEDIATION =
-  'Refactor onSubmit so all submissions follow a generic fallback path. Method-specific or action-specific logic can be added as an exception, but all other cases should still call actions.resolve(...) or actions.reject(...).';
+  'Refactor onSubmit so all submissions follow a generic fallback path. You can add method-specific or action-specific logic as an exception, but all other cases must still call actions.resolve(...) or actions.reject(...).';
 
 export const callbackOnSubmitFiltering = defineCheck({
   id: 'callback-on-submit-filtering',
@@ -22,7 +22,10 @@ export const callbackOnSubmitFiltering = defineCheck({
       return notice({
         title: NOTICE_TITLE,
         detail:
-          'Captured callback source may be truncated, so complete handling cannot be verified.',
+          'The captured callback source reached the capture limit and can be incomplete, so complete handling cannot be verified.',
+        remediation:
+          'Review the full onSubmit handler and confirm that every payment method and action code reaches actions.resolve(...) or actions.reject(...).',
+        docsUrl: callbackDocumentationUrl(attributes, 'advanced'),
       });
     }
 
@@ -47,6 +50,6 @@ export const callbackOnSubmitFiltering = defineCheck({
           remediation: REMEDIATION,
           docsUrl: callbackDocumentationUrl(attributes, 'advanced'),
         })
-      : info('Could not determine onSubmit fallback coverage from callback source.');
+      : info('Cannot determine onSubmit fallback coverage from callback source.');
   },
 });

@@ -35,7 +35,8 @@ describe('security-csp-frame-src', () => {
     });
     const result = cspFrameSource.run(payload);
     expect(result.severity).toBe('warn');
-    expect(result.detail).toContain('PCI compliance');
+    expect(result.detail).toContain('break 3D Secure authentication');
+    expect(result.detail).not.toContain('PCI');
   });
 
   it('warns that a restrictive inherited default-src blocks issuer iframes', () => {
@@ -46,7 +47,7 @@ describe('security-csp-frame-src', () => {
     });
     const result = cspFrameSource.run(payload);
     expect(result.severity).toBe('warn');
-    expect(result.title).toBe('CSP frame-src may be too restrictive for 3DS issuer iframes.');
+    expect(result.title).toBe('CSP frame-src can be too restrictive for 3D Secure issuer iframes.');
     expect(result.detail).toContain('inherit a default-src');
   });
 

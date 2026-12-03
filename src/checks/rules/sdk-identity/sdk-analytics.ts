@@ -17,7 +17,10 @@ export const sdkAnalytics = defineCheck({
 
     const analytics = readCheckoutField(payload, 'analyticsEnabled');
     if (analytics.state === 'unobserved') {
-      return skip(SKIPPED, 'Analytics setting could not be verified in partial config.');
+      return skip(
+        SKIPPED,
+        'Analytics setting cannot be verified in partial checkout configuration.'
+      );
     }
     if (analytics.state === 'present' && analytics.source === 'inferred') {
       return skip(SKIPPED, 'Analytics setting was only inferred.');
@@ -26,14 +29,14 @@ export const sdkAnalytics = defineCheck({
       ? warn({
           title: 'Checkout analytics appear to be disabled.',
           detail:
-            'Checkout config sets analytics.enabled to false, suppressing component interaction, log, and error events used to understand checkout behavior and diagnose payment issues. Adyen Web v6 still sends initial setup data (including version and build type) and integration flavor.',
+            'Checkout configuration sets analytics.enabled to false. This suppresses the component interaction, log, and error events used to understand checkout behavior and diagnose payment issues. Adyen Web v6 still sends initial setup data (including version and build type) and integration flavor.',
           remediation:
             'Unless intentionally disabled under your data-collection policy, remove analytics.enabled: false to restore checkout interaction and diagnostic events. Analytics are enabled by default; disabling them does not stop the initial setup and integration-flavor requests.',
           docsUrl: 'https://docs.adyen.com/online-payments/analytics-and-data-tracking/',
         })
       : pass(
           'Checkout analytics are not explicitly disabled.',
-          'analytics.enabled is not set to false in checkout config.'
+          'analytics.enabled is not set to false in checkout configuration.'
         );
   },
 });

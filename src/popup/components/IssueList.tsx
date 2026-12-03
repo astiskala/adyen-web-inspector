@@ -1,5 +1,10 @@
 import type { JSX } from 'preact';
-import { groupIssuesByImpact, ISSUE_STATUSES, type IssueRow } from '../../shared/export-report.js';
+import {
+  documentationLinkLabel,
+  groupIssuesByImpact,
+  ISSUE_STATUSES,
+  type IssueRow,
+} from '../../shared/export-report.js';
 import type { CheckResult } from '../../shared/types.js';
 import { CheckReference } from './CheckReference.js';
 import { StatusTag } from './StatusTag.js';
@@ -33,7 +38,7 @@ function IssueItem({
             <strong>Fix:</strong> {issue.remediation}
           </p>
           <a href={issue.docsUrl} target="_blank" rel="noopener noreferrer">
-            Read documentation
+            {documentationLinkLabel(issue.docsUrl)}
           </a>
           <CheckReference id={issue.id} />
         </div>

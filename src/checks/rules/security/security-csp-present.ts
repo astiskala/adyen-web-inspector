@@ -1,4 +1,4 @@
-import { COMMON_DETAILS, SKIP_REASONS } from '../../constants.js';
+import { SKIP_REASONS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
 import { readPagePolicy } from '../../page-policy.js';
 import {
@@ -11,7 +11,7 @@ export const securityCspPresent = defineCheck({
   id: 'security-csp-present',
   category: 'security',
   description: [
-    'Warns when the checkout document has no enforced `Content-Security-Policy` header or applicable head meta policy. A `Content-Security-Policy-Report-Only` header is not enforcement. If the scan could not read the response headers, it skips instead.',
+    'Warns when the checkout document has no enforced `Content-Security-Policy` header or applicable head meta policy. A `Content-Security-Policy-Report-Only` header is not enforcement. If the scan cannot read the response headers, it skips instead.',
   ],
   outcomes: { pass: true, warn: 'medium', skip: true },
   run: (payload, { pass, warn, skip }) => {
@@ -32,8 +32,10 @@ export const securityCspPresent = defineCheck({
       title: isReportOnly ? CSP_REPORT_ONLY_TITLE : 'Content-Security-Policy header is missing.',
       detail: isReportOnly
         ? CSP_REPORT_ONLY_DETAIL
-        : `A CSP helps prevent XSS and data injection attacks on checkout pages. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
-      remediation: 'Add a Content-Security-Policy header to your checkout page HTTP response.',
+        : 'A CSP helps prevent XSS and data injection attacks on checkout pages. Adyen recommends one to authorize payment page scripts for PCI DSS requirement 6.4.3.',
+      remediation: isReportOnly
+        ? 'Set an enforced Content-Security-Policy header after testing the policy in report-only mode.'
+        : 'Add a Content-Security-Policy header to your checkout page HTTP response.',
       docsUrl: PCI_SCRIPT_SECURITY_DOCS_URL,
     });
   },

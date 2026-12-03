@@ -27,7 +27,7 @@ describe('3p-no-sri', () => {
       expect(result.severity).toBe('notice');
       expect(result.detail).toContain('pinning an SRI hash can break them');
       expect(result.remediation).toContain('CSP allowlisting');
-      expect(result.remediation).toContain('integrity/change monitoring');
+      expect(result.remediation).toContain('integrity or change monitoring');
     }
   );
 

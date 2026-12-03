@@ -58,7 +58,8 @@ describe('Report', () => {
   it('renders an upgrade message without export controls for an unsupported handoff', () => {
     const host = renderReport(makeResult({ sdkSupport: { status: 'unsupported', version: null } }));
     expect(host.textContent).toContain('Adyen Web version outdated');
-    expect(host.textContent).toContain('an Adyen Web version below v6');
+    expect(host.textContent).toContain('an Adyen Web version earlier than v6');
+    expect(host.textContent).toContain('Version 6 or later is required');
     expect(host.querySelectorAll('button')).toHaveLength(0);
     expect(host.textContent).not.toContain('Integration health report');
   });

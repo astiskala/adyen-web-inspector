@@ -22,10 +22,10 @@ export function VersionOutdated({ version }: VersionOutdatedProperties): JSX.Ele
     <EmptyState icon="warn" title="Adyen Web version outdated" tone="warn" link={UPGRADE_LINK}>
       This page uses{' '}
       <strong>
-        {version === null ? 'an Adyen Web version below v6' : `Adyen Web v${version}`}
+        {version === null ? 'an Adyen Web version earlier than v6' : `Adyen Web v${version}`}
       </strong>
-      , which Adyen Web Inspector does not inspect. Version {MIN_SUPPORTED_MAJOR_VERSION}+ is
-      required for new features, security updates, and compliance.
+      , which Adyen Web Inspector does not inspect. Version {MIN_SUPPORTED_MAJOR_VERSION} or later
+      is required for new features, security updates, and compliance.
     </EmptyState>
   );
 }

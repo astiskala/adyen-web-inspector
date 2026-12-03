@@ -17,7 +17,7 @@ describe('auth-locale', () => {
     const payload = makeAdyenPayload({}, { locale: 'en-US' });
     const result = authLocale.run(payload);
     expect(result.severity).toBe('pass');
-    expect(result.title).toBe('locale is set correctly.');
+    expect(result.title).toBe('locale is set to a supported locale.');
   });
 
   it('passes when locale is set to a language-only supported locale', () => {

@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import {
   type buildFindingProjection,
+  documentationLinkLabel,
   ISSUE_LABELS,
   type IssueRow,
 } from '../../shared/export-report.js';
@@ -45,7 +46,7 @@ export function FindingGrid({
               {issue.remediation}
               <small>
                 <a href={issue.docsUrl} target="_blank" rel="noopener noreferrer">
-                  Read documentation
+                  {documentationLinkLabel(issue.docsUrl)}
                 </a>
               </small>
             </td>

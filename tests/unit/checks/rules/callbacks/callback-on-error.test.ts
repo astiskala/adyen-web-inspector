@@ -53,6 +53,12 @@ describe('callback-on-error', () => {
     expect(result.severity).toBe('fail');
     expect(result.title).toBe('onError callback is missing.');
     expect(result.detail).toContain('technical checkout failures can fail silently');
+    expect(result.docsUrl).toContain('/advanced-flow');
+  });
+
+  it('links the Sessions flow guide when the callback is missing in Sessions flow', () => {
+    const payload = makeAdyenPayload({}, { onError: undefined, hasSession: true });
+    expect(onError.run(payload).docsUrl).toContain('/sessions-flow');
   });
 
   it('skips when missing and no full config', () => {

@@ -42,7 +42,7 @@ describe('env-region-mismatch', () => {
   it('reads the regionless live CDN as EU', () => {
     const result = environmentRegionMismatch.run(regionlessLiveCdn('live-us'));
     expect(result).toMatchObject({ severity: 'warn', impact: 'low' });
-    expect(result.title).toContain('EU vs US');
+    expect(result.title).toBe('CDN region (EU) does not match configured region (US).');
     expect(result.detail).toContain('data-residency');
     expect(environmentRegionMismatch.run(regionlessLiveCdn('live')).severity).toBe('pass');
   });
@@ -76,7 +76,7 @@ describe('env-region-mismatch', () => {
     );
     const result = environmentRegionMismatch.run(payload);
     expect(result.severity).toBe('warn');
-    expect(result.title).toContain('US vs APSE');
+    expect(result.title).toBe('CDN region (US) does not match configured region (APSE).');
   });
 
   it('warns when bare live config resolves to EU and regional CDN differs', () => {
@@ -93,7 +93,7 @@ describe('env-region-mismatch', () => {
     );
     const result = environmentRegionMismatch.run(payload);
     expect(result.severity).toBe('warn');
-    expect(result.title).toContain('US vs EU');
+    expect(result.title).toBe('CDN region (US) does not match configured region (EU).');
   });
 
   describe('region edge cases', () => {

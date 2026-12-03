@@ -26,7 +26,8 @@ describe('sdk-multi-init', () => {
     });
     const result = sdkMultiInit.run(payload);
     expect(result.severity).toBe('warn');
-    expect(result.title).toContain('currently mounted');
+    expect(result.title).toBe('2 distinct checkout instances are currently mounted.');
+    expect(result.detail).toContain('conversion rate');
   });
 
   it.each([{ checkoutInitCount: 0 }, { checkoutInitCount: 2, componentMountCount: 0 }])(
@@ -59,8 +60,7 @@ describe('sdk-multi-init', () => {
     });
     const result = sdkMultiInit.run(payload);
     expect(result.severity).toBe('warn');
-    expect(result.title).toContain('(count: 2)');
-    expect(result.title).toContain("during this page's life");
+    expect(result.title).toBe("AdyenCheckout initialized 2 times during this page's life.");
     expect(result.detail).toContain('SPA navigation');
   });
 

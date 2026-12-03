@@ -97,7 +97,7 @@ describe('sdk-flavor', () => {
     const result = sdkFlavor.run(payload);
     expect(result.severity).toBe('info');
     expect(result.title).toBe('No active Adyen Web checkout was identified on this page.');
-    expect(result.detail).toContain('Navigate to the page');
+    expect(result.detail).toContain('Go to the page where checkout is rendered');
   });
 
   it('reports unobserved checkout activity when only an SDK script is loaded', () => {

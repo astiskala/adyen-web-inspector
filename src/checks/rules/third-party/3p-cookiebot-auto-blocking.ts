@@ -27,7 +27,7 @@ export const thirdPartyCookiebotAutoBlocking = defineCheck({
     );
     return isAutoBlocking
       ? warn({
-          title: 'Cookiebot automatic blocking may prevent Adyen card fields from loading.',
+          title: 'Cookiebot automatic blocking can prevent Adyen card fields from loading.',
           detail:
             'Automatic blocking can prevent card fields inside Adyen-managed iframes from loading until the shopper gives consent.',
           remediation:

@@ -72,9 +72,9 @@ describe('wallet-google-pay-script', () => {
   });
 
   it.each([
-    ['blocked', 'fail', 'Google Pay script is blocked by CSP'],
-    ['failed', 'notice', 'Google Pay script did not load in Chrome'],
-    ['loaded', 'pass', 'Google Pay script loaded'],
+    ['blocked', 'fail', 'Google Pay script is blocked by CSP.'],
+    ['failed', 'notice', 'Google Pay script did not load in Chrome.'],
+    ['loaded', 'pass', 'Google Pay script loaded.'],
   ] as const)(
     'reports a %s Google Pay script only where Google Pay is observed',
     (googlePayScript, severity, title) => {

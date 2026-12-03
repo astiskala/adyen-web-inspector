@@ -19,6 +19,8 @@ import type { DocumentHeaderEvidence, PagePolicy } from '../../page-policy.js';
 
 // ─── Headers and Subresource Integrity ────────────────────────────────────────
 
+export const OWASP_SECURE_HEADERS_URL = 'https://owasp.org/www-project-secure-headers/';
+
 export const SRI_DOCS_URL =
   'https://docs.adyen.com/online-payments/web-best-practices/#implement-subresource-integrity-hashes';
 
@@ -65,7 +67,7 @@ export const PCI_EXTERNAL_SOURCES_DOCS_URL =
 
 export const CSP_REPORT_ONLY_TITLE = 'Content-Security-Policy is not enforced (report-only).';
 export const CSP_REPORT_ONLY_DETAIL =
-  'Content-Security-Policy-Report-Only can report violations but does not block scripts, connections, or framing. Set an enforced Content-Security-Policy header after testing the policy.';
+  'Content-Security-Policy-Report-Only can report violations but does not block scripts, connections, or framing.';
 
 export type EnforcedPolicy = Extract<PagePolicy, { status: 'enforced' }>;
 
@@ -111,7 +113,7 @@ function areCdnTranslationsFetched(payload: ScanPayload): boolean {
   return language !== 'en' && CDN_TRANSLATION_LANGUAGES.has(language);
 }
 
-export const ADYEN_WEB_ENVIRONMENT_UNKNOWN = 'The Adyen Web environment could not be determined.';
+export const ADYEN_WEB_ENVIRONMENT_UNKNOWN = 'The Adyen Web environment is unknown.';
 
 /**
 The requests Adyen Web makes under one directive for the configured environment (see
@@ -137,6 +139,8 @@ export function blockedAdyenWebRequests(
 export const GOOGLE_PAY_DOCS_URL =
   'https://developers.google.com/pay/api/web/guides/tutorial#js-load';
 export const WALLET_NOT_OBSERVED = 'The wallet was not observed in the inspected checkout.';
+export const WALLET_CONTEXT_UNKNOWN_REMEDIATION =
+  'Confirm that the checkout and every page embedding it are served over HTTPS, and that an embedding iframe delegates payment with allow="payment".';
 
 /**
 The frames where the scan observed the wallet's component or wallet-specific analytics.

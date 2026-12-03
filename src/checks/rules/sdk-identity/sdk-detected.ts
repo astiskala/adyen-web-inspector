@@ -15,7 +15,7 @@ export const sdkDetected = defineCheck({
           detail:
             'No SDK metadata, Adyen-hosted SDK script, captured or mounted checkout configuration, or checkout analytics SDK fields were found.',
           remediation:
-            'Verify that the Adyen Web SDK is loaded and checkout has initialised, then scan again. For npm imports, exposeLibraryMetadata: true can help identify the SDK before checkout is mounted. For CDN imports, confirm that the script URL is from an Adyen-hosted domain.',
+            'Verify that the Adyen Web SDK is loaded and checkout has initialized, then scan again. For npm imports, exposeLibraryMetadata: true can help identify the SDK before checkout is mounted. For CDN imports, confirm that the script URL is from an Adyen-hosted domain.',
           docsUrl: 'https://docs.adyen.com/online-payments/build-your-integration/',
         }),
 });

@@ -21,7 +21,7 @@ export const securityIframeReferrerpolicy = defineCheck({
       ? pass('All Adyen iframes have referrerpolicy.')
       : info(
           'Some Adyen iframes are missing referrerpolicy.',
-          'Add a referrerpolicy attribute to each Adyen iframe element. See: https://developer.mozilla.org/en-US/docs/Web/HTML/Element/iframe#referrerpolicy'
+          "An iframe without a referrerpolicy attribute follows the embedding document's referrer policy."
         );
   },
 });

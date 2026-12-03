@@ -1,7 +1,7 @@
 import { defineCheck } from '../../define-check.js';
 import { GOOGLE_PAY_DOCS_URL, WALLET_NOT_OBSERVED, walletFrames } from './shared.js';
 
-const SKIPPED = 'Google Pay script';
+const SKIPPED = 'Google Pay script check skipped.';
 
 export const walletGooglePayScript = defineCheck({
   id: 'wallet-google-pay-script',
@@ -15,7 +15,7 @@ export const walletGooglePayScript = defineCheck({
     if (frames.length === 0) return skip(SKIPPED, WALLET_NOT_OBSERVED);
     if (frames.some(({ googlePayScript }) => googlePayScript === 'blocked')) {
       return fail({
-        title: 'Google Pay script is blocked by CSP',
+        title: 'Google Pay script is blocked by CSP.',
         detail: 'The page’s enforced Content Security Policy blocked pay.js.',
         remediation:
           'Allow the Google Pay script under your enforced script policy, including any required nonce.',
@@ -24,7 +24,7 @@ export const walletGooglePayScript = defineCheck({
     }
     if (frames.some(({ googlePayScript }) => googlePayScript === 'failed')) {
       return notice({
-        title: 'Google Pay script did not load in Chrome',
+        title: 'Google Pay script did not load in Chrome.',
         detail: 'Chrome reported an error while loading pay.js.',
         remediation:
           'Check the browser Network panel for the request to https://pay.google.com/gp/p/js/pay.js.',
@@ -32,7 +32,7 @@ export const walletGooglePayScript = defineCheck({
       });
     }
     return frames.every(({ googlePayScript }) => googlePayScript === 'loaded')
-      ? pass('Google Pay script loaded')
+      ? pass('Google Pay script loaded.')
       : skip(SKIPPED, 'No result was observed for the Google Pay script load in a wallet frame.');
   },
 });

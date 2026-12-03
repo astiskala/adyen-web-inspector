@@ -18,10 +18,10 @@ export const authClientKey = defineCheck({
     const clientKey = evidence.value;
     return clientKey.startsWith(ORIGIN_KEY_PREFIX)
       ? warn({
-          title: 'Origin key detected. Migrate to a client key.',
-          detail: `The value "${clientKey.slice(0, 12)}…" starts with "pub.v2." indicating an origin key. Origin keys are deprecated and will be deactivated; checkout will stop working without migrating to client keys.`,
+          title: 'Origin key detected instead of a client key.',
+          detail: `The value "${clientKey.slice(0, 12)}…" starts with "pub.v2.", which identifies an origin key. Origin keys are deprecated, and card type detection through BIN lookup is not available with an origin key.`,
           remediation:
-            'Generate a client key in the Adyen Customer Area (Developers → API credentials → Client-side integration) and replace the origin key in your checkout configuration. Origin keys are deprecated and will eventually stop working.',
+            'In your Customer Area, go to Developers > API credentials, select your API credential, and generate a client key. Then replace the origin key in your checkout configuration with the client key.',
           docsUrl:
             'https://docs.adyen.com/development-resources/client-side-authentication/migrate-from-origin-key-to-client-key/',
         })

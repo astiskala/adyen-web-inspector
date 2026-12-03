@@ -24,7 +24,7 @@ export const callbackMultipleSubmissions = defineCheck({
     if (guard.guarded) {
       return info(
         'A possible duplicate-submission guard was found in callback source.',
-        'A source pattern suggests a guard may be present; its runtime behavior cannot be verified automatically.'
+        'A source pattern suggests that a guard is present; its runtime behavior cannot be verified automatically.'
       );
     }
     return hasOnlyBuiltInPayButtons(payload)
@@ -33,11 +33,11 @@ export const callbackMultipleSubmissions = defineCheck({
           'Every rendered component reported its own pay button, and Adyen Web sets the component to loading before calling onSubmit, which disables that button. If you also call submit() from your own button, disable it while a payment is in progress.'
         )
       : notice({
-          title: 'Ensure your checkout prevents multiple submissions.',
+          title: 'Verify that your checkout prevents multiple submissions.',
           detail:
-            'To prevent duplicate orders, you should disable your pay button as soon as a payment attempt is made.',
+            'No duplicate-submission guard was found in callback source, and not every rendered component reported its own pay button. A shopper can trigger a payment more than once, for example by selecting the pay button and then pressing Enter.',
           remediation:
-            'Inside your onSubmit or beforeSubmit handler, add logic to disable the pay button or set a loading state until the payment lifecycle completes.',
+            'Inside your onSubmit or beforeSubmit handler, disable your pay button, or set a loading state, as soon as a payment attempt is made and until the payment completes.',
           docsUrl:
             'https://docs.adyen.com/online-payments/web-best-practices/#prevent-multiple-submissions',
         });

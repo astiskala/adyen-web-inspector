@@ -14,9 +14,9 @@ export const thirdPartyAdPixels = defineCheck({
     return found.length === 0
       ? pass('No known ad pixels detected.')
       : warn({
-          title: `Ad pixel(s) detected: ${found.join(', ')}.`,
+          title: `Ad pixel detected: ${found.join(', ')}.`,
           detail:
-            'Ad pixels on payment pages add scripts that must be inventoried and authorized per PCI DSS requirement 6.4.3. They can expose payment journey metadata to third-party advertising networks.',
+            'Ad pixels add scripts to the payment page. PCI DSS requirement 6.4.3 requires an inventory and authorization of all scripts on the payment page. Ad pixels can also expose payment journey metadata to third-party advertising networks.',
           remediation:
             'Move advertising and conversion tracking pixels to the post-payment order confirmation page. If they must remain on the payment page, ensure each pixel is included in your script inventory with a written justification.',
           docsUrl: PCI_SCRIPT_INTEGRITY_DOCS_URL,

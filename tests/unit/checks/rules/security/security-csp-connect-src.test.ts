@@ -116,7 +116,7 @@ describe('security-csp-connect-src', () => {
     });
     expect(cspConnectSource.run(payload)).toMatchObject({
       severity: 'skip',
-      detail: 'The Adyen Web environment could not be determined.',
+      detail: 'The Adyen Web environment is unknown.',
     });
   });
 

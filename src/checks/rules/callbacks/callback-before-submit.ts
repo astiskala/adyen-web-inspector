@@ -38,13 +38,13 @@ export const callbackBeforeSubmit = defineCheck({
         evidence.value,
         {
           presentTitle: 'beforeSubmit callback is present.',
-          documentationUrl: callbackDocumentationUrl(attributes, 'advanced'),
+          documentationUrl: callbackDocumentationUrl(attributes, 'sessions'),
         },
         context
       );
     }
     return evidence.state === 'unobserved'
       ? callbackAbsenceUnverified('beforeSubmit', context)
-      : info('beforeSubmit is not configured.');
+      : info('beforeSubmit callback is not set.');
   },
 });

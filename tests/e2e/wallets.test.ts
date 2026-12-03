@@ -67,7 +67,7 @@ test('both wallets used in an embedded checkout: Chrome reports effective permis
   const result = await scanFixture(context, extensionId, 'wallets-embedded.html');
   expect(requireCheck(result, 'wallet-apple-pay-context')).toMatchObject({
     severity: 'notice',
-    title: 'Verify payment permission for Apple Pay',
+    title: 'Verify payment permission for Apple Pay.',
   });
   expect(requireCheck(result, 'wallet-google-pay-context')).toMatchObject({
     severity: 'fail',
@@ -76,7 +76,7 @@ test('both wallets used in an embedded checkout: Chrome reports effective permis
   });
   expect(requireCheck(result, 'wallet-google-pay-script')).toMatchObject({
     severity: 'fail',
-    title: 'Google Pay script is blocked by CSP',
+    title: 'Google Pay script is blocked by CSP.',
   });
 });
 

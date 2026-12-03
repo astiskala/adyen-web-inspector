@@ -85,7 +85,7 @@ describe('callback-on-submit-state-data', () => {
     const source = `(state, component, actions) => { post({ paymentMethod: state.data.paymentMethod }); ${'x'.repeat(1200)}`;
     const result = runWith(source);
     expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
-    expect(result.detail).toContain('may be truncated');
+    expect(result.detail).toContain('reached the capture limit');
   });
 
   it('requests manual review when truncation leaves forwarding unknown', () => {

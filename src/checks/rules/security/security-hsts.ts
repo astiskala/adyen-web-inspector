@@ -1,7 +1,7 @@
 import { SKIP_REASONS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
 import { readDocumentHeader } from '../../page-policy.js';
-import { headerValue, isLiveEnvironment } from './shared.js';
+import { headerValue, isLiveEnvironment, OWASP_SECURE_HEADERS_URL } from './shared.js';
 
 const SKIPPED = 'HSTS check skipped.';
 
@@ -27,7 +27,7 @@ export const securityHsts = defineCheck({
           detail:
             'Without HSTS, browsers can be downgraded to HTTP on later visits, exposing checkout traffic.',
           remediation: 'Add a Strict-Transport-Security header to your live checkout page.',
-          docsUrl: 'https://owasp.org/www-project-secure-headers/#strict-transport-security',
+          docsUrl: OWASP_SECURE_HEADERS_URL,
         })
       : pass('HSTS header is present.');
   },

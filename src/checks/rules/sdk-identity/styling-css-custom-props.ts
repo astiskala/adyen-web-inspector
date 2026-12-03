@@ -59,9 +59,7 @@ function buildOverrideDetail(styles: AdyenStyleInfo): string {
       `Also found ${pluralRules(styles.customPropertyCount)} using CSS custom properties.`
     );
   }
-  parts.push(
-    'Adyen Web v6 uses CSS custom properties for styling. Consider migrating for better upgrade compatibility.'
-  );
+  parts.push('Adyen Web v6 uses CSS custom properties for styling.');
   return parts.join(' ');
 }
 
@@ -87,7 +85,7 @@ export const stylingCssCustomProperties = defineCheck({
         )
       : notice({
           title:
-            'Adyen components styled via CSS class overrides instead of CSS custom properties.',
+            'Adyen components styled through CSS class overrides instead of CSS custom properties.',
           detail: buildOverrideDetail(styles),
           remediation:
             'Migrate CSS class name overrides (.adyen-checkout__*) to --adyen-sdk-* CSS custom properties for better compatibility with future SDK upgrades.',

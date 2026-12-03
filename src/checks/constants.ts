@@ -14,10 +14,6 @@ export function documentationIntegration(
 }
 
 export const SKIP_REASONS = {
-  CHECKOUT_CONFIG_NOT_DETECTED: 'Checkout config not detected.',
-  HEADERS_UNAVAILABLE: 'Document response headers could not be captured.',
-} as const;
-
-export const COMMON_DETAILS = {
-  PCI_COMPLIANCE_NOTICE: 'This is required to maintain PCI compliance.',
+  CHECKOUT_CONFIG_NOT_DETECTED: 'Checkout configuration not detected.',
+  HEADERS_UNAVAILABLE: 'Document response headers were not captured.',
 } as const;

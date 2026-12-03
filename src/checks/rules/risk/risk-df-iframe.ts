@@ -8,7 +8,7 @@ export const riskDfIframe = defineCheck({
   id: 'risk-df-iframe',
   category: 'risk',
   description: [
-    'Warns at high impact when checkout is active but no Adyen device-fingerprint iframe or matching request was observed, including evidence recorded before the scan. Reload and scan again if it may have loaded and disappeared. Skips if checkout is inactive or risk collection was explicitly disabled.',
+    'Warns at high impact when checkout is active but no Adyen device-fingerprint iframe or matching request was observed, including evidence recorded before the scan. The iframe is removed after it runs, so reload and scan again to rule out a late scan. Skips if checkout is inactive or risk collection was explicitly disabled.',
   ],
   outcomes: { pass: true, warn: 'high', skip: true },
   run: (payload, { attributes, pass, skip, warn }) => {
@@ -37,9 +37,9 @@ export const riskDfIframe = defineCheck({
       : warn({
           title: 'Device fingerprint iframe was not detected.',
           detail:
-            'No device fingerprint iframe activity was observed. Fingerprinting runs once at checkout initialisation and its iframe is removed after completion or error, so a late scan alone cannot prove it was blocked.',
+            'No device fingerprint iframe activity was observed. Fingerprinting runs once at checkout initialization. Its iframe is removed after completion or error, so a late scan alone cannot prove it was blocked.',
           remediation:
-            'Reload the checkout page with the inspector installed and scan again. If no activity is observed, verify that risk is enabled and that CSP, browser extensions, or content blockers are not preventing the fingerprint iframe from loading.',
+            'Reload the checkout page with the Inspector installed and scan again. If no activity is observed, verify that risk.enabled is not set to false and that CSP, browser extensions, or content blockers are not preventing the fingerprint iframe from loading.',
           docsUrl: 'https://docs.adyen.com/risk-management/',
         });
   },

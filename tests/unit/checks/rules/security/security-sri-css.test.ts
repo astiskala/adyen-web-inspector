@@ -19,7 +19,21 @@ describe('security-sri-css', () => {
     });
     const result = sriCss.run(payload);
     expect(result.severity).toBe('warn');
+    expect(result.title).toBe('1 Adyen stylesheet link missing SRI attributes.');
     expect(result.detail).toContain('Without SRI');
+  });
+
+  it('counts every Adyen stylesheet link that is missing SRI', () => {
+    const href = 'https://checkoutshopper-test.cdn.adyen.com/sdk/6.31.0/adyen.css';
+    const payload = makeScanPayload({
+      page: makeCheckoutPage({
+        links: [
+          { rel: 'stylesheet', href },
+          { rel: 'stylesheet', href },
+        ],
+      }),
+    });
+    expect(sriCss.run(payload).title).toBe('2 Adyen stylesheet links missing SRI attributes.');
   });
 
   describe('SRI CSS', () => {

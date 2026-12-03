@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildFindingProjection,
   buildReportExportData,
+  documentationLinkLabel,
   groupIssuesByImpact,
 } from '../../../src/shared/export-report';
 import { h, render } from 'preact';
@@ -18,6 +19,15 @@ function makeCheck(overrides: Partial<CheckResult>): CheckResult {
     ...overrides,
   };
 }
+
+it('names Adyen in the documentation link text only for Adyen documentation', () => {
+  expect(documentationLinkLabel('https://docs.adyen.com/online-payments/web-best-practices/')).toBe(
+    'Read Adyen documentation'
+  );
+  expect(documentationLinkLabel('https://owasp.org/www-project-secure-headers/')).toBe(
+    'Read documentation'
+  );
+});
 
 function makeResult(checks: CheckResult[] = []): ScanResult {
   return makeScanResult({

@@ -13,7 +13,7 @@ export const callbackOnAdditionalDetails = defineCheck({
   id: 'callback-on-additional-details',
   category: 'callbacks',
   description: [
-    'Fails when this handler is verifiably absent outside Sessions. It handles follow-up data for actions such as 3DS. Component-only registration warns; Sessions or unverified registration skips.',
+    'Fails when this handler is verifiably absent outside Sessions. It handles follow-up data for actions such as 3D Secure. Component-only registration warns; Sessions or unverified registration skips.',
   ],
   outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
   run: (payload, context) => {
@@ -40,9 +40,9 @@ export const callbackOnAdditionalDetails = defineCheck({
       : fail({
           title: 'onAdditionalDetails callback is missing.',
           detail:
-            'Without onAdditionalDetails, 3DS and other follow-up actions cannot complete correctly.',
+            'Without onAdditionalDetails, 3D Secure and other follow-up actions cannot complete correctly.',
           remediation:
-            'Add an onAdditionalDetails handler to your AdyenCheckout configuration. This callback fires when follow-up data is needed (such as after 3DS authentication).',
+            'Add an onAdditionalDetails handler to your AdyenCheckout configuration. Adyen Web calls it when a payment needs follow-up data, such as after 3D Secure authentication.',
           docsUrl: documentationUrl,
         });
   },

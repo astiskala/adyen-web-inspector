@@ -26,7 +26,7 @@ describe('env-region', () => {
     const result = environmentRegion.run(payload);
     expect(result.severity).toBe('info');
     expect(result.title).toContain('Region: EU.');
-    expect(result.detail).toContain('checkoutConfig.environment');
+    expect(result.detail).toContain('environment option in checkout configuration');
   });
 
   it('uses checkout config region when environment includes live region suffix', () => {
@@ -34,7 +34,7 @@ describe('env-region', () => {
     const result = environmentRegion.run(payload);
     expect(result.severity).toBe('info');
     expect(result.title).toContain('Region: US.');
-    expect(result.detail).toContain('checkoutConfig.environment');
+    expect(result.detail).toContain('environment option in checkout configuration');
   });
 
   describe('region edge cases', () => {

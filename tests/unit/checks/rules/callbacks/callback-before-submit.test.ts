@@ -55,17 +55,23 @@ describe('callback-before-submit', () => {
     const result = beforeSubmit.run(payload);
     expect(result.severity).toBe('warn');
     expect(result.title).toContain('component level');
+    expect(result.docsUrl).toContain('/sessions-flow');
   });
 
   it('skips when partial configuration cannot show beforeSubmit is absent', () => {
     const result = beforeSubmit.run(makePartialCheckoutConfigPayload());
     expect(result.severity).toBe('skip');
-    expect(result.detail).toBe('Callback absence could not be verified in partial config.');
+    expect(result.detail).toBe(
+      'Callback absence cannot be verified in partial checkout configuration.'
+    );
   });
 
   it('returns info when callback is absent', () => {
     const payload = makeAdyenPayload({}, { beforeSubmit: undefined });
-    expect(beforeSubmit.run(payload).severity).toBe('info');
+    expect(beforeSubmit.run(payload)).toMatchObject({
+      severity: 'info',
+      title: 'beforeSubmit callback is not set.',
+    });
   });
 
   describe('component configuration fallback', () => {

@@ -17,7 +17,7 @@ describe('auth-country-code', () => {
     const payload = makeAdyenPayload({}, { countryCode: 'NL' });
     const result = authCountryCode.run(payload);
     expect(result.severity).toBe('pass');
-    expect(result.title).toBe('countryCode is set correctly.');
+    expect(result.title).toBe('countryCode is set.');
   });
 
   it('fails when country code is missing from verified config', () => {

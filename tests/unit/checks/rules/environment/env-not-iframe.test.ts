@@ -60,7 +60,7 @@ describe('env-not-iframe', () => {
   it('says when the frame origin could not be compared', () => {
     const result = environmentNotIframe.run(topRedirectPayload(undefined));
     expect(result).toMatchObject({ severity: 'notice', impact: 'manual' });
-    expect(result.detail).toContain('could not tell');
+    expect(result.detail).toContain('The Inspector cannot tell which applies');
   });
 
   it('still warns when redirectFromTopWhenInIframe is explicitly disabled', () => {

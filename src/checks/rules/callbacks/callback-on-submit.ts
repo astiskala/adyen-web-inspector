@@ -24,7 +24,7 @@ export const callbackOnSubmit = defineCheck({
       return warn({
         title: 'onSubmit overrides the Sessions flow.',
         detail:
-          "A session was detected, but Adyen Web calls onSubmit instead of making the session's /payments request whenever onSubmit is set, so payments follow the Advanced flow and the session does not handle them.",
+          "A session was detected, but onSubmit is also set. Adyen Web then calls onSubmit instead of making the session's /payments request, so payments follow the Advanced flow and the session does not handle them.",
         remediation:
           'Choose one flow: remove onSubmit so the session makes payments, or stop creating a session and implement the Advanced flow, including onAdditionalDetails.',
         docsUrl: callbackDocumentationUrl(attributes, 'sessions'),

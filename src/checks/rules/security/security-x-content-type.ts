@@ -1,7 +1,7 @@
 import { SKIP_REASONS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
 import { readDocumentHeader } from '../../page-policy.js';
-import { headerValue } from './shared.js';
+import { headerValue, OWASP_SECURE_HEADERS_URL } from './shared.js';
 
 /**
 Chromium reads only the first comma-separated value of X-Content-Type-Options.
@@ -25,9 +25,9 @@ export const securityXContentType = defineCheck({
       : notice({
           title: 'X-Content-Type-Options: nosniff is not set.',
           detail:
-            'Without nosniff, browsers may MIME-sniff responses and execute files as unexpected content types.',
+            'Without nosniff, browsers can MIME-sniff responses and execute files as unexpected content types.',
           remediation: 'Add an X-Content-Type-Options: nosniff header.',
-          docsUrl: 'https://owasp.org/www-project-secure-headers/#x-content-type-options',
+          docsUrl: OWASP_SECURE_HEADERS_URL,
         });
   },
 });

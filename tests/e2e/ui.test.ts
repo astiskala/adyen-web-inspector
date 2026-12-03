@@ -123,7 +123,7 @@ test.describe('Popup', () => {
     await expect(issue).toBeVisible();
     await issue.press('Enter');
     await expect(
-      issue.locator('..').getByRole('link', { name: 'Read documentation' })
+      issue.locator('..').getByRole('link', { name: 'Read Adyen documentation' })
     ).toBeVisible();
     const rule = issue.locator('..').getByRole('link', { name: 'security-csp-present' });
     await expect(rule).toHaveAttribute('href', `${CHECK_CATALOG_URL}#security-csp-present`);

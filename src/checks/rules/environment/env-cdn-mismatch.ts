@@ -6,7 +6,7 @@ export const environmentCdnMismatch = defineCheck({
   id: 'env-cdn-mismatch',
   category: 'environment',
   description: [
-    'Fails when the environment of the Adyen-hosted SDK assets and the checkout environment disagree on test vs. live. Live regions are compared by a [separate check](#env-region-mismatch). Skips if either environment is unknown.',
+    'Fails when the environment of the Adyen-hosted SDK assets and the checkout environment disagree on whether the environment is test or live. Live regions are compared by a [separate check](#env-region-mismatch). Skips if either environment is unknown.',
   ],
   outcomes: { pass: true, fail: true, skip: true },
   run: (_payload, { attributes, skip, pass, fail }) => {
@@ -24,8 +24,8 @@ export const environmentCdnMismatch = defineCheck({
       ? pass(`CDN environment matches configured environment (${configuredEnvironment}).`)
       : fail({
           title: `CDN environment (${cdnEnvironment}) does not match configured environment (${configuredEnvironment}).`,
-          detail: `Assets are being loaded from the Adyen ${cdnEnvironment} CDN, but the checkout is configured for ${configuredEnvironment}. This mismatch can cause subtle failures such as mismatched locale files, component versions, or payment method availability.`,
-          remediation: `Ensure your checkoutConfig.environment matches the CDN you are loading assets from. If you intend to use the ${configuredEnvironment} environment, update your script and stylesheet URLs to use the corresponding ${configuredEnvironment} CDN origin.`,
+          detail: `Assets are loaded from the Adyen ${cdnEnvironment} CDN, but checkout is configured for ${configuredEnvironment}. Adyen's best practices say to embed the script and stylesheet from URLs that match the environment configured for Drop-in or Components.`,
+          remediation: `Load the script and stylesheet from the CDN origin that matches the environment option in your AdyenCheckout configuration. If you intend to use the ${configuredEnvironment} environment, update your script and stylesheet URLs to the ${configuredEnvironment} CDN origin.`,
           docsUrl:
             'https://docs.adyen.com/online-payments/web-best-practices/#embed-script-and-stylesheet',
         });

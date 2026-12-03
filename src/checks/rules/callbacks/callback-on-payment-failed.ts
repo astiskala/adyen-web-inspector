@@ -12,7 +12,7 @@ export const callbackOnPaymentFailed = defineCheck({
   id: 'callback-on-payment-failed',
   category: 'callbacks',
   description: [
-    'A verified missing failure handler fails in Sessions and warns otherwise. Component-only registration warns; unverified registration skips. This is about shopper-facing handling of failed payments, not how your server reconciles them.',
+    'Fails in Sessions and warns otherwise when the failure handler is verifiably absent. Component-only registration warns; unverified registration skips. This is about shopper-facing handling of failed payments, not how your server reconciles them.',
   ],
   outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
   run: (payload, context) => {
@@ -39,18 +39,18 @@ export const callbackOnPaymentFailed = defineCheck({
     // In Sessions, Adyen Web reports the payment outcome only through this callback.
     return flow === 'sessions'
       ? fail({
-          title: 'onPaymentFailed callback is not set.',
+          title: 'onPaymentFailed callback is missing.',
           detail: 'For Sessions flow, onPaymentFailed handles refused and error payment outcomes.',
           remediation:
-            'Add an onPaymentFailed handler to your AdyenCheckout configuration. For Sessions flow, this callback fires when a payment is refused or encounters an error.',
+            'Add an onPaymentFailed handler to your AdyenCheckout configuration to show the shopper that the payment was refused, canceled, or failed.',
           docsUrl: documentationUrl,
         })
       : warn({
-          title: 'onPaymentFailed callback is not set.',
+          title: 'onPaymentFailed callback is missing.',
           detail:
             'Without onPaymentFailed, refused or errored payments can end without clear shopper recovery handling.',
           remediation:
-            'Add an onPaymentFailed handler to receive notification when a payment is refused.',
+            'Add an onPaymentFailed handler to your AdyenCheckout configuration to show the shopper that the payment was refused, canceled, or failed.',
           docsUrl: documentationUrl,
         });
   },

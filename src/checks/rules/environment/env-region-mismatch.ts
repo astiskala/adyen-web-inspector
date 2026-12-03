@@ -23,9 +23,9 @@ export const environmentRegionMismatch = defineCheck({
     return cdnRegion === configuredRegion
       ? pass(`CDN region matches configured region (${configuredRegion}).`)
       : warn({
-          title: `CDN region does not match configured region. (${cdnRegion} vs ${configuredRegion})`,
+          title: `CDN region (${cdnRegion}) does not match configured region (${configuredRegion}).`,
           detail:
-            "The Adyen Web script and stylesheet load from another region's CDN. Adyen Web still sends API calls and loads images and translations from the region its environment option selects, so payments are unaffected, but shoppers fetch the SDK from a distant region, which adds latency and sends their requests outside your data-residency region.",
+            "The Adyen Web script and stylesheet load from another region's CDN. Adyen Web still sends API calls and loads images and translations from the region that its environment option selects, so payments are unaffected. However, shoppers fetch the SDK from a distant region. This adds latency and sends their requests outside your data-residency region.",
           remediation:
             'Load the script and stylesheet from the CDN origin of your configured region. For example, if your environment is live-us, load them from checkoutshopper-live-us.cdn.adyen.com; for live (EU), use checkoutshopper-live.cdn.adyen.com.',
           docsUrl:

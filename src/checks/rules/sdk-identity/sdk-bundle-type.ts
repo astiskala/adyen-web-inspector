@@ -3,7 +3,7 @@ import { isAdyenCheckoutResource } from '../../../shared/adyen-endpoint.js';
 import { documentationIntegration } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
 
-const UNKNOWN_TITLE = 'Could not determine bundle type.';
+const SKIPPED = 'Bundle type check skipped.';
 const TREE_SHAKING_REMEDIATION =
   'Consider switching to tree-shakable imports. Instead of importing the entire Adyen Web package, import only the specific payment method components your integration uses. This significantly reduces JavaScript bundle size and improves checkout page load time.';
 
@@ -31,24 +31,24 @@ export const sdkBundleType = defineCheck({
   id: 'sdk-bundle-type',
   category: 'sdk-identity',
   description: [
-    'Skips Adyen-hosted SDK scripts. For other builds it prefers SDK metadata over analytics. An `auto` or self-hosted `umd` bundle produces a low-impact notice. An analytics-only `eslegacy` signal is inconclusive because the `auto` bundle reports it too.',
+    'Gives a low-impact notice for an `auto` or self-hosted `umd` bundle. Skips Adyen-hosted SDK scripts; for other builds it prefers SDK metadata over analytics. An analytics-only `eslegacy` signal is inconclusive because the `auto` bundle reports it too.',
   ],
   outcomes: { pass: true, notice: 'low', skip: true },
   run: (payload, { attributes, skip, notice, pass }) => {
     const { adyenMetadata, scripts } = payload.page;
     if (scripts.some((s) => isAdyenCheckoutResource(s.src))) {
-      return skip('Bundle type check skipped.', 'Not applicable for CDN imports.');
+      return skip(SKIPPED, 'Not applicable for CDN imports.');
     }
 
     const metadataBundleType = adyenMetadata?.bundleType;
     const analyticsBuildType = payload.analytics?.sdk.buildType;
     if (adyenMetadata === null && analyticsBuildType === undefined) {
-      return skip(UNKNOWN_TITLE, 'AdyenWebMetadata not available.');
+      return skip(SKIPPED, 'AdyenWebMetadata not available.');
     }
     // The auto bundle changes only Core.metadata; analytics keep reporting the es-legacy build.
     if (metadataBundleType === undefined && analyticsBuildType === 'eslegacy') {
       return skip(
-        UNKNOWN_TITLE,
+        SKIPPED,
         'Checkout analytics report the es-legacy build, which the NPM auto bundle also uses, and AdyenWebMetadata is not exposed to tell them apart. Set exposeLibraryMetadata: true in your AdyenCheckout configuration to verify the bundle type.'
       );
     }
@@ -72,6 +72,6 @@ export const sdkBundleType = defineCheck({
         docsUrl: importDocumentationUrl(attributes),
       });
     }
-    return pass(`Bundle type "${bundleType}" is optimised.`);
+    return pass(`Bundle type "${bundleType}" is optimized.`);
   },
 });

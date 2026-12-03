@@ -40,7 +40,7 @@ export function WalletsTab(): JSX.Element {
       <section class={s('card')}>
         <h2>Apple Pay domain</h2>
         <p class="muted" id="apple-pay-domain-help">
-          Enter the exact hostname you registered, which may differ from the top page if checkout is
+          Enter the exact hostname you registered, which can differ from the top page if checkout is
           embedded. This checks what Chrome can retrieve, not whether Apple has verified the domain.
         </p>
         <form onSubmit={submit}>

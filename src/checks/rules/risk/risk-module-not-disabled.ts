@@ -28,6 +28,6 @@ export const riskModuleNotDisabled = defineCheck({
     }
     return risk.state === 'unobserved'
       ? skip(SKIPPED, 'Risk setting was not visible in partial checkout configuration.')
-      : pass('Risk data collection is not explicitly disabled in observed checkout config.');
+      : pass('Risk data collection is not explicitly disabled in observed checkout configuration.');
   },
 });

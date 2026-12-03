@@ -13,7 +13,7 @@ export const securityCspConnectSource = defineCheck({
   id: 'security-csp-connect-src',
   category: 'security',
   description: [
-    'Warns if any enforced `connect-src` (or its `default-src` fallback) would block an Adyen Web request needed for the configured environment. It checks API, analytics, and applicable translations against specific URLs, so permitting only the Sessions path can still block another operation such as a BIN lookup. Skips without an enforced policy or a usable environment.',
+    'Warns if any enforced `connect-src` (or its `default-src` fallback) blocks an Adyen Web request needed for the configured environment. It checks API, analytics, and applicable translations against specific URLs, so permitting only the Sessions path can still block another operation such as a BIN lookup. Skips without an enforced policy or a usable environment.',
   ],
   outcomes: { pass: true, warn: 'medium', skip: true },
   run: (payload, context) => {
@@ -26,7 +26,7 @@ export const securityCspConnectSource = defineCheck({
     return blocked.length === 0
       ? pass('CSP connect-src allows the Adyen Web endpoints for this environment.')
       : warn({
-          title: 'CSP connect-src may block Adyen Web requests.',
+          title: 'CSP connect-src can block Adyen Web requests.',
           detail: `The policy does not allow ${blocked.join(', ')}. Adyen Web calls these origins for Sessions, card BIN lookups, checkout attempt IDs, and localized text.`,
           remediation:
             'Allow the listed Adyen origins in connect-src (or default-src when connect-src is not set). Adyen recommends connect-src * because some payment methods also call their own domains.',

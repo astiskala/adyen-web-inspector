@@ -34,7 +34,7 @@ export const callbackCustomPayButtonCompatibility = defineCheck({
         title: `Custom pay button used with unsupported payment methods: ${SIGNAL_LIST.format(labels)}.`,
         detail: `Adyen Web does not support a custom pay button for PayPal or Klarna. With showPayButton set to false, PayPal renders no button and rejects submit() calls. Detected: ${causes.join('; ')}.`,
         remediation:
-          'Keep showPayButton enabled for PayPal and Klarna, for example by overriding it in their component or paymentMethodsConfiguration entry, so shoppers use the button the component renders.',
+          'Keep showPayButton set to true for PayPal and Klarna, so that shoppers use the button the component renders. For example, override it in their component or paymentMethodsConfiguration entry.',
         docsUrl:
           'https://docs.adyen.com/online-payments/web-best-practices/#unsupported-payment-methods',
       });
@@ -45,7 +45,7 @@ export const callbackCustomPayButtonCompatibility = defineCheck({
     return skip(
       'Custom pay button compatibility check skipped.',
       isObserved
-        ? 'No component reported its pay button in Adyen checkout analytics. Analytics may be disabled, the SDK may be older than v6, or the scan ran within about 10 seconds of checkout rendering; rescan once checkout has been open for a few seconds.'
+        ? 'No component reported its pay button in Adyen checkout analytics. Possible causes: analytics are disabled, Adyen Web is earlier than v6, or the scan ran within about 10 seconds of checkout rendering. Scan again after checkout has been open for a few seconds.'
         : SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED
     );
   },

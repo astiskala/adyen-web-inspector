@@ -4,7 +4,6 @@ import {
   SESSION_REPLAY_PATTERNS,
   TAG_MANAGER_PATTERNS,
 } from '../../../shared/constants.js';
-import { COMMON_DETAILS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
 import { isScriptMatchingPattern, PCI_SCRIPT_INTEGRITY_DOCS_URL } from './shared.js';
 
@@ -19,7 +18,7 @@ export const thirdPartyNoSri = defineCheck({
   id: '3p-no-sri',
   category: 'third-party',
   description: [
-    'Asks for manual verification when a recognised third-party script lacks a nonempty `integrity` attribute. Static versioned scripts can use fixed digests; changing loaders may need other integrity controls. The scan does not verify those controls.',
+    'Asks for manual verification when a recognized third-party script lacks a nonempty `integrity` attribute. Static versioned scripts can use fixed digests; changing loaders can need other integrity controls. The scan does not verify those controls.',
   ],
   outcomes: { pass: true, notice: 'manual' },
   run: (payload, { pass, notice }) => {
@@ -36,10 +35,11 @@ export const thirdPartyNoSri = defineCheck({
     return withoutSri.length === 0
       ? pass('Detected third-party scripts have SRI.')
       : notice({
-          title: `${withoutSri.length} third-party script(s) loaded without SRI.`,
-          detail: `No SRI hash was observed for these scripts. Dynamic versionless loaders such as Google Tag Manager, Google tag, Meta Pixel, Hotjar, Clarity, and Segment change without a versioned URL; pinning an SRI hash can break them on update. PCI DSS requirement 6.4.3 requires a method to assure script integrity, not necessarily SRI. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
+          title: `${withoutSri.length} third-party ${withoutSri.length === 1 ? 'script' : 'scripts'} loaded without SRI.`,
+          detail:
+            'No SRI hash was observed for these scripts. Dynamic versionless loaders such as Google Tag Manager, Google tag, Meta Pixel, Hotjar, Clarity, and Segment change without a versioned URL; pinning an SRI hash can break them on update. PCI DSS requirement 6.4.3 requires a method to assure script integrity, not necessarily SRI.',
           remediation:
-            'For static, versioned scripts, use integrity and crossorigin attributes. For changing loaders, review CSP allowlisting, script authorization and inventory, and integrity/change monitoring rather than pinning the loader to a fixed hash. Validate the chosen controls against PCI DSS requirement 6.4.3 with your assessor.',
+            'For static, versioned scripts, use integrity and crossorigin attributes. For changing loaders, do not pin the loader to a fixed hash. Review CSP allowlisting, script authorization and inventory, and integrity or change monitoring instead. Validate the chosen controls against PCI DSS requirement 6.4.3 with your assessor.',
           docsUrl: PCI_SCRIPT_INTEGRITY_DOCS_URL,
         });
   },

@@ -31,7 +31,7 @@ export const riskCardHolderName = defineCheck({
       if (page.hasCardDOM === true || configured.state !== 'present') {
         return skip(
           SKIPPED,
-          'No rendered new-card form or explicit Card holder-name setting was detected.'
+          'No rendered new-card form or explicit cardholder name setting in Card configuration was detected.'
         );
       }
       hasHolderName = configured.value;

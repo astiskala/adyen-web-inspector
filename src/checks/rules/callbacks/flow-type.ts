@@ -15,7 +15,7 @@ function describeFlow({ value: flow, signals }: ImplementationAttributes['flow']
   }
 
   if (flow === 'advanced') {
-    const sources = ['checkout config'];
+    const sources = ['checkout configuration'];
     if (signals.hasAnalyticsData) sources.push('checkout analytics data');
     const advanced = `Advanced flow inferred from ${SIGNAL_LIST.format(sources)}.`;
     return sessions.length === 0

@@ -2,7 +2,7 @@ import type { ImplementationAttributes } from '../../../shared/types.js';
 import { defineCheck } from '../../define-check.js';
 
 const SOURCE_DETAILS: Readonly<Record<ImplementationAttributes['region']['source'], string>> = {
-  config: 'Determined from checkoutConfig.environment.',
+  config: 'Determined from the environment option in checkout configuration.',
   network: 'Determined from captured Adyen CDN / API request hostnames.',
   unknown: 'No Adyen CDN or API requests captured to determine region.',
 };

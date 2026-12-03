@@ -18,7 +18,7 @@ export const securitySriCss = defineCheck({
     const missing = adyenLinks.filter(hasMissingSriAttributes);
     return missing.length > 0
       ? warn({
-          title: `${missing.length} Adyen stylesheet link(s) missing SRI attributes.`,
+          title: `${missing.length} Adyen stylesheet ${missing.length === 1 ? 'link' : 'links'} missing SRI attributes.`,
           detail:
             'Without SRI, checkout stylesheets can be tampered with and alter payment form behavior.',
           remediation:

@@ -63,7 +63,8 @@ describe('security-csp-script-src', () => {
     });
     const result = cspScriptSource.run(payload);
     expect(result.severity).toBe('warn');
-    expect(result.detail).toContain('PCI compliance');
+    expect(result.detail).toContain('does not allow an observed Adyen checkout script');
+    expect(result.detail).not.toContain('PCI');
   });
 
   it('warns when script-src contains lookalike domains but not Adyen', () => {
@@ -153,7 +154,7 @@ describe('security-csp-script-src', () => {
     const assumed = run(refetched("script-src 'nonce-from-the-refetch' 'strict-dynamic'"));
     expect(assumed.severity).toBe('pass');
     expect(assumed.title).toContain('assuming their nonce matches');
-    expect(assumed.detail).toContain('could not be compared');
+    expect(assumed.detail).toContain('cannot be compared');
     // The tab's own response shows the nonce the page loaded with, so it is compared exactly.
     expect(run(tabResponse).severity).toBe('warn'); // A policy without nonce sources, or a script without a nonce, is read as before.
     expect(run(refetched("script-src 'self'")).severity).toBe('warn');
@@ -201,7 +202,9 @@ describe('security-csp-script-src', () => {
       googlePay,
     ]);
     expect(npmBlocked.severity).toBe('warn');
-    expect(npmBlocked.title).toBe('CSP may block scripts Adyen Web loads for payment methods.');
+    expect(npmBlocked.title).toBe(
+      'CSP can block scripts that Adyen Web loads for payment methods.'
+    );
     expect(npmBlocked.detail).toContain('Google Pay (https://pay.google.com)');
     expect(runScriptSource("script-src 'self' https://pay.google.com", [googlePay]).severity).toBe(
       'pass'
@@ -219,7 +222,7 @@ describe('security-csp-script-src', () => {
       googlePay,
       { ...googlePay },
     ]);
-    expect(bothBlocked.title).toBe('CSP may block an observed Adyen checkout script.');
+    expect(bothBlocked.title).toBe('CSP can block an observed Adyen checkout script.');
     expect(bothBlocked.detail).toContain(
       'also blocks the scripts Adyen Web loads for Google Pay (https://pay.google.com),'
     );

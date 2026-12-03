@@ -6,7 +6,7 @@ const RELEASE_NOTES_URL = 'https://docs.adyen.com/online-payments/release-notes/
 const UPGRADE_URL = 'https://docs.adyen.com/online-payments/upgrade-your-integration/';
 const RELEASE_AGE_LIMIT_MONTHS = 6;
 const MINOR_BEHIND_DETAIL =
-  'Consider upgrading to access the latest bug fixes, improvements, and payment methods.';
+  'Newer minor releases add bug fixes, improvements, and payment methods that this version does not have.';
 
 interface ReleaseAge {
   readonly releasedOn: string;
@@ -46,16 +46,16 @@ function readComparableVersions({
   latest,
 }: VersionInfo): ComparableVersions | { readonly skipReason: string } {
   if (detected === null || detected === '') {
-    return { skipReason: 'Could not detect current SDK version.' };
+    return { skipReason: 'Cannot detect current SDK version.' };
   }
   if (latest === null || latest === '') {
-    return { skipReason: 'Could not fetch latest version from npm.' };
+    return { skipReason: 'Cannot fetch latest version from npm.' };
   }
   const parsedDetected = parseVersion(detected);
   const parsedLatest = parseVersion(latest);
   return parsedDetected && parsedLatest
     ? { detected, latest, parsedDetected, parsedLatest }
-    : { skipReason: 'Could not parse version strings.' };
+    : { skipReason: 'Cannot parse version strings.' };
 }
 
 export const versionLatest = defineCheck({
@@ -79,7 +79,7 @@ export const versionLatest = defineCheck({
       return warn({
         title: `Version ${detected} was released on ${releaseAge.releasedOn}, more than ${RELEASE_AGE_LIMIT_MONTHS} months ago (latest: ${latest}).`,
         detail: `Releases older than ${RELEASE_AGE_LIMIT_MONTHS} months miss the fixes, payment method changes, and card scheme updates published since, and fall further behind every month.`,
-        remediation: `Update your adyen-web package to the latest version, and schedule SDK updates at least every ${RELEASE_AGE_LIMIT_MONTHS} months. Review the release notes for changes between your version and the latest release.`,
+        remediation: `Update Adyen Web to the latest version, and schedule updates at least every ${RELEASE_AGE_LIMIT_MONTHS} months. Review the release notes for changes between your version and the latest release.`,
         docsUrl: RELEASE_NOTES_URL,
       });
     }
@@ -88,9 +88,10 @@ export const versionLatest = defineCheck({
     if (isSameMajor && parsedLatest.minor === parsedDetected.minor) {
       return notice({
         title: `Version ${detected} is behind latest patch (${latest}).`,
-        detail: 'Consider upgrading to pick up the latest bug fixes and security patches.',
+        detail:
+          'Newer patch releases contain bug fixes and security patches that this version does not have.',
         remediation:
-          'Update your adyen-web package to the latest patch version to pick up recent bug fixes and security patches. Patch updates are backward-compatible and low-risk to apply.',
+          'Update Adyen Web to the latest patch version. Patch updates are backward-compatible and low-risk to apply.',
         docsUrl: RELEASE_NOTES_URL,
       });
     }
@@ -100,7 +101,7 @@ export const versionLatest = defineCheck({
         title: `Version ${detected} is behind latest minor version (${latest}) but was released within the last ${RELEASE_AGE_LIMIT_MONTHS} months.`,
         detail: MINOR_BEHIND_DETAIL,
         remediation:
-          'Plan an update to the latest adyen-web minor version. Minor releases within the same major version add fixes, payment method updates, and improvements without breaking changes.',
+          'Plan an update to the latest Adyen Web minor version. Minor releases within the same major version do not introduce breaking changes.',
         docsUrl: UPGRADE_URL,
       });
     }
@@ -111,15 +112,15 @@ export const versionLatest = defineCheck({
             title: `Version ${detected} is behind latest minor version (${latest}).`,
             detail: MINOR_BEHIND_DETAIL,
             remediation:
-              'Update your adyen-web package to the latest minor version within your current major version. Minor releases include bug fixes, new payment methods, and performance improvements that benefit shopper conversion.',
+              'Update Adyen Web to the latest minor version within your current major version. Minor releases do not introduce breaking changes.',
             docsUrl: UPGRADE_URL,
           }
         : {
             title: `Version ${detected} is behind latest major version (${latest}).`,
             detail:
-              'Consider upgrading to access the latest supported major version and improvements.',
+              'Only the latest major version receives new features; earlier major versions receive at most bug fixes and changes required by regulation.',
             remediation:
-              'Update your adyen-web package to the latest major version. Major releases may include breaking changes. Review the release notes and migration guide before upgrading in a staging environment.',
+              'Update Adyen Web to the latest major version. Major releases can include breaking changes. Review the release notes and migration guide, and test the upgrade before you go live.',
             docsUrl: RELEASE_NOTES_URL,
           }
     );

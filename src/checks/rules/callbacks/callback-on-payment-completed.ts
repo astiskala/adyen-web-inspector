@@ -12,7 +12,7 @@ export const callbackOnPaymentCompleted = defineCheck({
   id: 'callback-on-payment-completed',
   category: 'callbacks',
   description: [
-    "A verified missing success handler fails in Sessions and warns otherwise. Component-only registration warns; unverified registration skips. The handler updates shopper-facing UI, not the server's source of truth for fulfilment.",
+    "Fails in Sessions and warns otherwise when the success handler is verifiably absent. Component-only registration warns; unverified registration skips. The handler updates shopper-facing UI, not the server's source of truth for fulfillment.",
   ],
   outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
   run: (payload, context) => {
@@ -39,19 +39,19 @@ export const callbackOnPaymentCompleted = defineCheck({
     // In Sessions, Adyen Web reports the payment outcome only through this callback.
     return flow === 'sessions'
       ? fail({
-          title: 'onPaymentCompleted callback is not set.',
+          title: 'onPaymentCompleted callback is missing.',
           detail:
-            'For Sessions flow, onPaymentCompleted provides the immediate browser-side authorised outcome for shopper-facing UI. Use webhooks as the source of truth for business logic.',
+            'For Sessions flow, onPaymentCompleted provides the immediate browser-side authorized outcome for shopper-facing UI. Use webhooks as the source of truth for business logic.',
           remediation:
-            'Add an onPaymentCompleted handler to present the shopper-facing outcome. Do not use this client-side callback as the sole trigger for fulfilment; accept Adyen webhooks on your server.',
+            'Add an onPaymentCompleted handler to present the shopper-facing outcome. Do not use this client-side callback as the sole trigger for fulfillment; accept Adyen webhooks on your server.',
           docsUrl: documentationUrl,
         })
       : warn({
-          title: 'onPaymentCompleted callback is not set.',
+          title: 'onPaymentCompleted callback is missing.',
           detail:
-            'Without onPaymentCompleted, the browser may not show confirmation or next-step UI after a successful payment. Use webhooks as the source of truth for business logic.',
+            'Without onPaymentCompleted, your page gets no signal to show confirmation or next-step UI after a successful payment. Use webhooks as the source of truth for business logic.',
           remediation:
-            'Add an onPaymentCompleted handler to update the shopper-facing UI when a payment is authorised. Keep server-side business logic driven by Adyen webhooks.',
+            'Add an onPaymentCompleted handler to update the shopper-facing UI when a payment is authorized. Keep server-side business logic driven by Adyen webhooks.',
           docsUrl: documentationUrl,
         });
   },

@@ -20,7 +20,7 @@ type CallbackKey = (typeof CALLBACK_KEYS)[number];
 
 export const SESSIONS_FLOW_SKIP_REASON = 'Sessions flow detected.';
 const CALLBACK_ABSENCE_UNVERIFIED_REASON =
-  'Callback absence could not be verified in partial config.';
+  'Callback absence cannot be verified in partial checkout configuration.';
 
 const FLOW_DOCS = {
   advanced: {
@@ -110,8 +110,8 @@ export function callbackPresent(
   return registration === 'component'
     ? warn({
         title: `${label} is handled at the component level.`,
-        detail: `${label} was detected on a component rather than AdyenCheckout. Registering callbacks at the AdyenCheckout level ensures they apply to all payment methods.`,
-        remediation: `Move ${label} from your component configuration to the AdyenCheckout initialisation.`,
+        detail: `${label} was detected on a component, not on AdyenCheckout. A callback on AdyenCheckout applies to all payment methods.`,
+        remediation: `Move ${label} from your component configuration to your AdyenCheckout configuration.`,
         docsUrl: documentationUrl,
       })
     : pass(presentTitle);

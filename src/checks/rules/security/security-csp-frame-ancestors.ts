@@ -1,4 +1,4 @@
-import { COMMON_DETAILS, SKIP_REASONS } from '../../constants.js';
+import { SKIP_REASONS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
 import { readDocumentHeader, readPagePolicy } from '../../page-policy.js';
 import { PCI_SCRIPT_SECURITY_DOCS_URL } from './shared.js';
@@ -37,7 +37,8 @@ export const securityCspFrameAncestors = defineCheck({
       return policy.restrictive('frame-ancestors') === undefined
         ? warn({
             title: 'CSP frame-ancestors allows framing by any site.',
-            detail: `frame-ancestors set to *, or to a scheme such as https:, lets any site embed checkout, and browsers then ignore X-Frame-Options, so checkout can be abused in clickjacking attacks. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
+            detail:
+              'frame-ancestors set to *, or to a scheme such as https:, lets any site embed checkout. Browsers then ignore X-Frame-Options, so checkout can be abused in clickjacking attacks.',
             remediation: REMEDIATION,
             docsUrl: PCI_SCRIPT_SECURITY_DOCS_URL,
           })
@@ -48,7 +49,8 @@ export const securityCspFrameAncestors = defineCheck({
       ? pass('X-Frame-Options header denies cross-origin framing.')
       : warn({
           title: 'No frame-ancestors CSP directive or enforced X-Frame-Options header found.',
-          detail: `Without anti-framing protection, checkout can be embedded and abused in clickjacking attacks. ${COMMON_DETAILS.PCI_COMPLIANCE_NOTICE}`,
+          detail:
+            'Without anti-framing protection, checkout can be embedded and abused in clickjacking attacks.',
           remediation: REMEDIATION,
           docsUrl: PCI_SCRIPT_SECURITY_DOCS_URL,
         });

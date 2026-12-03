@@ -43,7 +43,9 @@ describe('security-csp-present', () => {
     const payload = makeScanPayload({ documentHeaders: makeDocumentHeaders([]) });
     const result = cspPresent.run(payload);
     expect(result.severity).toBe('warn');
-    expect(result.detail).toContain('PCI compliance');
+    expect(result.detail).toContain('Adyen recommends one');
+    expect(result.detail).toContain('PCI DSS requirement 6.4.3');
+    expect(result.remediation).toContain('Add a Content-Security-Policy header');
   });
 
   it('names report-only CSP without counting it as enforcement or configured reporting', () => {
@@ -57,9 +59,11 @@ describe('security-csp-present', () => {
     expect(presence.severity).toBe('warn');
     expect(presence.title).toBe('Content-Security-Policy is not enforced (report-only).');
     expect(presence.detail).toContain('does not block');
+    expect(presence.remediation).toContain('Set an enforced Content-Security-Policy header');
     const reporting = cspReporting.run(payload);
     expect(reporting.severity).toBe('info');
     expect(reporting.title).toBe(presence.title);
+    expect(reporting.detail).toBe(presence.detail);
     expect(cspScriptSource.run(payload).severity).toBe('skip');
     expect(cspFrameAncestors.run(payload).severity).toBe('warn');
   });

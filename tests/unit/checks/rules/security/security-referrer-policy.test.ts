@@ -50,12 +50,12 @@ describe('security-referrer-policy', () => {
       [
         'a permissive Referrer-Policy by value',
         'unsafe-url',
-        'Referrer-Policy is "unsafe-url". Consider using the recommended value.',
+        'Referrer-Policy "unsafe-url" is not a recommended value.',
       ],
       [
         'a fallback list whose last understood token is permissive',
         'strict-origin-when-cross-origin, unsafe-url',
-        'Referrer-Policy is "strict-origin-when-cross-origin, unsafe-url". Consider using the recommended value.',
+        'Referrer-Policy "strict-origin-when-cross-origin, unsafe-url" is not a recommended value.',
       ],
     ])('reports %s', (_label, value, title) => {
       const payload = makeScanPayload({

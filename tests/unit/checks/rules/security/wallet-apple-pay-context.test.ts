@@ -73,7 +73,7 @@ describe('wallet-apple-pay-context', () => {
     );
     expect(result).toMatchObject({
       severity: 'notice',
-      title: 'Verify payment permission for Apple Pay',
+      title: 'Verify payment permission for Apple Pay.',
     });
   });
 

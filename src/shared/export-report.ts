@@ -84,6 +84,15 @@ export interface IssueRow {
 }
 
 /**
+Link text for an issue's documentation, naming Adyen when the link opens the Adyen documentation.
+*/
+export function documentationLinkLabel(documentationUrl: string): string {
+  return documentationUrl.startsWith('https://docs.adyen.com/')
+    ? 'Read Adyen documentation'
+    : 'Read documentation';
+}
+
+/**
 Status labels in the same order as the finding projection.
 */
 export const ISSUE_LABELS = { fail: 'Fail', warn: 'Warning', notice: 'Notice' } as const;

@@ -32,7 +32,7 @@ describe('callback-custom-pay-button-compatibility', () => {
   it('skips when no checkout configuration or analytics events were captured', () => {
     const result = customPayButtonCompat.run(makeScanPayload());
     expect(result.severity).toBe('skip');
-    expect(result.detail).toBe('Checkout config not detected.');
+    expect(result.detail).toBe('Checkout configuration not detected.');
   });
 
   it('skips with rescan guidance when no component reported its pay button', () => {

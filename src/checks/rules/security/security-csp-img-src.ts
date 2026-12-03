@@ -13,7 +13,7 @@ export const securityCspImgSource = defineCheck({
   id: 'security-csp-img-src',
   category: 'security',
   description: [
-    "Warns at low impact if the checkout environment's CDN payment-method logos would be blocked by any enforced `img-src` (or its `default-src` fallback). Skips without an enforced policy or a usable environment.",
+    "Warns at low impact if the checkout environment's CDN payment-method logos are blocked by any enforced `img-src` (or its `default-src` fallback). Skips without an enforced policy or a usable environment.",
   ],
   outcomes: { pass: true, warn: 'low', skip: true },
   run: (payload, context) => {
@@ -26,7 +26,7 @@ export const securityCspImgSource = defineCheck({
     return blocked.length === 0
       ? pass('CSP img-src allows Adyen payment method logos.')
       : warn({
-          title: 'CSP img-src may block Adyen payment method logos.',
+          title: 'CSP img-src can block Adyen payment method logos.',
           detail: `The policy does not allow ${blocked.join(', ')}. Adyen Web loads payment method and card brand logos from this origin, so blocked images leave empty icons in checkout.`,
           remediation:
             'Allow the Adyen CDN origin in img-src (or default-src when img-src is not set). Adyen recommends img-src *.',

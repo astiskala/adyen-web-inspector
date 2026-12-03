@@ -80,7 +80,7 @@ describe('uplift-cobadged-version', () => {
   it('skips a card checkout whose SDK version cannot be detected', () => {
     const payload = { ...cardCheckout('6.15.9'), versionInfo: makeVersionInfo({ detected: null }) };
     expect(upliftCobadgedVersion.run(payload).detail).toBe(
-      'Could not determine the current SDK version.'
+      'Cannot determine the current SDK version.'
     );
   });
 

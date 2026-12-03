@@ -108,7 +108,7 @@ describe('scan views', () => {
         await publish(snapshot(result, { detected: true }));
         expect(harness.host.textContent).toContain('Adyen Web version outdated');
         expect(harness.host.textContent).toContain(
-          version === null ? 'an Adyen Web version below v6' : 'Adyen Web v5.72.0'
+          version === null ? 'an Adyen Web version earlier than v6' : 'Adyen Web v5.72.0'
         );
         expect(harness.host.textContent).not.toContain('Integration health');
         expect(findButton('Open full report')).toBeUndefined();
