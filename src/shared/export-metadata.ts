@@ -1,6 +1,10 @@
 /**
-Browser label for exported reports, read from the user agent client hints and string.
+What identifies an export: the scan time as every view prints it, the names
+of exported files, and the browser label, read from the user agent client
+hints and string.
 */
+
+import type { ScanResult } from './types.js';
 
 /**
 Who produced an exported report: the extension version and the browser label.
@@ -10,21 +14,53 @@ export interface ReportMetadata {
   readonly browser: string;
 }
 
-const SCAN_DATE = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
+const TIME_TO_THE_SECOND = {
   hour: '2-digit',
   minute: '2-digit',
-  timeZone: 'UTC',
-  timeZoneName: 'short',
-});
+  second: '2-digit',
+  hourCycle: 'h23',
+} as const;
+const UTC_TIME = new Intl.DateTimeFormat('en-GB', { ...TIME_TO_THE_SECOND, timeZone: 'UTC' });
 
 /**
-An unambiguous scan date for the popup and report.
+A scan time that tells two scans apart: the date and time to the second where
+the reader is, then the UTC time for readers elsewhere. `timeZone` defaults
+to the reader's.
 */
-export function formatScannedAt(scannedAt: string): string {
-  return SCAN_DATE.format(new Date(scannedAt));
+export function formatScannedAt(scannedAt: string, timeZone?: string): string {
+  const date = new Date(scannedAt);
+  const local = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    ...TIME_TO_THE_SECOND,
+    ...(timeZone !== undefined && { timeZone }),
+  }).format(date);
+  return `${local} (${UTC_TIME.format(date)} UTC)`;
+}
+
+type ScanIdentity = Pick<ScanResult, 'pageUrl' | 'scannedAt'>;
+
+function scannedHost({ pageUrl }: ScanIdentity): string {
+  return URL.parse(pageUrl)?.host ?? 'page';
+}
+
+/**
+The name of an exported file, without its extension: the scanned host and
+the UTC scan time, so exports identify and sort themselves and carry nothing
+from the page's path or query.
+*/
+export function exportFileStem(scan: ScanIdentity): string {
+  const host = scannedHost(scan).replaceAll(/[^a-z0-9.-]/gi, '-');
+  const time = scan.scannedAt.replaceAll(/[-:]/g, '').replace('T', '-').slice(0, 15);
+  return `adyen-inspector-${host}-${time}`;
+}
+
+/**
+The report tab's title, which the browser also proposes as the PDF file name.
+*/
+export function reportTitle(scan: ScanIdentity): string {
+  return `Adyen Web Inspector report — ${scannedHost(scan)} — ${scan.scannedAt.slice(0, 10)}`;
 }
 
 interface NavigatorBrand {

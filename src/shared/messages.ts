@@ -38,6 +38,27 @@ export type TabScanStatus =
   | { readonly state: 'failed'; readonly error: string };
 
 /**
+How the Chrome adapter's error starts when the browser refuses to run the page extractor in a tab.
+*/
+export const EXTRACTION_BLOCKED_ERROR = 'Page extraction script injection failed';
+
+/**
+What a failed Scan tells the user: a plain message with the next step, and
+the raw error for the views that offer details.
+*/
+export function describeScanFailure(error: string): {
+  readonly message: string;
+  readonly details: string | null;
+} {
+  return {
+    message: error.startsWith(EXTRACTION_BLOCKED_ERROR)
+      ? 'This page cannot be scanned. Chrome blocks extensions on browser pages, the Chrome Web Store, and some error pages.'
+      : 'Something went wrong while scanning this page. Reload the page and scan again.',
+    details: error === '' ? null : error,
+  };
+}
+
+/**
 A tab's state as the popup and DevTools panel see it.
 */
 export interface TabSnapshot {

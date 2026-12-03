@@ -11,10 +11,10 @@ export const riskModuleNotDisabled = defineCheck({
     'Warns at high impact when observed checkout options explicitly set `risk.enabled: false`. Skips if the scan cannot establish the setting. This does not check that collection actually ran; see [`risk-df-iframe`](#risk-df-iframe).',
   ],
   outcomes: { pass: true, warn: 'high', skip: true },
-  run: (payload, { skip, warn, pass }) => {
+  run: (payload, { unverified, warn, pass }) => {
     const risk = readCheckoutField(payload, 'riskEnabled', { includeInferred: false });
     if (risk.state === 'unobserved' && risk.reason === 'no-config') {
-      return skip(SKIPPED, SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+      return unverified(SKIPPED, SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
     }
     if (risk.state === 'present' && !risk.value) {
       return warn({
@@ -27,7 +27,7 @@ export const riskModuleNotDisabled = defineCheck({
       });
     }
     return risk.state === 'unobserved'
-      ? skip(SKIPPED, 'Risk setting was not visible in partial checkout configuration.')
+      ? unverified(SKIPPED, 'Risk setting was not visible in partial checkout configuration.')
       : pass('Risk data collection is not explicitly disabled in observed checkout configuration.');
   },
 });

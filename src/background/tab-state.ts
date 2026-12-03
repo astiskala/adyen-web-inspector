@@ -112,7 +112,11 @@ const TOP_FRAME_ID = 0;
 const IDLE: TabScanStatus = { state: 'idle' };
 const RUNNING: TabScanStatus = { state: 'running' };
 const SCANNING_BADGE: TabBadge = { text: '…', color: STATUS_COLORS.warn };
-const ACTIVITY_BADGE: TabBadge = { text: '✓', color: STATUS_COLORS.pass };
+/**
+Neutral, because nothing has been checked yet: a tick or green would read as a pass.
+*/
+const ACTIVITY_BADGE: TabBadge = { text: '•', color: STATUS_COLORS.neutral };
+const NO_CHECKOUT_BADGE: TabBadge = { text: '?', color: STATUS_COLORS.neutral };
 
 function resultKey(tabId: number): string {
   return `${STORAGE_SCAN_RESULT_PREFIX}${tabId}`;
@@ -137,9 +141,11 @@ function badgeFor({ result, checkoutActivity, scan }: TabSnapshot): TabBadge | n
   if (scan.state === 'running') return SCANNING_BADGE;
   if (result !== null) {
     if (result.sdkSupport.status === 'unsupported') return { text: '!', color: STATUS_COLORS.warn };
-    return result.sdkPresence.detected
+    if (!result.sdkPresence.detected) return null;
+    // A score for a page without an active checkout would grade checks that had nothing to read.
+    return result.attributes.checkoutActivity
       ? { text: result.health.score.toString(), color: HEALTH_TIER_COLORS[result.health.tier] }
-      : null;
+      : NO_CHECKOUT_BADGE;
   }
   return checkoutActivity.detected ? ACTIVITY_BADGE : null;
 }

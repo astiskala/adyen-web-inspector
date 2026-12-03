@@ -42,13 +42,13 @@ test.describe('Popup', () => {
     extensionId,
   }) => {
     const page = await openFixture(context, 'adyen-merchant.html');
-    await expect.poll(() => getBadgeText(context, extensionId, page)).toBe('✓');
+    await expect.poll(() => getBadgeText(context, extensionId, page)).toBe('•');
 
     const popup = await openPopupFor(context, extensionId, page);
 
-    await expect(popup.getByText('Adyen Web SDK detected')).toBeVisible();
+    await expect(popup.getByText('Adyen checkout found on this page')).toBeVisible();
     await expect(popup.getByRole('button', { name: 'Run scan', exact: true })).toBeEnabled();
-    await expect(popup.getByText('Adyen not detected')).toHaveCount(0);
+    await expect(popup.getByText('No mounted Adyen checkout found yet')).toHaveCount(0);
   });
 
   test('attempts a scan of the inspected page when Adyen is not detected', async ({
@@ -58,7 +58,7 @@ test.describe('Popup', () => {
     const page = await openFixture(context, 'no-adyen.html');
     const popup = await openPopupFor(context, extensionId, page);
 
-    await expect(popup.getByText('Adyen not detected')).toBeVisible();
+    await expect(popup.getByText('No mounted Adyen checkout found yet')).toBeVisible();
     await expect(popup.getByRole('button', { name: 'Run scan', exact: true })).toHaveCount(0);
 
     await popup.getByRole('button', { name: 'Attempt scan', exact: true }).click();
@@ -74,8 +74,11 @@ test.describe('Popup', () => {
 
     const result = await requireStoredResult(context, extensionId, page);
     expect(requireCheck(result, 'sdk-detected').severity).toBe('notice');
-    await expect(popup.getByRole('button', { name: 'Attempt scan', exact: true })).toBeEnabled();
-    await expect(popup.getByText('Health score')).toHaveCount(0);
+    // A finished scan that saw no SDK says so, with its time and the next step.
+    await expect(popup.getByRole('heading', { name: 'No Adyen Web SDK observed' })).toBeVisible();
+    await expect(popup.getByText(/Scan finished .*\d\d:\d\d:\d\d/)).toBeVisible();
+    await expect(popup.getByRole('button', { name: 'Scan again', exact: true })).toBeEnabled();
+    await expect(popup.getByText('Integration health')).toHaveCount(0);
     expect(await getBadgeText(context, extensionId, page)).toBe('');
   });
 
@@ -84,7 +87,7 @@ test.describe('Popup', () => {
     extensionId,
   }) => {
     const page = await openFixture(context, CHECKOUT_FIXTURE);
-    await expect.poll(() => getBadgeText(context, extensionId, page)).toBe('✓');
+    await expect.poll(() => getBadgeText(context, extensionId, page)).toBe('•');
     const popup = await openPopupFor(context, extensionId, page);
 
     await popup.getByRole('button', { name: 'Run scan', exact: true }).click();
@@ -99,8 +102,10 @@ test.describe('Popup', () => {
       'aria-valuenow',
       score.toString()
     );
+    await expect(popup.getByText(`${passing} of ${total} scored checks pass`)).toBeVisible();
+    // The result says which scan it belongs to: its time to the second and its page.
     await expect(
-      popup.getByText(`${passing} of ${total} checks passing`, { exact: true })
+      popup.getByText(/^Scanned .*\d\d:\d\d:\d\d \(\d\d:\d\d:\d\d UTC\) · localhost:4321/)
     ).toBeVisible();
     await expect(popup.getByText('Implementation attributes')).toHaveCount(0);
     await expect(popup.getByRole('link', { name: 'security-csp-present' })).toHaveCount(0);
@@ -182,7 +187,9 @@ test.describe('DevTools panel', () => {
     const page = await openFixture(context, CHECKOUT_FIXTURE);
     const panel = await openDevtoolsPanelFor(context, extensionId, page);
 
-    await expect(panel.getByRole('heading', { name: 'Adyen Web SDK detected' })).toBeVisible();
+    await expect(
+      panel.getByRole('heading', { name: 'Adyen checkout found on this page' })
+    ).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Export JSON' })).toBeDisabled();
     await panel.getByRole('button', { name: 'Run scan', exact: true }).first().click();
     await expect(panel.getByRole('button', { name: 'Re-run scan', exact: true })).toBeEnabled({
@@ -191,7 +198,14 @@ test.describe('DevTools panel', () => {
 
     const result = await requireStoredResult(context, extensionId, page);
     const { score, passing, total } = result.health;
-    await expect(panel.getByText(`Score: ${score} · ${passing}/${total} passing`)).toBeVisible();
+    await expect(panel.getByText(`${passing} of ${total} scored checks pass`)).toBeVisible();
+    await expect(panel.getByRole('meter', { name: 'Health score' })).toHaveAttribute(
+      'aria-valuenow',
+      score.toString()
+    );
+    await expect(
+      panel.getByText(/^Scanned .*\d\d:\d\d:\d\d \(\d\d:\d\d:\d\d UTC\) · localhost:4321/)
+    ).toBeVisible();
     await expect(panel.getByText('Implementation attributes')).toBeVisible();
 
     await panel.getByRole('tab', { name: 'Overview', exact: true }).press('ArrowRight');
@@ -211,8 +225,12 @@ test.describe('DevTools panel', () => {
 
     await panel.getByRole('tab', { name: 'Skipped checks', exact: true }).click();
     const skippedFinding = requireCheck(result, 'auth-client-key-rejected');
-    expect(skippedFinding.severity).toBe('skip');
-    await expect(panel.getByText(skippedFinding.title, { exact: true })).toBeVisible();
+    expect(skippedFinding).toMatchObject({ severity: 'skip', unverified: true });
+    await expect(
+      panel
+        .getByRole('table', { name: 'Checks that could not be verified' })
+        .getByText(skippedFinding.title, { exact: true })
+    ).toBeVisible();
     await expect(panel.getByRole('link', { name: 'auth-client-key-rejected' })).toHaveAttribute(
       'href',
       `${CHECK_CATALOG_URL}#auth-client-key-rejected`
@@ -223,12 +241,35 @@ test.describe('DevTools panel', () => {
   });
 });
 
+test('opens the full report at the finding selected in the popup', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openFixture(context, 'dummy-merchant.html?scenario=advanced-components');
+  const popup = await openPopupFor(context, extensionId, page);
+  await popup.getByRole('button', { name: 'Run scan', exact: true }).click();
+  await expect(popup.getByRole('button', { name: 'Open full report' })).toBeVisible({
+    timeout: SCAN_TIMEOUT_MS,
+  });
+  const result = await requireStoredResult(context, extensionId, page);
+  const finding = requireCheck(result, 'callback-on-submit');
+
+  const reportOpened = context.waitForEvent('page');
+  await popup.getByRole('button', { name: finding.title, exact: true }).click();
+  const report = await reportOpened;
+
+  const row = report.locator('#finding-callback-on-submit');
+  await expect(row).toBeFocused();
+  await expect(row).toBeInViewport();
+  await expect(row).toContainText(finding.title);
+});
+
 test('opens the full report, filters findings and exports at narrow widths', async ({
   context,
   extensionId,
 }, testInfo) => {
   const page = await openFixture(context, 'dummy-merchant.html?scenario=advanced-components');
-  await expect.poll(() => getBadgeText(context, extensionId, page)).toBe('✓');
+  await expect.poll(() => getBadgeText(context, extensionId, page)).toBe('•');
   const popup = await openPopupFor(context, extensionId, page);
   const panel = await openDevtoolsPanelFor(context, extensionId, page);
 
@@ -267,15 +308,15 @@ test('opens the full report, filters findings and exports at narrow widths', asy
   await expect.poll(() => report.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 
   const findings = report.getByRole('region', { name: 'Findings', exact: true });
-  const warningRows = findings.locator('tr[data-severity="warn"]');
-  const failRows = findings.locator('tr[data-severity="fail"]');
-  const noticeRows = findings.locator('tr[data-severity="notice"]');
+  const warningRows = findings.locator('li[data-status="warn"]');
+  const failRows = findings.locator('li[data-status="fail"]');
+  const improveRows = findings.locator('li[data-status="improve"]');
   const rule = findings.getByRole('link', { name: 'security-csp-present' });
   await expect(rule).toHaveAttribute('href', `${CHECK_CATALOG_URL}#security-csp-present`);
   await expect(warningRows.first()).toBeVisible();
   await expect(failRows.first()).toBeVisible();
-  await findings.getByRole('button', { name: /^Notice/ }).click();
-  await expect(noticeRows.first()).toBeVisible();
+  await findings.getByRole('button', { name: /^Improve/ }).click();
+  await expect(improveRows.first()).toBeVisible();
   await expect(warningRows.first()).toBeHidden();
   await expect(failRows.first()).toBeHidden();
   await expect(rule).toBeHidden();
@@ -283,7 +324,17 @@ test('opens the full report, filters findings and exports at narrow widths', asy
   const downloaded = report.waitForEvent('download');
   await report.getByRole('button', { name: 'Export JSON' }).click();
   const download = await downloaded;
-  expect(download.suggestedFilename()).toMatch(/^adyen-inspector-\d+\.json$/);
+  expect(download.suggestedFilename()).toMatch(
+    /^adyen-inspector-localhost-4321-\d{8}-\d{6}\.json$/
+  );
+  // Shared output is redacted unless the reader includes the raw evidence.
+  await expect(report.getByText('test_dummy')).toHaveCount(0);
+  await report.getByLabel('Include raw evidence').check();
+  await expect(report.getByText('"clientKey": "test_dummy"')).toBeVisible();
+  await report.getByLabel('Include raw evidence').uncheck();
+  // A reload shows the report again instead of losing it.
+  await report.reload();
+  await expect(report.getByRole('heading', { name: 'Integration health report' })).toBeVisible();
   await report.getByRole('button', { name: 'Export PDF' }).click();
   await expect(report.locator('html')).toHaveAttribute('data-print-requested', 'true');
 

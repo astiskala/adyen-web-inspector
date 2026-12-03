@@ -11,9 +11,9 @@ export const riskDfIframe = defineCheck({
     'Asks for manual verification when checkout is active but no Adyen device-fingerprint iframe or matching request was observed, including evidence recorded before the scan. The iframe is removed after it runs, so a late scan cannot prove that it was blocked; reload and scan again. Skips if checkout is inactive or risk collection was explicitly disabled.',
   ],
   outcomes: { pass: true, notice: 'manual', skip: true },
-  run: (payload, { attributes, pass, skip, notice }) => {
+  run: (payload, { attributes, pass, skip, unverified, notice }) => {
     if (!attributes.checkoutActivity) {
-      return skip(SKIPPED, 'No active Adyen checkout detected.');
+      return unverified(SKIPPED, 'No active Adyen checkout detected.');
     }
     const risk = readCheckoutField(payload, 'riskEnabled', { includeInferred: false });
     if (risk.state === 'present' && !risk.value) {

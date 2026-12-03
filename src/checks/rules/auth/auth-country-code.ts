@@ -16,7 +16,7 @@ export const authCountryCode = defineCheck({
     'Fails when `countryCode` is verifiably absent outside Sessions. In Sessions the server can supply it, so the same missing field instead needs manual verification. Inferred values and incomplete config also need review. Passes when the scan can read the field from checkout options or a mounted component; no config evidence skips.',
   ],
   outcomes: { pass: true, notice: 'manual', fail: true, skip: true },
-  run: (payload, { attributes, pass, fail, skip, notice }) => {
+  run: (payload, { attributes, pass, fail, unverified, notice }) => {
     const countryCode = readCheckoutField(payload, 'countryCode');
     if (countryCode.state === 'present') {
       return countryCode.source === 'inferred'
@@ -30,7 +30,7 @@ export const authCountryCode = defineCheck({
     }
 
     if (countryCode.state === 'unobserved' && countryCode.reason === 'no-config') {
-      return skip('Country code check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+      return unverified('Country code check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
     }
     if (countryCode.state === 'unobserved') {
       return notice({

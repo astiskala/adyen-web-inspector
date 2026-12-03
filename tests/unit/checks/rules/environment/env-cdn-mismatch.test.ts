@@ -70,7 +70,10 @@ describe('env-cdn-mismatch', () => {
         ],
       }
     );
-    expect(environmentCdnMismatch.run(payload).severity).toBe('fail');
+    expect(environmentCdnMismatch.run(payload)).toMatchObject({
+      severity: 'fail',
+      observed: 'Assets from the Adyen live CDN; checkout configured for test',
+    });
   });
 
   it('fails when CDN is test but configured environment is live', () => {

@@ -18,7 +18,8 @@ export const securityHttps = defineCheck({
       ? pass('Live environment served over HTTPS.')
       : fail({
           title: 'Live environment must be served over HTTPS.',
-          detail: `Page protocol is "${pageProtocol}". Payment pages on live environments must use HTTPS.`,
+          observed: `Page protocol "${pageProtocol}"`,
+          detail: 'Payment pages on live environments must use HTTPS.',
           remediation:
             'Configure TLS/SSL on your server and redirect all HTTP requests to HTTPS before the checkout page loads. Serving a live payment form over plain HTTP exposes card data and session tokens to network interception.',
           docsUrl: 'https://docs.adyen.com/development-resources/pci-dss-compliance-guide/',

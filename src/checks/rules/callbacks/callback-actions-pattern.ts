@@ -1,6 +1,6 @@
 import { readOnSubmitSource } from '../../callback-source.js';
 import { defineCheck } from '../../define-check.js';
-import { callbackDocumentationUrl, unavailableSourceReason } from './shared.js';
+import { callbackDocumentationUrl, sourceUnavailable } from './shared.js';
 
 export const callbackActionsPattern = defineCheck({
   id: 'callback-actions-pattern',
@@ -9,10 +9,11 @@ export const callbackActionsPattern = defineCheck({
     'For captured `onSubmit` source, passes when it recognizes the v6 `actions.resolve()` or `actions.reject()` pattern in all observed handlers. Warns if it sees legacy component callbacks instead, and reports `info` if the pattern is unclear. Skips without applicable callback source.',
   ],
   outcomes: { pass: true, info: true, warn: 'medium', skip: true },
-  run: (payload, { attributes, skip, pass, warn, info }) => {
+  run: (payload, context) => {
+    const { attributes, pass, warn, info } = context;
     const onSubmit = readOnSubmitSource(payload, attributes.flow.value);
     if (onSubmit.status === 'unavailable') {
-      return skip('Actions pattern check skipped.', unavailableSourceReason(onSubmit));
+      return sourceUnavailable(onSubmit, 'Actions pattern check skipped.', context);
     }
     if (onSubmit.resolvesActions) {
       return pass('onSubmit uses the v6 actions.resolve() / actions.reject() pattern.');

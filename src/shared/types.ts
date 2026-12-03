@@ -103,6 +103,15 @@ export interface CheckResult {
   Optional reference link (Adyen or other relevant documentation).
   */
   readonly docsUrl?: string;
+  /**
+  The value the finding rests on, as the scan observed it.
+  */
+  readonly observed?: string;
+  /**
+  On a skip: the scan lacked the evidence to decide, so the check may still
+  apply. A skip without it does not apply to this integration.
+  */
+  readonly unverified?: true;
 }
 
 // ─── Check Interface ──────────────────────────────────────────────────────────
@@ -681,11 +690,23 @@ export interface HealthScore {
   readonly failing: number;
   readonly warnings: number;
   readonly total: number;
-  readonly tier: 'excellent' | 'issues' | 'critical';
+  /**
+  Skipped checks the scan lacked the evidence to decide.
+  */
+  readonly unverified: number;
+  /**
+  `incomplete`: nothing failed or warned, but some checks could not be verified.
+  */
+  readonly tier: 'excellent' | 'incomplete' | 'issues' | 'critical';
 }
 
+/**
+The Standard Drop-in frontend assessment. `not-applicable`: the integration
+is known to use another flow or flavor; `unknown`: a criterion could not be
+confirmed either way.
+*/
 export interface StandardCompliance {
-  readonly compliant: boolean;
+  readonly status: 'met' | 'not-met' | 'not-applicable' | 'unknown';
   readonly reasons: readonly string[];
 }
 

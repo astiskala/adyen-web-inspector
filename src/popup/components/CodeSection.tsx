@@ -7,14 +7,17 @@ import { cssModule } from './css-module.js';
 const s = cssModule(styles);
 
 /**
-Displays one source of extracted config with an explicit clipboard action.
+Displays one source of extracted config with an explicit clipboard action,
+and, when the source has one, what a field missing from it means.
 */
 export function CodeSection({
   title,
   text,
+  note,
 }: {
   readonly title: string;
   readonly text: string;
+  readonly note?: string;
 }): JSX.Element {
   const [feedback, setFeedback] = useState('');
 
@@ -44,6 +47,7 @@ export function CodeSection({
           <InspectorIcon name="copy" />
         </button>
       </div>
+      {note !== undefined && <p class={s('note')}>{note}</p>}
       <pre class={s('code')}>{text}</pre>
     </section>
   );

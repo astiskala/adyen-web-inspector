@@ -35,10 +35,10 @@ export const securityReferrerPolicy = defineCheck({
     'Gives a low-impact notice if the last valid `Referrer-Policy` token is missing or not one of `strict-origin-when-cross-origin`, `strict-origin`, `no-referrer`, or `same-origin`. A missing header leaves the policy to the browser default, which is `strict-origin-when-cross-origin` in current browsers. Skips if the response headers are unavailable.',
   ],
   outcomes: { pass: true, notice: 'low', skip: true },
-  run: (payload, { pass, notice, skip }) => {
+  run: (payload, { pass, notice, unverified }) => {
     const header = readDocumentHeader(payload, 'Referrer-Policy');
     if (header.state === 'unavailable') {
-      return skip('Referrer-Policy check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
+      return unverified('Referrer-Policy check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
     }
     const value = headerValue(header);
     const applied = value === null ? undefined : appliedReferrerPolicy(value);

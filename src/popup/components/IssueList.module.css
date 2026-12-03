@@ -67,6 +67,23 @@ details[open] > .sectionHeader::after {
   background: var(--color-surface-alt);
 }
 
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--color-control);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.open:hover {
+  color: var(--color-blue);
+}
+
 .count {
   margin-left: auto;
   border-radius: 999px;

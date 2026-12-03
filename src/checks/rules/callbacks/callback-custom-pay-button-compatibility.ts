@@ -22,7 +22,7 @@ export const callbackCustomPayButtonCompatibility = defineCheck({
     "Fails for PayPal and warns for Klarna when the component's own pay button is hidden. The scan prefers what the component reported rendering, then the method configuration, then checkout-level `showPayButton` for a known offered method ([evidence precedence](/src/checks/pay-button.ts)). Click to Pay keeps its own button regardless of that option. Skips without visibility evidence.",
   ],
   outcomes: { pass: true, warn: 'medium', fail: true, skip: true },
-  run: (payload, { skip, pass, warn, fail }) => {
+  run: (payload, { unverified, pass, warn, fail }) => {
     const { hidden, reported } = readPayButtonVisibility(payload);
     if (hidden.length > 0) {
       const labels = hidden.map(({ method }) => METHOD_LABELS[method]);
@@ -42,7 +42,7 @@ export const callbackCustomPayButtonCompatibility = defineCheck({
     if (reported) return pass('PayPal and Klarna keep the pay button their component renders.');
 
     const isObserved = hasCapturedCheckoutConfig(payload.page) || payload.analytics !== null;
-    return skip(
+    return unverified(
       'Custom pay button compatibility check skipped.',
       isObserved
         ? 'No component reported its pay button in Adyen checkout analytics. Possible causes: analytics are disabled, Adyen Web is earlier than v6, or the scan ran within about 10 seconds of checkout rendering. Scan again after checkout has been open for a few seconds.'

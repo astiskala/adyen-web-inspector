@@ -65,9 +65,11 @@ export const versionLatest = defineCheck({
     'Compares the detected version with the latest npm release. If behind, a release older than six months warns, as do major drift and minor drift without a confirmed recent release. Patch drift and minor drift confirmed to be within six months give a low-impact notice. Skips if versions cannot be compared.',
   ],
   outcomes: { pass: true, notice: 'low', warn: 'medium', skip: true },
-  run: (payload, { pass, skip, warn, notice }) => {
+  run: (payload, { pass, unverified, warn, notice }) => {
     const versions = readComparableVersions(payload.versionInfo);
-    if ('skipReason' in versions) return skip('Version comparison skipped.', versions.skipReason);
+    if ('skipReason' in versions) {
+      return unverified('Version comparison skipped.', versions.skipReason);
+    }
     const { detected, latest, parsedDetected, parsedLatest } = versions;
 
     if (compareVersions(parsedLatest, parsedDetected) <= 0) {

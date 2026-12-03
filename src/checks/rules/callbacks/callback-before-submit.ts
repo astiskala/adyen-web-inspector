@@ -17,10 +17,10 @@ export const callbackBeforeSubmit = defineCheck({
   ],
   outcomes: { pass: true, info: true, notice: 'low', warn: 'medium', skip: true },
   run: (payload, context) => {
-    const { attributes, info, skip, warn } = context;
+    const { attributes, info, unverified, warn } = context;
     const evidence = readCallback(payload, 'beforeSubmit');
     if (isConfigMissing(evidence)) {
-      return skip('beforeSubmit check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+      return unverified('beforeSubmit check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
     }
     if (evidence.state === 'present' && attributes.flow.value === 'advanced') {
       return warn({

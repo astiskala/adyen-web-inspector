@@ -57,7 +57,10 @@ describe('env-key-mismatch', () => {
       { clientKey: 'live_XXXX', environment: undefined },
       { capturedRequests: [makeRequest('https://checkout-test.adyen.com/v71/sessions')] }
     );
-    expect(environmentKeyMismatch.run(payload).severity).toBe('fail');
+    expect(environmentKeyMismatch.run(payload)).toMatchObject({
+      severity: 'fail',
+      observed: 'Client key prefix live; Adyen API traffic test',
+    });
   });
 
   it('fails when test key used with live requests', () => {

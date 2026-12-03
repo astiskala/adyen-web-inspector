@@ -12,10 +12,10 @@ export const securityXssProtection = defineCheck({
     'Gives a low-impact notice if the legacy `X-XSS-Protection` header is nonempty and not `0`. Modern protections do not depend on this filter. Skips if headers are unavailable.',
   ],
   outcomes: { pass: true, notice: 'low', skip: true },
-  run: (payload, { pass, notice, skip }) => {
+  run: (payload, { pass, notice, unverified }) => {
     const header = readDocumentHeader(payload, 'X-XSS-Protection');
     if (header.state === 'unavailable') {
-      return skip('X-XSS-Protection check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
+      return unverified('X-XSS-Protection check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
     }
     return DISABLED_VALUES.has(headerValue(header))
       ? pass('X-XSS-Protection is absent or disabled.')

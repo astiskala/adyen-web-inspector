@@ -14,10 +14,10 @@ export const securityCspPresent = defineCheck({
     'Warns when the checkout document has no enforced `Content-Security-Policy` header or applicable head meta policy. A `Content-Security-Policy-Report-Only` header is not enforcement. If the scan cannot read the response headers, it skips instead.',
   ],
   outcomes: { pass: true, warn: 'medium', skip: true },
-  run: (payload, { pass, warn, skip }) => {
+  run: (payload, { pass, warn, unverified }) => {
     const policy = readPagePolicy(payload);
     if (policy.status === 'unavailable') {
-      return skip('CSP presence check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
+      return unverified('CSP presence check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
     }
     if (policy.status === 'enforced') {
       return policy.delivery === 'header'

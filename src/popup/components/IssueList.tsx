@@ -1,8 +1,8 @@
 import type { JSX } from 'preact';
 import {
   documentationLinkLabel,
-  groupIssuesByImpact,
-  ISSUE_STATUSES,
+  groupIssues,
+  summarizeCoverage,
   type IssueRow,
 } from '../../shared/export-report.js';
 import type { CheckResult } from '../../shared/types.js';
@@ -16,16 +16,37 @@ const s = cssModule(styles);
 interface Properties {
   readonly checks: readonly CheckResult[];
   readonly detailed?: boolean;
+  /**
+  Opens the finding where its evidence is shown; without it, titles are plain text.
+  */
+  readonly onOpenIssue?: (issue: IssueRow) => void;
 }
 
-function IssueItem({
-  issue,
-  detailed,
-}: {
+type ItemProperties = Pick<Properties, 'onOpenIssue'> & {
   readonly issue: IssueRow;
   readonly detailed: boolean;
-}): JSX.Element {
-  if (!detailed) return <li class={s('item')}>{issue.title}</li>;
+};
+
+function IssueItem({ issue, detailed, onOpenIssue }: ItemProperties): JSX.Element {
+  const open =
+    onOpenIssue === undefined
+      ? undefined
+      : (): void => {
+          onOpenIssue(issue);
+        };
+  if (!detailed) {
+    return (
+      <li class={s('item')}>
+        {open === undefined ? (
+          issue.title
+        ) : (
+          <button class={s('open')} onClick={open}>
+            {issue.title}
+          </button>
+        )}
+      </li>
+    );
+  }
 
   return (
     <li class={s('item')}>
@@ -33,6 +54,11 @@ function IssueItem({
         <summary class={s('summary')}>{issue.title}</summary>
         <div class={s('detail')}>
           <p class={s('impact')}>{issue.impact}</p>
+          {issue.observed !== null && (
+            <p>
+              <strong>Observed:</strong> {issue.observed}
+            </p>
+          )}
           {issue.detail !== null && <p>{issue.detail}</p>}
           <p>
             <strong>Fix:</strong> {issue.remediation}
@@ -41,6 +67,11 @@ function IssueItem({
             {documentationLinkLabel(issue.docsUrl)}
           </a>
           <CheckReference id={issue.id} />
+          {open !== undefined && (
+            <button class={s('open')} onClick={open}>
+              Open in the full report
+            </button>
+          )}
         </div>
       </details>
     </li>
@@ -48,39 +79,49 @@ function IssueItem({
 }
 
 /**
-Presents the check groups, with expandable fixes and documentation in Detailed.
+Says that nothing failed or warned among the checks that could run, and how
+many could not, so an empty list is not read as a clean bill of health.
 */
-export function IssueList({ checks, detailed = true }: Properties): JSX.Element {
-  const groups = groupIssuesByImpact(checks);
-  const issues = groups.flatMap((group) => group.issues);
-  const sections = ISSUE_STATUSES.map(({ severity, label }) => ({
-    severity,
-    label,
-    rows: issues.filter((issue) => issue.severity === severity),
-  })).filter(({ rows }) => rows.length > 0);
-  const hasFailuresOrWarnings = issues.some(({ severity }) => severity !== 'notice');
+function NoFailsOrWarnings({ checks }: Pick<Properties, 'checks'>): JSX.Element {
+  const { run, unverified, notApplicable } = summarizeCoverage({ checks });
+  return (
+    <p class={s('empty')}>
+      <StatusTag tone={unverified === 0 ? 'pass' : 'neutral'} plain>
+        No fails or warnings
+      </StatusTag>
+      {` in the ${run - unverified - notApplicable} checks that ran.`}
+      {unverified > 0 && ` ${unverified} could not be verified.`}
+    </p>
+  );
+}
+
+/**
+Presents the findings by status, with expandable fixes and documentation in Detailed.
+*/
+export function IssueList({ checks, detailed = true, onOpenIssue }: Properties): JSX.Element {
+  const groups = groupIssues(checks);
+  const hasFailuresOrWarnings = groups.some(({ status }) => status === 'fail' || status === 'warn');
 
   return (
-    <section class={s('checks')} aria-label="Checks">
-      <h2>Checks</h2>
-      {!hasFailuresOrWarnings && (
-        <p class={s('empty')}>
-          <StatusTag tone="pass" plain>
-            No fails or warnings.
-          </StatusTag>
-        </p>
-      )}
-      {sections.map(({ severity, label, rows }) => (
-        <details key={severity} class={s('section')} open={severity === sections[0]?.severity}>
+    <section class={s('checks')} aria-label="Findings">
+      <h2>Findings</h2>
+      {!hasFailuresOrWarnings && <NoFailsOrWarnings checks={checks} />}
+      {groups.map(({ status, label, issues }) => (
+        <details key={status} class={s('section')} open={status === groups[0]?.status}>
           <summary class={s('sectionHeader')}>
-            <StatusTag tone={severity} plain>
+            <StatusTag tone={status} plain>
               {label}
             </StatusTag>
-            <span class={s('count')}>{rows.length}</span>
+            <span class={s('count')}>{issues.length}</span>
           </summary>
           <ul class={s('list')}>
-            {rows.map((issue) => (
-              <IssueItem key={issue.id} issue={issue} detailed={detailed} />
+            {issues.map((issue) => (
+              <IssueItem
+                key={issue.id}
+                issue={issue}
+                detailed={detailed}
+                {...(onOpenIssue !== undefined && { onOpenIssue })}
+              />
             ))}
           </ul>
         </details>

@@ -29,7 +29,10 @@ describe('security-https', () => {
       },
       adyenMetadata: makeAdyenMetadata(),
     });
-    expect(securityHttps.run(makeScanPayload({ page })).severity).toBe('fail');
+    expect(securityHttps.run(makeScanPayload({ page }))).toMatchObject({
+      severity: 'fail',
+      observed: 'Page protocol "http:"',
+    });
   });
 
   it('fails when India live environment is served over http', () => {

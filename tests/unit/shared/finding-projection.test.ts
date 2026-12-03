@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildFindingProjection,
+  buildRawConfigSections,
   buildReportExportData,
+  compareScans,
+  describeScan,
   documentationLinkLabel,
-  groupIssuesByImpact,
+  groupIssues,
+  implementationRows,
+  sdkNotDetectedGuidance,
+  summarizeCoverage,
+  summarizeImplementation,
 } from '../../../src/shared/export-report';
 import { h, render } from 'preact';
 import { Report } from '../../../src/report/Report';
 import type { CheckResult, ScanResult } from '../../../src/shared/types';
-import { makeScanPayload, makeScanResult } from '../../fixtures/makeScanPayload';
+import {
+  makeCapturedCheckoutConfig,
+  makeCheckoutPage,
+  makeScanPayload,
+  makeScanResult,
+  UNAVAILABLE_DOCUMENT_HEADERS,
+} from '../../fixtures/makeScanPayload';
 
 function makeCheck(overrides: Partial<CheckResult>): CheckResult {
   return {
@@ -33,7 +46,15 @@ function makeResult(checks: CheckResult[] = []): ScanResult {
   return makeScanResult({
     pageUrl: 'https://merchant.example/checkout',
     checks,
-    health: { score: 50, passing: 1, failing: 1, warnings: 0, total: 2, tier: 'critical' },
+    health: {
+      score: 50,
+      passing: 1,
+      failing: 1,
+      warnings: 0,
+      total: 2,
+      unverified: 0,
+      tier: 'critical',
+    },
     payload: makeScanPayload({
       capturedRequests: [
         {
@@ -61,7 +82,7 @@ function makeResult(checks: CheckResult[] = []): ScanResult {
 }
 
 describe('buildFindingProjection', () => {
-  it('groups Best Practices and Security findings by shared impact and severity order', () => {
+  it('groups Best Practices and Security findings by status and counts what was not verified', () => {
     const result = makeResult([
       makeCheck({
         id: 'callback-multiple-submissions',
@@ -91,26 +112,37 @@ describe('buildFindingProjection', () => {
         title: 'Alpha pass',
       }),
       makeCheck({ id: 'sdk-flavor', category: 'sdk-identity', severity: 'info', title: 'Flavor' }),
+      makeCheck({
+        id: 'security-hsts',
+        category: 'security',
+        severity: 'skip',
+        title: 'HSTS check skipped.',
+        unverified: true,
+      }),
     ]);
 
     const projection = buildFindingProjection(result);
 
     expect(
       projection.bestPractices.issueGroups.map((group) => [
-        group.impact,
+        group.status,
         group.issues.map((issue) => issue.title),
       ])
     ).toEqual([
-      ['high', ['Country failure']],
-      ['medium', ['Locale warning']],
-      ['manual', ['Manual review']],
+      ['fail', ['Country failure']],
+      ['warn', ['Locale warning']],
+      ['verify', ['Manual review']],
     ]);
     expect(
       projection.security.issueGroups.map((group) => [
-        group.impact,
+        group.status,
         group.issues.map((issue) => issue.title),
       ])
-    ).toEqual([['high', ['SRI warning']]]);
+    ).toEqual([['warn', ['SRI warning']]]);
+    expect([projection.bestPractices.unverified, projection.security.unverified]).toEqual([0, 1]);
+    expect(projection.observations).toEqual([
+      { id: 'sdk-flavor', category: 'sdk-identity', title: 'Flavor', detail: null },
+    ]);
     expect(projection.security.successfulChecks.map((check) => check.title)).toEqual([
       'Alpha pass',
       'Zulu pass',
@@ -160,34 +192,29 @@ describe('buildFindingProjection', () => {
       }),
       host
     );
-    const rows = [
-      ...host.querySelectorAll<HTMLTableRowElement>(
-        ':scope table[aria-label="Best practices"] tbody tr'
-      ),
-    ];
-    const printed = rows
-      .filter((row) => row.cells.length === 3)
-      .map((row) => row.cells[1]?.querySelector('strong')?.textContent.trim());
+    const printed = [
+      ...host.querySelectorAll(':scope ul[aria-label="Best practices"] > li strong'),
+    ].map((title) => title.textContent.trim());
 
     expect(grouped.map((group) => group.label)).toEqual([
-      'High impact',
-      'Medium impact',
-      'Low impact',
-      'Manual verification',
+      'Fail',
+      'Warning',
+      'Verify manually',
+      'Improve',
     ]);
     expect(projected).toEqual([
       'Zulu failure',
       'Alpha high warning',
       'Locale warning',
-      'Low notice',
       'Manual review',
+      'Low notice',
     ]);
     expect(exported).toEqual(projected);
     expect(printed).toEqual(projected);
   });
 
   it('resolves remediation and documentation once for every view', () => {
-    const [group] = groupIssuesByImpact([
+    const [group] = groupIssues([
       makeCheck({ id: 'auth-country-code', severity: 'fail', title: 'Missing country' }),
     ]);
 
@@ -201,8 +228,8 @@ describe('buildFindingProjection', () => {
     });
   });
 
-  it('groups any set of issues by impact and ignores non-issues', () => {
-    const groups = groupIssuesByImpact([
+  it('groups any set of issues by status and ignores non-issues', () => {
+    const groups = groupIssues([
       makeCheck({ id: 'auth-locale', severity: 'warn', title: 'Zulu warning' }),
       makeCheck({ id: 'security-sri-css', severity: 'warn', title: 'Alpha', impact: 'high' }),
       makeCheck({ id: 'security-hsts', severity: 'notice', title: 'Header', impact: 'low' }),
@@ -210,10 +237,9 @@ describe('buildFindingProjection', () => {
       makeCheck({ id: 'sdk-flavor', severity: 'info', title: 'Flavor' }),
     ]);
 
-    expect(groups.map((group) => [group.impact, group.issues.map((c) => c.title)])).toEqual([
-      ['high', ['Alpha']],
-      ['medium', ['Zulu warning']],
-      ['low', ['Header']],
+    expect(groups.map((group) => [group.status, group.issues.map((c) => c.title)])).toEqual([
+      ['warn', ['Alpha', 'Zulu warning']],
+      ['improve', ['Header']],
     ]);
   });
 
@@ -232,15 +258,27 @@ describe('buildFindingProjection', () => {
         severity: 'skip',
         title: 'Stored result without a skip detail',
       }),
+      makeCheck({
+        id: 'security-csp-present',
+        category: 'security',
+        severity: 'skip',
+        title: 'CSP presence check skipped.',
+        detail: 'Document response headers were not captured.',
+        unverified: true,
+      }),
     ]);
 
     const projection = buildFindingProjection(result);
     const exported = buildReportExportData(result);
 
-    expect(projection.skippedChecks.map((check) => [check.title, check.reason])).toEqual([
-      ['Third-party SRI check skipped.', 'No third-party scripts found.'],
-      ['Stored result without a skip detail', null],
+    expect(
+      projection.skippedChecks.map((check) => [check.title, check.reason, check.unverified])
+    ).toEqual([
+      ['CSP presence check skipped.', 'Document response headers were not captured.', true],
+      ['Third-party SRI check skipped.', 'No third-party scripts found.', false],
+      ['Stored result without a skip detail', null, false],
     ]);
+    expect(projection.network.documentHeaders).toEqual(result.payload.documentHeaders);
     expect(projection.skippedChecks).toEqual(exported.skippedChecks);
     expect(projection.network.capturedRequests.map((request) => request.url)).toEqual([
       'https://merchant.example/checkout',
@@ -248,5 +286,153 @@ describe('buildFindingProjection', () => {
     ]);
     expect(projection.network).toEqual(exported.network);
     expect(projection.rawConfig).toEqual(exported.rawConfig);
+  });
+});
+
+function capturedNote(result: ScanResult): string | undefined {
+  const { rawConfig } = buildFindingProjection(result);
+  return buildRawConfigSections(rawConfig)[0]?.note;
+}
+
+function captured(isComplete: boolean): ScanResult {
+  const page = makeCheckoutPage({
+    observedConfig: { captured: makeCapturedCheckoutConfig({}, isComplete) },
+  });
+  return makeScanResult({
+    payload: makeScanPayload({ page, documentHeaders: UNAVAILABLE_DOCUMENT_HEADERS }),
+  });
+}
+
+describe('scan coverage and identity', () => {
+  it('accounts for every check the scan ran', () => {
+    const coverage = summarizeCoverage({
+      checks: [
+        makeCheck({ id: 'auth-country-code', severity: 'fail' }),
+        makeCheck({ id: 'auth-locale', severity: 'notice' }),
+        makeCheck({ id: 'auth-client-key', severity: 'pass' }),
+        makeCheck({ id: 'sdk-flavor', severity: 'info' }),
+        makeCheck({ id: 'security-https', severity: 'skip' }),
+        makeCheck({ id: 'security-hsts', severity: 'skip', unverified: true }),
+        makeCheck({ id: 'security-csp-present', severity: 'skip', unverified: true }),
+      ],
+    });
+
+    expect(coverage).toEqual({
+      run: 7,
+      passed: 1,
+      findings: 2,
+      unverified: 2,
+      notApplicable: 1,
+      observations: 1,
+    });
+    expect(buildReportExportData(makeResult()).coverage.run).toBe(0);
+  });
+
+  it.each([
+    ['captured whole', { captured: makeCapturedCheckoutConfig({}, true) }, 'captured whole'],
+    ['captured in part', { captured: makeCapturedCheckoutConfig() }, 'captured in part'],
+    ['not captured', {}, 'not captured'],
+  ])('stamps a scan with its page and config that was %s', (_label, observedConfig, expected) => {
+    const page = makeCheckoutPage({ observedConfig });
+    const stamp = describeScan(
+      makeScanResult({
+        pageUrl: 'https://merchant.example/checkout/pay?token=secret#step',
+        payload: makeScanPayload({ page }),
+      })
+    );
+
+    expect(stamp).toEqual({
+      location: 'merchant.example/checkout/pay',
+      configCapture: `Checkout config ${expected}`,
+    });
+  });
+
+  it('keeps a page URL it cannot parse as the scan location', () => {
+    expect(describeScan(makeScanResult({ pageUrl: 'not a URL' })).location).toBe('not a URL');
+  });
+
+  it('says what a field missing from the captured options means', () => {
+    expect(capturedNote(captured(true))).toContain('captured whole');
+    expect(capturedNote(captured(false))).toContain('Captured in part');
+    expect(capturedNote(makeResult())).toBeUndefined();
+  });
+
+  it('capitalises an unknown region like every other unknown attribute', () => {
+    const summary = summarizeImplementation(makeResult());
+
+    expect(
+      implementationRows({ ...summary, environment: 'live', region: 'unknown' }).find(
+        ({ key }) => key === 'region'
+      )?.value
+    ).toBe('Unknown');
+    expect(
+      implementationRows({ ...summary, environment: 'live', region: 'EU' }).find(
+        ({ key }) => key === 'region'
+      )?.value
+    ).toBe('EU');
+  });
+
+  it('offers the SDK presence guidance only when the scan reported it as an issue', () => {
+    const missing = makeResult([
+      makeCheck({
+        id: 'sdk-detected',
+        category: 'sdk-identity',
+        severity: 'notice',
+        title: 'Adyen Web SDK was not detected on this page.',
+        remediation: 'Verify that the Adyen Web SDK is loaded.',
+      }),
+    ]);
+
+    expect(sdkNotDetectedGuidance(missing)?.remediation).toBe(
+      'Verify that the Adyen Web SDK is loaded.'
+    );
+    expect(sdkNotDetectedGuidance(makeResult())).toBeUndefined();
+  });
+});
+
+function failing(id: CheckResult['id'], title: string): CheckResult {
+  return makeCheck({ id, severity: 'fail', title });
+}
+
+describe('compareScans', () => {
+  it('counts a finding as resolved only when its check now passes', () => {
+    const previous = makeResult([
+      failing('auth-country-code', 'Country missing'),
+      failing('auth-locale', 'Locale missing'),
+      failing('auth-client-key', 'Origin key in use'),
+      failing('callback-on-error', 'onError missing'),
+    ]);
+    const current = {
+      ...makeResult([
+        makeCheck({ id: 'auth-country-code', severity: 'pass', title: 'Country set' }),
+        makeCheck({ id: 'auth-locale', severity: 'skip', title: 'Skipped', unverified: true }),
+        failing('callback-on-error', 'onError missing'),
+        failing('callback-on-submit', 'onSubmit missing'),
+      ]),
+      pageUrl: 'https://merchant.example/checkout?attempt=2',
+      scannedAt: '2026-09-28T00:05:00.000Z',
+    };
+
+    const comparison = compareScans(previous, current);
+
+    expect(comparison).toMatchObject({
+      previousScannedAt: previous.scannedAt,
+      resolved: [{ id: 'auth-country-code', title: 'Country missing' }],
+      unconfirmed: [
+        { id: 'auth-locale', title: 'Locale missing' },
+        { id: 'auth-client-key', title: 'Origin key in use' },
+      ],
+      added: [{ id: 'callback-on-submit', title: 'onSubmit missing' }],
+      stillOpen: 1,
+    });
+  });
+
+  it.each([
+    ['another path', 'https://merchant.example/cart'],
+    ['another origin', 'https://other.example/checkout'],
+    ['an unreadable URL', 'not a URL'],
+  ])('does not compare with a scan of %s', (_label, pageUrl) => {
+    expect(compareScans({ ...makeResult(), pageUrl }, makeResult())).toBeNull();
+    expect(compareScans(makeResult(), { ...makeResult(), pageUrl })).toBeNull();
   });
 });

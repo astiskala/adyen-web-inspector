@@ -87,15 +87,21 @@ export function isConfigMissing<K extends keyof CheckoutConfig>(
 }
 
 /**
-Skip reason for onSubmit source that could not be read.
+An onSubmit source that could not be read: not verified when no configuration was captured, and
+not applicable in Sessions flow or without an onSubmit to read.
 */
-export function unavailableSourceReason(
-  source: Extract<OnSubmitSource, { status: 'unavailable' }>
-): string {
-  if (source.reason === 'no-config') return SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED;
-  return source.reason === 'sessions-flow'
-    ? SESSIONS_FLOW_SKIP_REASON
-    : 'onSubmit source not available.';
+export function sourceUnavailable(
+  source: Extract<OnSubmitSource, { status: 'unavailable' }>,
+  title: string,
+  { skip, unverified }: Pick<CheckContext, 'skip' | 'unverified'>
+): CheckOutcome {
+  if (source.reason === 'no-config') {
+    return unverified(title, SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+  }
+  return skip(
+    title,
+    source.reason === 'sessions-flow' ? SESSIONS_FLOW_SKIP_REASON : 'onSubmit source not available.'
+  );
 }
 
 /**
@@ -123,7 +129,7 @@ A callback that can only be verified missing in complete configuration.
 */
 export function callbackAbsenceUnverified(
   label: CallbackKey,
-  { skip }: Pick<CheckContext, 'skip'>
+  { unverified }: Pick<CheckContext, 'unverified'>
 ): CheckOutcome {
-  return skip(`${label} check skipped.`, CALLBACK_ABSENCE_UNVERIFIED_REASON);
+  return unverified(`${label} check skipped.`, CALLBACK_ABSENCE_UNVERIFIED_REASON);
 }

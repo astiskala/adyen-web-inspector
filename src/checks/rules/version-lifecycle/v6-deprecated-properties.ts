@@ -44,12 +44,12 @@ export const v6DeprecatedProperties = defineCheck({
     'Warns when observed options set `setStatusAutomatically`, `showBrandsUnderCardNumber`, or `showFormInstruction`. It also flags `installmentOptions` or `paymentMethodsConfiguration` on AdyenCheckout; use Card or Drop-in configuration, respectively. It does not flag supported component placements. Skips without usable config evidence.',
   ],
   outcomes: { pass: true, warn: 'medium', skip: true },
-  run: (payload, { pass, skip, warn }) => {
+  run: (payload, { pass, unverified, warn }) => {
     const found = findDeprecated(payload, DEPRECATED_PROPERTIES);
     if (found.length === 0) {
       return canVerifyAbsence(payload, DEPRECATED_PROPERTIES)
         ? pass('No deprecated configuration properties detected.')
-        : skip(
+        : unverified(
             'v6 deprecated properties check skipped.',
             SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED
           );

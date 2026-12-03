@@ -36,6 +36,25 @@
   color: var(--color-text-secondary);
 }
 
+.rawToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--color-text-secondary);
+}
+
+.scanLine {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
 .toolbarScore {
   display: flex;
   align-items: center;
@@ -45,10 +64,11 @@
   color: var(--color-text-secondary);
 }
 
+/* Wraps rather than scrolls, so a narrow docked panel hides no tab. */
 .tabBar {
+  flex-wrap: wrap;
   gap: 0;
   padding: 0 12px;
-  overflow-x: auto;
 }
 
 .tab {
@@ -147,11 +167,49 @@
   font: inherit;
 }
 
-.impactGroup + .impactGroup {
-  margin-top: 16px;
+.unverified {
+  margin-bottom: 8px;
+  font-size: 13px;
 }
 
-.impactGroup h3 {
+.changes {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.changes li {
+  display: grid;
+  gap: 2px;
+}
+
+.errorDetails {
+  margin-top: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.errorDetails summary {
+  cursor: pointer;
+}
+
+.statusGroup {
+  border-top: 1px solid var(--color-border);
+}
+
+.statusGroup summary {
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.statusGroup summary:hover {
+  background: var(--color-surface-alt);
+}
+
+.statusGroup h3 {
+  display: inline;
   font-size: 13px;
 }
 

@@ -4,7 +4,8 @@ Health score calculation logic.
 Uses traffic-light (RAG) tiering.
   Red (critical): any failing check.
   Amber (issues): any warning without failures.
-  Green (excellent): no failures or warnings.
+  Neutral (incomplete): no failures or warnings, but some checks could not be verified.
+  Green (excellent): no failures or warnings, and nothing left unverified.
 */
 
 import { isScored } from './results.js';
@@ -19,6 +20,7 @@ export function calculateHealthScore(checks: readonly CheckResult[]): HealthScor
   const failing = scoreable.filter((c) => c.severity === 'fail').length;
   const warnings = scoreable.filter((c) => c.severity === 'warn').length;
   const total = scoreable.length;
+  const unverified = checks.filter((c) => c.unverified === true).length;
 
   const score = total === 0 ? 100 : Math.round((passing / total) * 100);
 
@@ -27,9 +29,11 @@ export function calculateHealthScore(checks: readonly CheckResult[]): HealthScor
     tier = 'critical';
   } else if (warnings > 0) {
     tier = 'issues';
+  } else if (unverified > 0) {
+    tier = 'incomplete';
   } else {
     tier = 'excellent';
   }
 
-  return { score, passing, failing, warnings, total, tier };
+  return { score, passing, failing, warnings, total, unverified, tier };
 }

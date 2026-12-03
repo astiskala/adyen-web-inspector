@@ -10,6 +10,10 @@ describe('security-api-key-exposed', () => {
     const payload = makeScanPayload();
     const result = apiKeyExposed.run(payload);
     expect(result.severity).toBe('pass');
+    expect(result.title).toBe(
+      'No Adyen API key pattern found in inline scripts or captured checkout configuration.'
+    );
+    expect(result.detail).toContain('External script files are not scanned');
     expect(result.category).toBe('security');
   });
 

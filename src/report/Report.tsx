@@ -4,11 +4,15 @@ import { formatScannedAt, type ReportMetadata } from '../shared/export-metadata.
 import {
   buildFindingProjection,
   buildRawConfigSections,
-  groupIssuesByImpact,
+  describeScan,
   ISSUE_STATUSES,
+  listIssues,
+  summarizeCoverage,
+  type FindingStatus,
   type IssueGroup,
   type IssueRow,
 } from '../shared/export-report.js';
+import { redactScanResult } from '../shared/export-redaction.js';
 import type { ScanResult } from '../shared/types.js';
 import { InspectorBrand } from '../popup/components/InspectorBrand.js';
 import { InspectorIcon } from '../popup/components/InspectorIcon.js';
@@ -18,8 +22,10 @@ import { IdentityCard } from '../popup/components/IdentityCard.js';
 import { VersionOutdated } from '../popup/components/VersionOutdated.js';
 import { CodeSection } from '../popup/components/CodeSection.js';
 import {
+  DocumentHeadersGrid,
   FindingGrid,
   NetworkGrid,
+  ObservationGrid,
   SkippedGrid,
   SuccessGrid,
 } from '../popup/components/ScanTables.js';
@@ -29,12 +35,22 @@ import { useTheme } from '../popup/components/useTheme.js';
 import styles from './Report.module.css';
 
 const s = cssModule(styles);
-type Filter = 'all' | IssueRow['severity'];
+type Filter = 'all' | FindingStatus;
+const FIX_FIRST_LIMIT = 3;
+const INDEPENDENCE_NOTE =
+  'Adyen Web Inspector is an independent tool and not an official Adyen product.';
 
 interface Properties {
   readonly result: ScanResult;
   readonly metadata: ReportMetadata;
-  readonly onExportJson: () => void;
+  /**
+  Opens the report with the raw evidence instead of the redacted view.
+  */
+  readonly initialRaw?: boolean;
+  /**
+  Exports the JSON report; `isRaw` is the report's current evidence setting.
+  */
+  readonly onExportJson: (isRaw: boolean) => void;
   readonly onExportPdf: () => void;
 }
 
@@ -62,6 +78,10 @@ function ReportMetadataBlock({
           </dd>
         </div>
         <div>
+          <dt>Evidence</dt>
+          <dd>{describeScan(result).configCapture}</dd>
+        </div>
+        <div>
           <dt>Extension version</dt>
           <dd>{metadata.extensionVersion}</dd>
         </div>
@@ -74,8 +94,58 @@ function ReportMetadataBlock({
   );
 }
 
+/**
+Says what the report covers and what it cannot show, for a reader who was not at the scan.
+*/
+function AboutReport({
+  result,
+  raw,
+}: {
+  readonly result: ScanResult;
+  readonly raw: boolean;
+}): JSX.Element {
+  const coverage = summarizeCoverage(result);
+  return (
+    <section class={s('card')} aria-label="About this report">
+      <h2>About this report</h2>
+      <dl class={s('about')}>
+        <div>
+          <dt>What was checked</dt>
+          <dd>
+            {coverage.run} checks ran against what the browser showed for this page at the scan
+            time: {coverage.passed} passed, {coverage.findings} are findings, {coverage.unverified}{' '}
+            could not be verified, {coverage.notApplicable} did not apply, and{' '}
+            {coverage.observations} are observations without a verdict.
+          </dd>
+        </div>
+        <div>
+          <dt>What a scan cannot show</dt>
+          <dd>
+            A scan is a snapshot of browser-visible signals. It cannot see server-side API calls,
+            webhooks, or account settings, and it does not show that a payment succeeds. A check
+            that could not be verified is not a pass; findings to verify manually need a person to
+            confirm them.
+          </dd>
+        </div>
+        <div>
+          <dt>Who produced it</dt>
+          <dd>
+            {INDEPENDENCE_NOTE}{' '}
+            {raw
+              ? 'This report includes the raw evidence; review it before sharing.'
+              : 'URL query values, the client key, and callback source are redacted in this report.'}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function FixFirst({ issues }: { readonly issues: readonly IssueRow[] }): JSX.Element {
-  const priorities = issues.filter(({ severity }) => severity !== 'notice').slice(0, 3);
+  const priorities = issues
+    .filter(({ status }) => status === 'fail' || status === 'warn')
+    .slice(0, FIX_FIRST_LIMIT);
+  const more = issues.length - priorities.length;
   return (
     <section class={s('card')}>
       <h2>Fix first</h2>
@@ -83,13 +153,24 @@ function FixFirst({ issues }: { readonly issues: readonly IssueRow[] }): JSX.Ele
         <p class="muted">No fails or warnings to fix.</p>
       ) : (
         <ol class={s('priorities')}>
-          {priorities.map(({ id, title, remediation }) => (
+          {priorities.map(({ id, title, detail, remediation, owner }) => (
             <li key={id}>
               <strong>{title}</strong>
-              <p>{remediation}</p>
+              {detail !== null && <p>{detail}</p>}
+              <p>
+                <b>Fix:</b> {remediation}
+              </p>
+              <p class="muted">Owner: {owner}</p>
             </li>
           ))}
         </ol>
+      )}
+      {more > 0 && (
+        <p class={s('more')}>
+          <a href="#findings">
+            {more} more {more === 1 ? 'finding' : 'findings'} below
+          </a>
+        </p>
       )}
     </section>
   );
@@ -98,22 +179,28 @@ function FixFirst({ issues }: { readonly issues: readonly IssueRow[] }): JSX.Ele
 function FindingSection({
   title,
   groups,
-  empty,
+  unverified,
+  kind,
   filter,
 }: {
   readonly title: string;
   readonly groups: readonly IssueGroup[];
-  readonly empty: string;
+  readonly unverified: number;
+  readonly kind: string;
   readonly filter: Filter;
 }): JSX.Element {
   const issues = groups.flatMap((group) => group.issues);
-  const hasMatch = filter === 'all' || issues.some((issue) => issue.severity === filter);
+  const hasMatch = filter === 'all' || issues.some((issue) => issue.status === filter);
   return (
     <section class={s('findingSection')}>
       <h3>{title}</h3>
-      {issues.length === 0 ? (
-        <p class="muted">{empty}</p>
-      ) : (
+      {issues.length === 0 && <p class="muted">{`No ${kind} findings in the checks that ran.`}</p>}
+      {unverified > 0 && (
+        <p class="muted">
+          {`${unverified} ${kind} ${unverified === 1 ? 'check' : 'checks'} could not be verified; see Could not verify.`}
+        </p>
+      )}
+      {issues.length > 0 && (
         <>
           {!hasMatch && <p class={`muted ${s('screenOnly')}`}>No findings match this filter.</p>}
           <div class={hasMatch ? '' : s('noMatch')}>
@@ -125,13 +212,13 @@ function FindingSection({
   );
 }
 
-function countBySeverity(
+function countByStatus(
   issues: readonly IssueRow[]
 ): ((typeof ISSUE_STATUSES)[number] & { readonly count: number })[] {
-  return ISSUE_STATUSES.map(({ severity, label }) => ({
-    severity,
+  return ISSUE_STATUSES.map(({ status, label }) => ({
+    status,
     label,
-    count: issues.filter((issue) => issue.severity === severity).length,
+    count: issues.filter((issue) => issue.status === status).length,
   }));
 }
 
@@ -140,23 +227,23 @@ function Findings({
   totals,
 }: {
   readonly projection: ReturnType<typeof buildFindingProjection>;
-  readonly totals: ReturnType<typeof countBySeverity>;
+  readonly totals: ReturnType<typeof countByStatus>;
 }): JSX.Element {
   const [filter, setFilter] = useState<Filter>('all');
   const all = totals.reduce((sum, { count }) => sum + count, 0);
-  const filters = [{ severity: 'all', label: 'All', count: all } as const, ...totals];
+  const filters = [{ status: 'all', label: 'All', count: all } as const, ...totals];
 
   return (
-    <section class={s('card')} aria-label="Findings" data-filter={filter}>
+    <section class={s('card')} id="findings" aria-label="Findings" data-filter={filter}>
       <h2>Findings</h2>
       <div class={s('filters')} role="group" aria-label="Filter findings">
-        {filters.map(({ severity, label, count }) => (
+        {filters.map(({ status, label, count }) => (
           <button
             class="btn"
-            key={severity}
-            aria-pressed={filter === severity}
+            key={status}
+            aria-pressed={filter === status}
             onClick={() => {
-              setFilter(severity);
+              setFilter(status);
             }}
           >
             {label} <span class="dataBadge">{count}</span>
@@ -166,13 +253,15 @@ function Findings({
       <FindingSection
         title="Best practices"
         groups={projection.bestPractices.issueGroups}
-        empty="No best-practice issues identified."
+        unverified={projection.bestPractices.unverified}
+        kind="best-practice"
         filter={filter}
       />
       <FindingSection
         title="Security"
         groups={projection.security.issueGroups}
-        empty="No security issues identified."
+        unverified={projection.security.unverified}
+        kind="security"
         filter={filter}
       />
     </section>
@@ -180,31 +269,35 @@ function Findings({
 }
 
 /**
-The complete report for one scan, with export actions outside the printed content.
+The complete report for one scan, with export actions outside the printed
+content. The report shows the result redacted for sharing unless the reader
+chooses to include the raw evidence.
 */
-export function Report({ result, metadata, onExportJson, onExportPdf }: Properties): JSX.Element {
+export function Report({
+  result: scanned,
+  metadata,
+  initialRaw = false,
+  onExportJson,
+  onExportPdf,
+}: Properties): JSX.Element {
   useTheme();
-  if (result.sdkSupport.status === 'unsupported') {
+  const [raw, setRaw] = useState(initialRaw);
+  if (scanned.sdkSupport.status === 'unsupported') {
     return (
       <main>
-        <VersionOutdated version={result.sdkSupport.version} />
+        <VersionOutdated version={scanned.sdkSupport.version} />
       </main>
     );
   }
+  const result = raw ? scanned : redactScanResult(scanned);
   const projection = buildFindingProjection(result);
-  const issues = groupIssuesByImpact(result.checks).flatMap((group) => group.issues);
-  const totals = countBySeverity(issues);
+  const issues = listIssues(result.checks);
+  const totals = countByStatus(issues);
+  const unverified = projection.skippedChecks.filter((check) => check.unverified);
+  const notApplicable = projection.skippedChecks.filter((check) => !check.unverified);
   const successes = [
-    {
-      title: 'Best practices',
-      checks: projection.bestPractices.successfulChecks,
-      empty: 'No successful best-practice checks recorded.',
-    },
-    {
-      title: 'Security',
-      checks: projection.security.successfulChecks,
-      empty: 'No successful security checks recorded.',
-    },
+    { title: 'Best practices', checks: projection.bestPractices.successfulChecks },
+    { title: 'Security', checks: projection.security.successfulChecks },
   ];
 
   return (
@@ -212,39 +305,73 @@ export function Report({ result, metadata, onExportJson, onExportPdf }: Properti
       <header class={s('toolbar')}>
         <InspectorBrand />
         <div>
-          <button class="btn" onClick={onExportJson}>
+          <label class={s('rawToggle')}>
+            <input
+              type="checkbox"
+              checked={raw}
+              onChange={(event) => {
+                setRaw(event.currentTarget.checked);
+              }}
+            />
+            <span>Include raw evidence</span>
+          </label>
+          <button
+            class="btn"
+            onClick={() => {
+              onExportJson(raw);
+            }}
+          >
             <InspectorIcon name="download" /> Export JSON
           </button>
           <button class="btn btnPrimary" onClick={onExportPdf}>
             <InspectorIcon name="download" /> Export PDF
           </button>
         </div>
+        <p class={s('exportNote')}>
+          Exports redact URL query values, the client key, and callback source unless raw evidence
+          is included.
+        </p>
       </header>
       <main class={s('report')}>
         <ReportMetadataBlock result={result} metadata={metadata} />
         <div class={s('summary')}>
           <HealthScore result={result} />
-          <StandardComplianceBadge compliance={result.standardCompliance} />
+          <StandardComplianceBadge result={result} />
         </div>
         <ul class={s('totals')} aria-label="Finding counts">
-          {totals.map(({ severity, label, count }) => (
-            <li key={severity}>
-              <StatusTag tone={severity}>{label}</StatusTag>
+          {totals.map(({ status, label, count }) => (
+            <li key={status}>
+              <StatusTag tone={status}>{label}</StatusTag>
               <strong>{count}</strong>
             </li>
           ))}
         </ul>
         <FixFirst issues={issues} />
+        <AboutReport result={result} raw={raw} />
         <IdentityCard result={result} />
         <Findings projection={projection} totals={totals} />
         <section class={s('card')}>
+          <h2>
+            Could not verify <span class="dataBadge">{unverified.length}</span>
+          </h2>
+          <p class="muted">
+            The scan lacked the evidence to decide these checks, so they may still apply. Follow
+            each reason, then scan again.
+          </p>
+          <SkippedGrid
+            checks={unverified}
+            label="Checks that could not be verified"
+            empty="Every applicable check could be verified."
+          />
+        </section>
+        <section class={s('card')}>
           <h2>Successful checks</h2>
           <div class={s('successGrid')}>
-            {successes.map(({ title, checks, empty }) => (
+            {successes.map(({ title, checks }) => (
               <section key={title}>
                 <h3>{title}</h3>
                 {checks.length === 0 ? (
-                  <p class="muted">{empty}</p>
+                  <p class="muted">No successful checks recorded.</p>
                 ) : (
                   <SuccessGrid checks={checks} label={title} />
                 )}
@@ -254,25 +381,42 @@ export function Report({ result, metadata, onExportJson, onExportPdf }: Properti
         </section>
         <section class={s('card')}>
           <h2>
-            Skipped checks <span class="dataBadge">{projection.skippedChecks.length}</span>
+            Observations <span class="dataBadge">{projection.observations.length}</span>
           </h2>
-          <SkippedGrid checks={projection.skippedChecks} />
+          <ObservationGrid observations={projection.observations} />
+        </section>
+        <section class={s('card')}>
+          <h2>
+            Not applicable <span class="dataBadge">{notApplicable.length}</span>
+          </h2>
+          <SkippedGrid
+            checks={notApplicable}
+            label="Checks that do not apply"
+            empty="No checks were skipped as not applicable."
+          />
         </section>
         <section class={s('card')}>
           <h2>
             Network <span class="dataBadge">{projection.network.capturedRequests.length}</span>
           </h2>
           <NetworkGrid requests={projection.network.capturedRequests} />
+          <h3 class={s('subheading')}>Checkout document headers</h3>
+          <DocumentHeadersGrid headers={projection.network.documentHeaders} />
         </section>
         <section class={s('config')}>
           <h2>Extracted config</h2>
-          {buildRawConfigSections(projection.rawConfig).map(({ title, text }) => (
-            <CodeSection key={title} title={title} text={text} />
+          {buildRawConfigSections(projection.rawConfig).map(({ title, text, note }) => (
+            <CodeSection
+              key={title}
+              title={title}
+              text={text}
+              {...(note !== undefined && { note })}
+            />
           ))}
         </section>
         <footer class={s('footer')}>
           Generated by Adyen Web Inspector v{metadata.extensionVersion} ·{' '}
-          {formatScannedAt(result.scannedAt)}
+          {formatScannedAt(result.scannedAt)} · {INDEPENDENCE_NOTE}
         </footer>
       </main>
     </div>

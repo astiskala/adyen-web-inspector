@@ -19,12 +19,12 @@ export const securityCspConnectSource = defineCheck({
   ],
   outcomes: { pass: true, notice: 'low', warn: 'high', skip: true },
   run: (payload, context) => {
-    const { attributes, pass, skip, notice, warn } = context;
+    const { attributes, pass, unverified, notice, warn } = context;
     const policy = readPagePolicy(payload);
     if (policy.status !== 'enforced') return skipUnenforced(policy, SKIPPED, context);
 
     const blocked = blockedAdyenWebRequests('connect-src', policy, payload, attributes);
-    if (blocked === null) return skip(SKIPPED, ADYEN_WEB_ENVIRONMENT_UNKNOWN);
+    if (blocked === null) return unverified(SKIPPED, ADYEN_WEB_ENVIRONMENT_UNKNOWN);
     if (blocked.length === 0) {
       return pass('CSP connect-src allows the Adyen Web endpoints for this environment.');
     }

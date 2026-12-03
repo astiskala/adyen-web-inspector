@@ -66,7 +66,7 @@ describe('assessScan', () => {
       expect(result.health.total).toBe(0);
       expect(result.attributes).toBeDefined();
       expect(result.sdkPresence).toBeDefined();
-      expect(result.standardCompliance.compliant).toBe(false);
+      expect(result.standardCompliance.status).not.toBe('met');
       for (const run of runs) expect(run).not.toHaveBeenCalled();
     } finally {
       vi.restoreAllMocks();
@@ -184,7 +184,7 @@ describe('assessScan', () => {
     expect(result.checks.find((check) => check.id === 'sdk-detected')?.severity).toBe('info');
     expect(result.sdkPresence).toEqual({ detected: true, source: 'metadata' });
     expect(result.health.total).toBeGreaterThan(0);
-    expect(result.standardCompliance).toEqual({ compliant: true, reasons: [] });
+    expect(result.standardCompliance).toEqual({ status: 'met', reasons: [] });
   });
 
   it('runs every check with the conclusions it stores on the result', async () => {

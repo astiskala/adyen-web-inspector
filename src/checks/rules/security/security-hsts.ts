@@ -12,13 +12,13 @@ export const securityHsts = defineCheck({
     "Gives a low-impact notice if a live checkout's response has no nonempty `Strict-Transport-Security` header. This is a presence check, not a check of the header's directives. Skips outside live and if headers are unavailable.",
   ],
   outcomes: { pass: true, notice: 'low', skip: true },
-  run: (payload, { attributes, pass, notice, skip }) => {
+  run: (payload, { attributes, pass, notice, skip, unverified }) => {
     if (!isLiveEnvironment(attributes)) {
       return skip(SKIPPED, 'Not required for test environment.');
     }
     const header = readDocumentHeader(payload, 'Strict-Transport-Security');
     if (header.state === 'unavailable') {
-      return skip(SKIPPED, SKIP_REASONS.HEADERS_UNAVAILABLE);
+      return unverified(SKIPPED, SKIP_REASONS.HEADERS_UNAVAILABLE);
     }
     const value = headerValue(header);
     return value === null || value === ''

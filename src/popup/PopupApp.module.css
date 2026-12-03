@@ -24,9 +24,13 @@
   padding: 0 16px 12px;
 }
 
+/* Sticky, so the actions stay in view when browser zoom makes the popup shorter than its content. */
 .footer {
+  position: sticky;
+  bottom: 0;
   padding: 10px 16px 12px;
   border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .footer p {

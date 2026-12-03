@@ -17,10 +17,13 @@ export const callbackOnAdditionalDetails = defineCheck({
   ],
   outcomes: { pass: true, notice: 'low', fail: true, skip: true },
   run: (payload, context) => {
-    const { attributes, fail, skip } = context;
+    const { attributes, fail, skip, unverified } = context;
     const evidence = readCallback(payload, 'onAdditionalDetails');
     if (isConfigMissing(evidence)) {
-      return skip('onAdditionalDetails check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+      return unverified(
+        'onAdditionalDetails check skipped.',
+        SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED
+      );
     }
     if (attributes.flow.value === 'sessions') {
       return skip('onAdditionalDetails check skipped.', SESSIONS_FLOW_SKIP_REASON);

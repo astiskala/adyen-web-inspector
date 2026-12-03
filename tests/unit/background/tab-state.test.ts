@@ -3,7 +3,7 @@ import { createTabState } from '../../../src/background/tab-state';
 import { STATUS_COLORS } from '../../../src/shared/constants';
 import type { TabSnapshot } from '../../../src/shared/messages';
 import type { ScanResult } from '../../../src/shared/types';
-import { makeScanPayload, makeScanResult } from '../../fixtures/makeScanPayload';
+import { makeAdyenPayload, makeScanPayload, makeScanResult } from '../../fixtures/makeScanPayload';
 import {
   createFakeTabStateBrowser,
   type FakeTabStateBrowser,
@@ -25,7 +25,8 @@ const harness = {} as {
 function scoredResult(score: number, tier: ScanResult['health']['tier']): ScanResult {
   return makeScanResult({
     tabId: TAB,
-    health: { score, passing: 1, failing: 0, warnings: 0, total: 1, tier },
+    payload: makeAdyenPayload(),
+    health: { score, passing: 1, failing: 0, warnings: 0, total: 1, unverified: 0, tier },
   });
 }
 
@@ -72,7 +73,7 @@ describe('tab state checkout activity', () => {
     expect(harness.browser.messages).toEqual([
       { type: 'TAB_STATE_CHANGED', tabId: TAB, snapshot: expected },
     ]);
-    expect(harness.browser.badges.get(TAB)).toEqual({ text: '✓', color: STATUS_COLORS.pass });
+    expect(harness.browser.badges.get(TAB)).toEqual({ text: '•', color: STATUS_COLORS.neutral });
 
     await harness.tabState.checkoutActivityDetected(8);
     await expect(harness.tabState.read(8)).resolves.toMatchObject({
@@ -149,6 +150,7 @@ describe('tab state Scan lifecycle', () => {
 
   it.each([
     ['excellent', STATUS_COLORS.pass],
+    ['incomplete', STATUS_COLORS.neutral],
     ['critical', STATUS_COLORS.fail],
   ] as const)('colours a %s health badge', async (tier, color) => {
     const scan = harness.tabState.requestScan(TAB);
@@ -157,6 +159,15 @@ describe('tab state Scan lifecycle', () => {
     await scan;
 
     expect(harness.browser.badges.get(TAB)?.color).toBe(color);
+  });
+
+  it('shows no score for an SDK the Scan found without an active checkout', async () => {
+    const scan = harness.tabState.requestScan(TAB);
+    await settle();
+    harness.pending[0]?.resolve(makeScanResult({ tabId: TAB }));
+    await scan;
+
+    expect(harness.browser.badges.get(TAB)).toEqual({ text: '?', color: STATUS_COLORS.neutral });
   });
 
   it('clears the badge when the Scan finds no SDK, even with checkout activity', async () => {
@@ -206,7 +217,7 @@ describe('tab state Scan lifecycle', () => {
     const failed = { state: 'failed', error: 'Tab 7 did not finish loading' };
     expect(lastPublished()?.scan).toEqual(failed);
     await expect(harness.tabState.read(TAB)).resolves.toMatchObject({ scan: failed });
-    expect(harness.browser.badges.get(TAB)?.text).toBe('✓');
+    expect(harness.browser.badges.get(TAB)?.text).toBe('•');
 
     const retry = harness.tabState.requestScan(TAB);
     await settle();
@@ -275,7 +286,7 @@ describe('tab state navigation', () => {
       checkoutActivity: { detected: true },
       scan: { state: 'idle' },
     });
-    expect(harness.browser.badges.get(TAB)?.text).toBe('✓');
+    expect(harness.browser.badges.get(TAB)?.text).toBe('•');
   });
 
   it('lets the new page be scanned while a stale Scan is still running', async () => {

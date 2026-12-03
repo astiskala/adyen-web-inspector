@@ -72,19 +72,17 @@ export const CSP_REPORT_ONLY_DETAIL =
 export type EnforcedPolicy = Extract<PagePolicy, { status: 'enforced' }>;
 
 /**
-Skips a directive check when headers are unavailable or no policy is set.
+Skips a directive check: not verified when headers are unavailable, not applicable when no
+policy is set, which the CSP presence check reports.
 */
 export function skipUnenforced(
   policy: Exclude<PagePolicy, EnforcedPolicy>,
   title: string,
-  { skip }: Pick<CheckContext, 'skip'>
+  { skip, unverified }: Pick<CheckContext, 'skip' | 'unverified'>
 ): CheckOutcome {
-  return skip(
-    title,
-    policy.status === 'unavailable'
-      ? SKIP_REASONS.HEADERS_UNAVAILABLE
-      : 'No Content-Security-Policy header present.'
-  );
+  return policy.status === 'unavailable'
+    ? unverified(title, SKIP_REASONS.HEADERS_UNAVAILABLE)
+    : skip(title, 'No Content-Security-Policy header present.');
 }
 
 /**

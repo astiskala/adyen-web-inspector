@@ -1,6 +1,7 @@
 /**
-Chrome adapter for report export: session storage for the PDF handoff, a
-new tab for the report page, and an anchor download for JSON.
+Chrome adapter for report export: session storage for the PDF handoff, the
+report tab's own storage to survive a reload, a new tab for the report page,
+and an anchor download for JSON.
 */
 
 import type { ReportBrowser } from '../../shared/report-export.js';
@@ -14,6 +15,20 @@ export const chromeReportBrowser: ReportBrowser = {
     return stored[key];
   },
   remove: (key) => chrome.storage.session.remove(key),
+  keep(key, value) {
+    try {
+      globalThis.sessionStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // A result too large for the tab's storage is not kept; the report still renders once.
+    }
+  },
+  recall(key) {
+    try {
+      return JSON.parse(globalThis.sessionStorage.getItem(key) ?? 'null') as unknown;
+    } catch {
+      return undefined;
+    }
+  },
   async openExtensionPage(path, parameters) {
     const url = new URL(chrome.runtime.getURL(path));
     for (const [name, value] of Object.entries(parameters)) url.searchParams.set(name, value);

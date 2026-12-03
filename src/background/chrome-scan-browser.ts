@@ -3,6 +3,7 @@ Chrome adapter for the Scan browser port.
 */
 
 import { PAGE_GLOBALS } from '../shared/constants.js';
+import { EXTRACTION_BLOCKED_ERROR } from '../shared/messages.js';
 import type { CapturedHeader, PageExtractResult } from '../shared/types.js';
 import { describeError } from '../shared/utilities.js';
 import { NetworkRecorder } from './network-recorder.js';
@@ -149,10 +150,9 @@ async function extractFrames(tabId: number): Promise<FrameExtraction[]> {
     // navigating, rejects the whole call; the top frame alone still gives a result.
     const [topFrame] = await Promise.allSettled([extractIn({ tabId, frameIds: [0] })]);
     if (topFrame.status === 'rejected') {
-      throw new Error(
-        `Page extraction script injection failed for tab ${tabId}: ${describeError(error)}`,
-        { cause: error }
-      );
+      throw new Error(`${EXTRACTION_BLOCKED_ERROR} for tab ${tabId}: ${describeError(error)}`, {
+        cause: error,
+      });
     }
     serializedResults = topFrame.value;
   }

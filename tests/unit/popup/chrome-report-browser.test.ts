@@ -37,6 +37,36 @@ describe('chromeReportBrowser', () => {
     expect(session['remove']).toHaveBeenCalledWith('pdf-report:t');
   });
 
+  it('keeps a value for its own tab and recalls it', () => {
+    onTestFinished(() => {
+      globalThis.sessionStorage.clear();
+    });
+
+    expect(chromeReportBrowser.recall('pdf-report:t')).toBeNull();
+    chromeReportBrowser.keep('pdf-report:t', { pageUrl: 'https://merchant.example/' });
+
+    expect(chromeReportBrowser.recall('pdf-report:t')).toEqual({
+      pageUrl: 'https://merchant.example/',
+    });
+  });
+
+  it('drops a value the tab cannot keep and ignores one it cannot read back', () => {
+    onTestFinished(() => {
+      globalThis.sessionStorage.clear();
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+
+    expect(() => {
+      chromeReportBrowser.keep('pdf-report:t', { large: true });
+    }).not.toThrow();
+    expect(chromeReportBrowser.recall('pdf-report:t')).toBeNull();
+
+    globalThis.sessionStorage.setItem('pdf-report:t', '{not json');
+    expect(chromeReportBrowser.recall('pdf-report:t')).toBeUndefined();
+  });
+
   it('opens an extension page with its query parameters in a new tab', async () => {
     const { create } = stubChrome();
 

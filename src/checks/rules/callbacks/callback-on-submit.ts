@@ -18,7 +18,7 @@ export const callbackOnSubmit = defineCheck({
   ],
   outcomes: { pass: true, notice: 'low', fail: true, skip: true },
   run: (payload, context) => {
-    const { attributes, fail, skip, notice } = context;
+    const { attributes, fail, skip, unverified, notice } = context;
     const { flow } = attributes;
     if (flow.value === 'advanced' && sessionSignals(flow.signals).length > 0) {
       return notice({
@@ -33,7 +33,7 @@ export const callbackOnSubmit = defineCheck({
 
     const evidence = readCallback(payload, 'onSubmit');
     if (isConfigMissing(evidence)) {
-      return skip('onSubmit check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+      return unverified('onSubmit check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
     }
     if (flow.value === 'sessions') {
       return skip('onSubmit check skipped.', SESSIONS_FLOW_SKIP_REASON);

@@ -19,7 +19,23 @@
 
 .toolbar > div {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+.rawToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.exportNote {
+  flex-basis: 100%;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-align: right;
 }
 
 .report {
@@ -72,7 +88,7 @@
 
 .totals {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   list-style: none;
 }
@@ -103,7 +119,28 @@
 }
 
 .priorities li + li {
-  margin-top: 8px;
+  margin-top: 10px;
+}
+
+.priorities p {
+  margin-top: 2px;
+}
+
+.more {
+  margin-top: 10px;
+}
+
+.about {
+  display: grid;
+  gap: 8px;
+}
+
+.about dt {
+  font-weight: 600;
+}
+
+.subheading {
+  margin-top: 14px;
 }
 
 .filters {
@@ -143,9 +180,10 @@
 
 @media screen {
   .noMatch,
-  [data-filter='fail'] tr[data-severity]:not([data-severity='fail']),
-  [data-filter='warn'] tr[data-severity]:not([data-severity='warn']),
-  [data-filter='notice'] tr[data-severity]:not([data-severity='notice']) {
+  [data-filter='fail'] li[data-status]:not([data-status='fail']),
+  [data-filter='warn'] li[data-status]:not([data-status='warn']),
+  [data-filter='verify'] li[data-status]:not([data-status='verify']),
+  [data-filter='improve'] li[data-status]:not([data-status='improve']) {
     display: none;
   }
 }
@@ -165,12 +203,16 @@
     table-layout: fixed;
   }
 
-  .findingSection :global(.dataGrid) th:first-child {
-    width: 84px;
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .totals li {
     padding: 6px;
+  }
+
+  .exportNote {
+    text-align: left;
   }
 }
 

@@ -2,6 +2,8 @@ import type { JSX, Ref } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MIN_SUPPORTED_VERSION } from '../shared/constants.js';
 import { formatScannedAt } from '../shared/export-metadata.js';
+import { sdkNotDetectedGuidance, type IssueRow } from '../shared/export-report.js';
+import { describeScanFailure } from '../shared/messages.js';
 import { openReport } from '../shared/report-export.js';
 import type { ScanResult } from '../shared/types.js';
 import { meetsMinimumVersion } from '../shared/version-utilities.js';
@@ -12,6 +14,7 @@ import { IssueList } from './components/IssueList.js';
 import { EmptyState } from './components/EmptyState.js';
 import { InspectorBrand } from './components/InspectorBrand.js';
 import { InspectorIcon } from './components/InspectorIcon.js';
+import { ScanStamp } from './components/ScanStamp.js';
 import { VersionOutdated } from './components/VersionOutdated.js';
 import { StandardComplianceBadge } from './components/StandardComplianceBadge.js';
 import { chromeTabStateClient } from './components/chrome-tab-state-client.js';
@@ -61,21 +64,34 @@ function ScanState({
         title="Scan failed"
         scanAction={{ ...action, label: 'Try again' }}
       >
-        Something went wrong while scanning this page. Try reloading the page and scanning again.
+        {describeScanFailure(error.kind === 'scan' ? error.message : '').message}
       </EmptyState>
     );
   }
   if (session.result?.sdkSupport.status === 'unsupported') {
     return <VersionOutdated version={session.result.sdkSupport.version} />;
   }
-  if (!detected || session.result !== null) {
+  if (session.result !== null) {
     return (
       <EmptyState
         icon="search"
-        title="Adyen not detected"
+        title="No Adyen Web SDK observed"
+        scanAction={{ ...action, label: 'Scan again' }}
+      >
+        Scan finished {formatScannedAt(session.result.scannedAt)}.{' '}
+        {sdkNotDetectedGuidance(session.result)?.remediation}
+      </EmptyState>
+    );
+  }
+  if (!detected) {
+    return (
+      <EmptyState
+        icon="search"
+        title="No mounted Adyen checkout found yet"
         scanAction={{ ...action, label: 'Attempt scan', hint: 'Scan anyway?' }}
       >
-        No Adyen Web checkout was found on this page.
+        Open the payment step so the payment form is visible, then scan. If this tab was open before
+        the extension was installed, reload it first.
       </EmptyState>
     );
   }
@@ -85,12 +101,11 @@ function ScanState({
 
   return (
     <EmptyState
-      icon="pass"
-      tone="pass"
-      title="Adyen Web SDK detected"
+      icon="scan"
+      title="Adyen checkout found on this page"
       scanAction={{ ...action, label: 'Run scan' }}
     >
-      Run a scan to inspect implementation quality and security checks.
+      Nothing has been checked yet. Run a scan to inspect this page.
     </EmptyState>
   );
 }
@@ -108,9 +123,11 @@ function ResultView({
 }): JSX.Element {
   const [reportFailed, setReportFailed] = useState(false);
 
-  function showReport(): void {
+  function showReport(issue?: IssueRow): void {
     setReportFailed(false);
-    void openReport(result, chromeReportBrowser).catch(() => {
+    void openReport(result, chromeReportBrowser, {
+      ...(issue !== undefined && { finding: issue.id }),
+    }).catch(() => {
       setReportFailed(true);
     });
   }
@@ -118,17 +135,20 @@ function ResultView({
   return (
     <>
       <div class={s('content')}>
+        <ScanStamp result={result} />
         <HealthScore result={result} detailed={detailed} />
-        <StandardComplianceBadge compliance={result.standardCompliance} detailed={detailed} />
-        <IssueList key={result.scannedAt} checks={result.checks} detailed={detailed} />
-        {detailed && (
-          <>
-            <IdentityCard result={result} />
-            <p class={s('caption')}>
-              Scanned <time dateTime={result.scannedAt}>{formatScannedAt(result.scannedAt)}</time>
-            </p>
-          </>
-        )}
+        <StandardComplianceBadge result={result} detailed={detailed} />
+        <IssueList
+          key={result.scannedAt}
+          checks={result.checks}
+          detailed={detailed}
+          onOpenIssue={showReport}
+        />
+        {detailed && <IdentityCard result={result} />}
+        <p class={s('caption')}>
+          Select a finding to open it in the full report. For the evidence behind each finding, open
+          DevTools and choose the Adyen Inspector panel.
+        </p>
       </div>
       <footer class={s('footer')}>
         {reportFailed && <p role="alert">Could not open the report. Try again.</p>}
@@ -136,7 +156,12 @@ function ResultView({
           <button class="btn" ref={scanButton} onClick={scan}>
             <InspectorIcon name="retry" /> Re-run scan
           </button>
-          <button class="btn btnPrimary" onClick={showReport}>
+          <button
+            class="btn btnPrimary"
+            onClick={() => {
+              showReport();
+            }}
+          >
             Open full report <InspectorIcon name="external" />
           </button>
         </div>

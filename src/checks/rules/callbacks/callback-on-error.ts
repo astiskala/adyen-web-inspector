@@ -16,10 +16,10 @@ export const callbackOnError = defineCheck({
   ],
   outcomes: { pass: true, notice: 'low', warn: 'medium', skip: true },
   run: (payload, context) => {
-    const { attributes, warn, skip } = context;
+    const { attributes, warn, unverified } = context;
     const evidence = readCallback(payload, 'onError');
     if (isConfigMissing(evidence)) {
-      return skip('onError check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+      return unverified('onError check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
     }
     const documentationUrl = callbackDocumentationUrl(
       attributes,

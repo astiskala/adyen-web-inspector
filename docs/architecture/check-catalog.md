@@ -57,11 +57,17 @@ opens this catalog on `main`; for a specific release, switch to its `vX.Y.Z` tag
 - `fail`: a high-confidence issue in the browser evidence. `warn`: an important risk
   or best-practice gap. These count against the health score. A warning is medium impact
   unless its rule lists it as `warn` (high) or `warn` (low).
-- `notice`: either a **Low impact** recommendation or **Manual verification** when
-  the scan cannot tell whether the setup is acceptable. Neither counts against the score.
-- `pass`: the observed evidence met the rule. `info`: an observation, not a verdict.
-  `skip`: the rule does not apply or lacks evidence; see its reason in the report.
-  Only passes, warnings, and failures enter the health score.
+- `notice`: either a **Low impact** recommendation, listed under **Improve**, or
+  **Manual verification** when the scan cannot tell whether the setup is acceptable, listed
+  under **Verify manually**. Neither counts against the score.
+- `pass`: the observed evidence met the rule, and nothing more; its detail says what the pass
+  does not show. `info`: an observation, not a verdict, listed under **Observations**.
+- `skip`: the rule gave no verdict. The report lists it as **Not applicable** when the rule
+  does not apply to the integration, or as **Could not verify** when the scan lacked the
+  evidence to decide, in which case the rule can still apply. A check that could not be
+  verified is not a pass: the health tier is **Incomplete** rather than **Healthy** while any
+  remain, unless a failure or warning already sets it. See each reason in the report.
+- Only passes, warnings, and failures enter the health score.
 
 Each rule's **Outcomes** list every result it can report, in that order:
 `pass`, `info`, `notice`, `warn`, `fail`, `skip`.
@@ -205,7 +211,7 @@ Warns if the observed key begins with `pub.v2.`, which identifies a deprecated o
 
 ### auth-client-key-rejected
 
-Fails if an observed Adyen client-key-authenticated request returns HTTP 401 or 403. An invalid key, wrong environment, or missing allowed origin can cause this. If the scan has no status for an applicable request, it skips rather than assuming success.
+Fails if an observed Adyen client-key-authenticated request returns HTTP 401 or 403. An invalid key, wrong environment, or missing allowed origin can cause this. A pass means only that no observed response was a 401 or 403, not that every request succeeded. If the scan has no status for an applicable request, it skips rather than assuming success.
 
 **Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/rules/auth/auth-client-key-rejected.ts) · [Tests](../../tests/unit/checks/rules/auth/auth-client-key-rejected.test.ts)
 
@@ -394,7 +400,7 @@ Gives a low-impact notice if a live checkout's response has no nonempty `Strict-
 
 ### security-api-key-exposed
 
-Fails when page extraction flags a possible server-side Adyen API key in browser code. This is distinct from an Adyen client key, which is meant for the browser. A pass does not prove that no secret is present in the integration.
+Fails when page extraction finds a possible server-side Adyen API key in inline scripts or in what the config interceptor captured; external script files are not scanned. This is distinct from an Adyen client key, which is meant for the browser. A pass does not prove that no secret is present in the integration.
 
 **Outcomes:** `pass`, `fail` · [Source](../../src/checks/rules/security/security-api-key-exposed.ts) · [Tests](../../tests/unit/checks/rules/security/security-api-key-exposed.test.ts)
 

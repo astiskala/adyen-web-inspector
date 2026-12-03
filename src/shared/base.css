@@ -168,7 +168,34 @@ pre,
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+  overflow-wrap: break-word;
+}
+
+/* URLs and header values have no spaces, so they alone may break anywhere. */
+.dataGrid code {
   overflow-wrap: anywhere;
+}
+
+.networkGrid,
+.headersGrid {
+  table-layout: fixed;
+}
+
+.networkGrid th:first-child {
+  width: 7.5em;
+}
+
+.networkGrid th:last-child {
+  width: 4.5em;
+}
+
+.headersGrid th:first-child {
+  width: 34%;
+}
+
+.gridLegend {
+  margin-top: 6px;
+  font-size: 12px;
 }
 
 .dataGrid :is(th, td) {
@@ -188,15 +215,63 @@ pre,
   border-bottom: 0;
 }
 
-.dataGrid small {
+.dataGrid small,
+.findingList small {
   display: block;
   margin-top: 3px;
   font-size: 12px;
 }
 
 .dataGrid small,
+.findingList small,
 .muted {
   color: var(--color-text-secondary);
+}
+
+/* Findings: status, finding, and fix side by side, stacked where the view is narrow. */
+.findingList {
+  list-style: none;
+  overflow-wrap: break-word;
+}
+
+.findingList li {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 2fr) minmax(0, 3fr);
+  gap: 4px 12px;
+  padding: 10px 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.findingList li:focus-visible {
+  outline-offset: -2px;
+}
+
+.findingList li > div > :first-child {
+  margin-top: 0;
+}
+
+@media screen and (max-width: 640px) {
+  .findingList li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 0;
+  }
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-blue);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.scanStamp {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .dataBadge {

@@ -1,6 +1,7 @@
 import { h, render } from 'preact';
 import '../shared/base.css';
 import { chromeReportBrowser } from '../popup/components/chrome-report-browser.js';
+import { reportTitle } from '../shared/export-metadata.js';
 import { exportJson, takeReport } from '../shared/report-export.js';
 import { Report } from './Report.js';
 
@@ -27,25 +28,36 @@ function triggerPrint(): void {
   });
 }
 
+/**
+Opens the report at the finding the reader followed from the popup.
+*/
+function showFinding(id: string): void {
+  const row = document.querySelector<HTMLElement>(`[id="finding-${CSS.escape(id)}"]`);
+  row?.scrollIntoView({ block: 'center' });
+  row?.focus({ preventScroll: true });
+}
+
 try {
   const report = await takeReport(globalThis.location.href, chromeReportBrowser);
   if ('error' in report) {
     showError(report.error);
   } else {
-    const { result, metadata, printOnOpen } = report;
+    const { result, metadata, printOnOpen, raw, finding } = report;
     document.body.replaceChildren();
     render(
       h(Report, {
         result,
         metadata,
-        onExportJson: () => {
-          exportJson(result, chromeReportBrowser);
+        initialRaw: raw,
+        onExportJson: (isRaw: boolean) => {
+          exportJson(result, chromeReportBrowser, isRaw);
         },
         onExportPdf: triggerPrint,
       }),
       document.body
     );
-    document.title = `Adyen Web Inspector — ${result.pageUrl}`;
+    document.title = reportTitle(result);
+    if (finding !== null) showFinding(finding);
     if (printOnOpen) triggerPrint();
   }
 } catch {

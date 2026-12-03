@@ -4,7 +4,7 @@ export const securityApiKeyExposed = defineCheck({
   id: 'security-api-key-exposed',
   category: 'security',
   description: [
-    'Fails when page extraction flags a possible server-side Adyen API key in browser code. This is distinct from an Adyen client key, which is meant for the browser. A pass does not prove that no secret is present in the integration.',
+    'Fails when page extraction finds a possible server-side Adyen API key in inline scripts or in what the config interceptor captured; external script files are not scanned. This is distinct from an Adyen client key, which is meant for the browser. A pass does not prove that no secret is present in the integration.',
   ],
   outcomes: { pass: true, fail: true },
   run: (payload, { pass, fail }) =>
@@ -17,5 +17,8 @@ export const securityApiKeyExposed = defineCheck({
             'Remove the API key from all frontend code. Use a client key for frontend authentication. API keys must only be used in server-to-server calls.',
           docsUrl: 'https://docs.adyen.com/development-resources/api-credentials',
         })
-      : pass('No API key detected in frontend code.'),
+      : pass(
+          'No Adyen API key pattern found in inline scripts or captured checkout configuration.',
+          'External script files are not scanned, so this does not prove that no secret is present in the integration.'
+        ),
 });

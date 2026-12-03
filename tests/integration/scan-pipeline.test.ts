@@ -68,14 +68,14 @@ describe('Scan pipeline integration', () => {
     expect(health.score).toBeGreaterThanOrEqual(0);
     expect(health.score).toBeLessThanOrEqual(100);
     expect(health.passing + health.failing + health.warnings).toBe(health.total);
-    expect(['excellent', 'issues', 'critical']).toContain(health.tier);
+    expect(['excellent', 'incomplete', 'issues', 'critical']).toContain(health.tier);
   });
 
   it('produces valid standard compliance structure', async () => {
     const payload = makeAdyenPayload();
     const { compliance } = await runPipeline(payload);
 
-    expect(typeof compliance.compliant).toBe('boolean');
+    expect(['met', 'not-met', 'not-applicable', 'unknown']).toContain(compliance.status);
     expect(Array.isArray(compliance.reasons)).toBe(true);
   });
 
@@ -172,8 +172,7 @@ describe('Well-configured integration', () => {
   it('meets Standard Drop-in frontend criteria', async () => {
     const { compliance } = await runPipeline(makeGoodPayload());
 
-    expect(compliance.compliant).toBe(true);
-    expect(compliance.reasons).toHaveLength(0);
+    expect(compliance).toEqual({ status: 'met', reasons: [] });
   });
 });
 
@@ -224,7 +223,7 @@ describe('Misconfigured integration', () => {
     );
 
     const { compliance } = await runPipeline(payload);
-    expect(compliance.compliant).toBe(false);
+    expect(compliance.status).toBe('not-applicable');
     expect(compliance.reasons.length).toBeGreaterThan(0);
   });
 
@@ -285,7 +284,7 @@ describe('Health score tiers from check results', () => {
     } else if (health.warnings > 0) {
       expect(health.tier).toBe('issues');
     } else {
-      expect(health.tier).toBe('excellent');
+      expect(health.tier).toBe(health.unverified > 0 ? 'incomplete' : 'excellent');
     }
   });
 });

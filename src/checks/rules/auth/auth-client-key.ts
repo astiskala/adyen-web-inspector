@@ -9,10 +9,10 @@ export const authClientKey = defineCheck({
     'Warns if the observed key begins with `pub.v2.`, which identifies a deprecated origin key. Skips if no key is observed. Passing this check does not verify that the client key works; see [`auth-client-key-rejected`](#auth-client-key-rejected).',
   ],
   outcomes: { pass: true, warn: 'medium', skip: true },
-  run: (payload, { pass, skip, warn }) => {
+  run: (payload, { pass, unverified, warn }) => {
     const evidence = readCheckoutField(payload, 'clientKey');
     if (evidence.state !== 'present') {
-      return skip('Client key check skipped.', 'Client key not detected.');
+      return unverified('Client key check skipped.', 'Client key not detected.');
     }
 
     const clientKey = evidence.value;

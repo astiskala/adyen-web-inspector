@@ -12,6 +12,10 @@ export interface FakeReportBrowser extends ReportBrowser {
   */
   readonly storage: Map<string, unknown>;
   /**
+  What the report tab kept for itself, which survives its reloads.
+  */
+  readonly kept: Map<string, unknown>;
+  /**
   URLs of the extension pages opened, in order.
   */
   readonly opened: string[];
@@ -28,6 +32,7 @@ In-memory adapter for report export, with a fixed token, clock, and extension ve
 export function createFakeReportBrowser(): FakeReportBrowser {
   const browser: FakeReportBrowser = {
     storage: new Map(),
+    kept: new Map(),
     opened: [],
     downloads: [],
     failing: new Set(),
@@ -42,6 +47,10 @@ export function createFakeReportBrowser(): FakeReportBrowser {
       if (browser.failing.has('remove')) throw new Error('storage gone');
       browser.storage.delete(key);
     },
+    keep(key, value) {
+      browser.kept.set(key, value);
+    },
+    recall: (key) => browser.kept.get(key),
     async openExtensionPage(path, parameters) {
       if (browser.failing.has('open')) throw new Error('tab creation failed');
       browser.opened.push(

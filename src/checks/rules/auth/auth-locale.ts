@@ -72,7 +72,7 @@ export const authLocale = defineCheck({
   ],
   outcomes: OUTCOMES,
   run: (payload, context) => {
-    const { attributes, skip, warn, notice } = context;
+    const { attributes, unverified, warn, notice } = context;
     const evidence = readCheckoutField(payload, 'locale');
     if (evidence.state === 'present') {
       const locale = evidence.value;
@@ -89,7 +89,7 @@ export const authLocale = defineCheck({
     }
 
     if (evidence.state === 'unobserved' && evidence.reason === 'no-config') {
-      return skip('Locale check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+      return unverified('Locale check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
     }
     if (evidence.state === 'unobserved') {
       return notice({

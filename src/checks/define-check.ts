@@ -38,6 +38,10 @@ interface Finding {
   readonly detail?: string | undefined;
   readonly remediation?: string | undefined;
   readonly docsUrl?: string | undefined;
+  /**
+  The value the finding rests on, as the scan observed it.
+  */
+  readonly observed?: string | undefined;
 }
 
 /**
@@ -50,6 +54,8 @@ export interface CheckOutcome {
   readonly detail?: string;
   readonly remediation?: string;
   readonly docsUrl?: string;
+  readonly observed?: string;
+  readonly unverified?: true;
 }
 
 type NoticeFinding<O extends CheckOutcomes> = O['notice'] extends readonly NoticeImpact[]
@@ -62,15 +68,26 @@ interface OutcomeHelpers<O extends CheckOutcomes> {
   readonly notice: (finding: NoticeFinding<O>) => CheckOutcome;
   readonly warn: (finding: Finding) => CheckOutcome;
   readonly fail: (finding: Finding) => CheckOutcome;
+  /**
+  Skips a check that does not apply to this integration.
+  */
   readonly skip: (title: string, reason: string) => CheckOutcome;
+  /**
+  Skips a check the scan lacked the evidence to decide; views count it as not verified.
+  */
+  readonly unverified: (title: string, reason: string) => CheckOutcome;
 }
+
+type HelperName<O extends CheckOutcomes> =
+  (keyof O & Severity) | (O extends { readonly skip: true } ? 'unverified' : never);
 
 /**
 What a runner receives besides the payload: the scan's conclusions, and a helper for each
-outcome its rule declares. Helpers shared by several rules take `Pick<CheckContext, …>`.
+outcome its rule declares; a rule that can skip also gets `unverified`. Helpers shared by
+several rules take `Pick<CheckContext, …>`.
 */
 export type CheckContext<O extends CheckOutcomes = Required<CheckOutcomes>> = ScanConclusions &
-  Pick<OutcomeHelpers<O>, keyof O & Severity>;
+  Pick<OutcomeHelpers<O>, HelperName<O>>;
 
 interface CheckDefinition<Category extends CheckCategory, O extends CheckOutcomes> {
   readonly id: CheckIdsByCategory[Category];
@@ -94,7 +111,7 @@ export interface DefinedCheck extends Check {
 
 function toOutcome(
   severity: Severity,
-  { title, detail, remediation, docsUrl }: Finding,
+  { title, detail, remediation, docsUrl, observed }: Finding,
   impact?: CheckImpact
 ): CheckOutcome {
   return {
@@ -103,6 +120,7 @@ function toOutcome(
     ...(detail !== undefined && { detail }),
     ...(remediation !== undefined && { remediation }),
     ...(docsUrl !== undefined && { docsUrl }),
+    ...(observed !== undefined && { observed }),
     ...(impact !== undefined && { impact }),
   };
 }
@@ -116,6 +134,10 @@ const HELPERS = {
   fail: (finding: Finding): CheckOutcome => toOutcome('fail', finding),
   skip: (title: string, reason: string): CheckOutcome =>
     toOutcome('skip', { title, detail: reason }),
+  unverified: (title: string, reason: string): CheckOutcome => ({
+    ...toOutcome('skip', { title, detail: reason }),
+    unverified: true,
+  }),
 };
 
 function declaredImpact(severity: Severity, outcomes: CheckOutcomes): CheckImpact | undefined {

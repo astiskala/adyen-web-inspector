@@ -75,6 +75,27 @@ describe('calculateHealthScore without scoreable checks', () => {
       makeCheck('sdk-bundle-type', 'skip'),
     ]);
 
-    expect(health).toMatchObject({ score: 100, total: 0, tier: 'excellent' });
+    expect(health).toMatchObject({ score: 100, total: 0, unverified: 0, tier: 'excellent' });
+  });
+
+  it('is incomplete, not excellent, when nothing fails or warns but a check could not be verified', () => {
+    const health = calculateHealthScore([
+      makeCheck('sdk-detected', 'pass'),
+      { ...makeCheck('security-csp-present', 'skip'), unverified: true },
+      makeCheck('security-hsts', 'skip'),
+    ]);
+
+    expect(health).toMatchObject({ score: 100, unverified: 1, tier: 'incomplete' });
+  });
+
+  it('keeps the critical and issues tiers when checks could not be verified', () => {
+    const unverified = { ...makeCheck('security-csp-present', 'skip'), unverified: true } as const;
+
+    expect(calculateHealthScore([makeCheck('sdk-detected', 'fail'), unverified]).tier).toBe(
+      'critical'
+    );
+    expect(calculateHealthScore([makeCheck('sdk-detected', 'warn'), unverified]).tier).toBe(
+      'issues'
+    );
   });
 });

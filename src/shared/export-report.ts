@@ -2,8 +2,10 @@
 Finding projection — how every view presents a scan result: issue rows
 grouped by impact with remediation and documentation resolved, successful
 and skipped checks, captured network, raw configuration, and implementation
-attributes. The popup, DevTools panel, PDF, and JSON reports render these
-rows in projection order; none of them sorts or rewords issues itself.
+attributes, plus what the scan covered, how it compares with the previous
+scan, and where it ran. The popup, DevTools panel, PDF, and JSON reports
+render these rows in projection order; none of them sorts or rewords issues
+itself.
 */
 
 import { readAdyenEndpoint } from './adyen-endpoint.js';
@@ -16,6 +18,7 @@ import {
   ISSUE_SEVERITIES,
   type IssueCheck,
 } from './results.js';
+import { hasCapturedCheckoutConfig, hasCompleteCheckoutConfig } from './scan-evidence.js';
 import type {
   AdyenEnvironment,
   AdyenRegion,
@@ -25,6 +28,7 @@ import type {
   CheckImpact,
   CheckoutConfig,
   CheckResult,
+  DocumentHeaders,
   ImplementationAttributes,
   IntegrationFlavor,
   IntegrationFlow,
@@ -60,12 +64,36 @@ interface ImplementationSummary {
 }
 
 /**
+What a finding asks of the reader: fix a failure, address a warning, verify
+by hand what the scan cannot, or make a recommended improvement.
+*/
+export type FindingStatus = 'fail' | 'warn' | 'verify' | 'improve';
+
+/**
+Who usually acts on a finding of each category.
+*/
+const CATEGORY_OWNERS: Readonly<Record<CheckCategory, string>> = {
+  'sdk-identity': 'Frontend developers',
+  'version-lifecycle': 'Frontend developers',
+  environment: 'Frontend developers',
+  auth: 'Frontend developers, with an Adyen Customer Area admin for credentials',
+  callbacks: 'Frontend developers',
+  risk: 'Frontend developers',
+  security: 'Web platform or infrastructure team',
+  'third-party': 'Owners of tags and marketing scripts',
+};
+
+/**
 One issue as every view renders it.
 */
 export interface IssueRow {
   readonly id: CheckId;
   readonly category: CheckCategory;
   readonly severity: IssueCheck['severity'];
+  /**
+  The group every view lists the issue under.
+  */
+  readonly status: FindingStatus;
   readonly title: string;
   /**
   Label of the issue's impact group.
@@ -74,9 +102,17 @@ export interface IssueRow {
   readonly impactLevel: CheckImpact;
   readonly detail: string | null;
   /**
+  The value the finding rests on, when the check reported one.
+  */
+  readonly observed: string | null;
+  /**
   Reader-friendly remediation; a severity-based default when the check has none.
   */
   readonly remediation: string;
+  /**
+  Who usually acts on the finding, from its category.
+  */
+  readonly owner: string;
   /**
   The check's documentation, else the Adyen Web best practices.
   */
@@ -93,20 +129,28 @@ export function documentationLinkLabel(documentationUrl: string): string {
 }
 
 /**
-Status labels in the same order as the finding projection.
+Status labels, shared by every view.
 */
-export const ISSUE_LABELS = { fail: 'Fail', warn: 'Warning', notice: 'Notice' } as const;
+export const ISSUE_LABELS: Readonly<Record<FindingStatus, string>> = {
+  fail: 'Fail',
+  warn: 'Warning',
+  verify: 'Verify manually',
+  improve: 'Improve',
+};
 
-export const ISSUE_STATUSES = ISSUE_SEVERITIES.map((severity) => ({
-  severity,
-  label: ISSUE_LABELS[severity],
+/**
+Statuses in the order every view lists them.
+*/
+export const ISSUE_STATUSES = (['fail', 'warn', 'verify', 'improve'] as const).map((status) => ({
+  status,
+  label: ISSUE_LABELS[status],
 }));
 
 /**
-Issues of one impact, sorted by severity then title.
+Issues of one status, sorted by impact, then severity, then title.
 */
 export interface IssueGroup {
-  readonly impact: CheckImpact;
+  readonly status: FindingStatus;
   readonly label: string;
   readonly issues: readonly IssueRow[];
 }
@@ -125,10 +169,46 @@ interface ExportSkippedCheck {
   Why the check was skipped: its detail, which every skip states.
   */
   readonly reason: string | null;
+  /**
+  True when the scan lacked the evidence to decide; false when the check does not apply.
+  */
+  readonly unverified: boolean;
+}
+
+/**
+An informational result: what the scan observed, without a verdict.
+*/
+interface Observation {
+  readonly id: CheckId;
+  readonly category: CheckCategory;
+  readonly title: string;
+  readonly detail: string | null;
 }
 
 interface ExportNetworkData {
   readonly capturedRequests: readonly CapturedRequest[];
+  /**
+  The checkout document's response headers, or that the scan could not read them.
+  */
+  readonly documentHeaders: DocumentHeaders;
+}
+
+/**
+How many checks a scan ran and what became of them; the counts add up to `run`.
+*/
+export interface ScanCoverage {
+  readonly run: number;
+  readonly passed: number;
+  readonly findings: number;
+  /**
+  Skipped because the scan lacked the evidence to decide.
+  */
+  readonly unverified: number;
+  /**
+  Skipped because the check does not apply to this integration.
+  */
+  readonly notApplicable: number;
+  readonly observations: number;
 }
 
 interface ExportRawConfigData {
@@ -149,9 +229,11 @@ interface ExportRawConfigData {
 export interface ReportExportData {
   readonly implementationAttributes: ImplementationSummary;
   readonly standardCompliance: StandardCompliance;
+  readonly coverage: ScanCoverage;
   readonly issues: readonly IssueRow[];
   readonly bestPractices: ExportCategorySection;
   readonly security: ExportCategorySection;
+  readonly observations: readonly Observation[];
   readonly skippedChecks: readonly ExportSkippedCheck[];
   readonly network: ExportNetworkData;
   readonly rawConfig: ExportRawConfigData;
@@ -160,11 +242,19 @@ export interface ReportExportData {
 interface FindingSection {
   readonly issueGroups: readonly IssueGroup[];
   readonly successfulChecks: readonly CheckResult[];
+  /**
+  Checks of the section the scan lacked the evidence to decide.
+  */
+  readonly unverified: number;
 }
 
 interface FindingProjection {
   readonly bestPractices: FindingSection;
   readonly security: FindingSection;
+  readonly observations: readonly Observation[];
+  /**
+  Skipped checks, the unverified ones first.
+  */
   readonly skippedChecks: readonly ExportSkippedCheck[];
   readonly network: ExportNetworkData;
   readonly rawConfig: ExportRawConfigData;
@@ -202,38 +292,53 @@ function resolveRemediation(check: CheckResult, impact: CheckImpact): string {
     : 'Review this item manually in your site config and network headers before going live.';
 }
 
+function findingStatus(check: IssueCheck, impact: CheckImpact): FindingStatus {
+  if (check.severity !== 'notice') return check.severity;
+  return impact === 'manual' ? 'verify' : 'improve';
+}
+
 function toIssueRow(check: IssueCheck, impact: CheckImpact): IssueRow {
   return {
     id: check.id,
     category: check.category,
     severity: check.severity,
+    status: findingStatus(check, impact),
     title: check.title,
     impact: IMPACT_LABELS[impact],
     impactLevel: impact,
     detail: check.detail ?? null,
+    observed: check.observed ?? null,
     remediation: resolveRemediation(check, impact),
     docsUrl: check.docsUrl ?? ADYEN_WEB_BEST_PRACTICES_DOC,
+    owner: CATEGORY_OWNERS[check.category],
   };
 }
 
 /**
-Groups issues by impact in priority order, sorted by severity then title
-within each group. Empty groups are omitted and non-issues are ignored.
+Groups issues by status (fail, warning, verify manually, improve), each
+sorted by impact, then severity, then title. Empty groups are omitted and
+non-issues are ignored.
 */
-export function groupIssuesByImpact(checks: readonly CheckResult[]): IssueGroup[] {
+export function groupIssues(checks: readonly CheckResult[]): IssueGroup[] {
   const issues = checks.filter(isIssue);
-  return ISSUE_IMPACT_ORDER.map((impact) => ({
-    impact,
-    label: IMPACT_LABELS[impact],
-    issues: issues
+  const rows = ISSUE_IMPACT_ORDER.flatMap((impact) =>
+    issues
       .filter((check) => getImpactLevel(check) === impact)
       .toSorted(bySeverityThenTitle)
-      .map((check) => toIssueRow(check, impact)),
+      .map((check) => toIssueRow(check, impact))
+  );
+  return ISSUE_STATUSES.map(({ status, label }) => ({
+    status,
+    label,
+    issues: rows.filter((row) => row.status === status),
   })).filter((group) => group.issues.length > 0);
 }
 
-function flattenGroups(groups: readonly IssueGroup[]): IssueRow[] {
-  return groups.flatMap((group) => group.issues);
+/**
+Every issue in the order views list them.
+*/
+export function listIssues(checks: readonly CheckResult[]): IssueRow[] {
+  return groupIssues(checks).flatMap((group) => group.issues);
 }
 
 function buildFindingSection(
@@ -242,16 +347,17 @@ function buildFindingSection(
 ): FindingSection {
   const matching = checks.filter((check) => categories.has(check.category));
   return {
-    issueGroups: groupIssuesByImpact(matching),
+    issueGroups: groupIssues(matching),
     successfulChecks: matching
       .filter((check) => check.severity === 'pass')
       .toSorted((a, b) => a.title.localeCompare(b.title)),
+    unverified: matching.filter((check) => check.unverified === true).length,
   };
 }
 
 function buildExportSection(section: FindingSection): ExportCategorySection {
   return {
-    issues: flattenGroups(section.issueGroups),
+    issues: section.issueGroups.flatMap((group) => group.issues),
     successfulChecks: section.successfulChecks,
   };
 }
@@ -265,7 +371,15 @@ function buildSkippedChecks(result: ScanResult): ExportSkippedCheck[] {
       title: check.title,
       detail: check.detail ?? null,
       reason: check.detail ?? null,
-    }));
+      unverified: check.unverified === true,
+    }))
+    .toSorted((a, b) => Number(b.unverified) - Number(a.unverified));
+}
+
+function buildObservations(result: ScanResult): Observation[] {
+  return result.checks
+    .filter((check) => check.severity === 'info')
+    .map(({ id, category, title, detail }) => ({ id, category, title, detail: detail ?? null }));
 }
 
 function buildNetworkData(result: ScanResult): ExportNetworkData {
@@ -273,12 +387,134 @@ function buildNetworkData(result: ScanResult): ExportNetworkData {
     (request) => request.type !== 'other' || readAdyenEndpoint(request.url) !== null
   );
 
-  return { capturedRequests };
+  return { capturedRequests, documentHeaders: result.payload.documentHeaders };
+}
+
+/**
+Counts what became of every check the scan ran.
+*/
+export function summarizeCoverage({
+  checks,
+}: {
+  readonly checks: readonly CheckResult[];
+}): ScanCoverage {
+  const count = (isCounted: (check: CheckResult) => boolean): number =>
+    checks.filter(isCounted).length;
+  const unverified = count((check) => check.unverified === true);
+  return {
+    run: checks.length,
+    passed: count((check) => check.severity === 'pass'),
+    findings: count(isIssue),
+    unverified,
+    notApplicable: count((check) => check.severity === 'skip') - unverified,
+    observations: count((check) => check.severity === 'info'),
+  };
+}
+
+/**
+Where and how completely a scan read the page, for the line every view stamps its results with.
+*/
+interface ScanStamp {
+  /**
+  Host and path of the scanned page, without its query or fragment.
+  */
+  readonly location: string;
+  readonly configCapture: string;
+}
+
+/**
+Describes the page a result belongs to and how much checkout configuration the scan captured.
+*/
+export function describeScan(result: ScanResult): ScanStamp {
+  const { page } = result.payload;
+  let configCapture = 'Checkout config not captured';
+  if (hasCompleteCheckoutConfig(page)) {
+    configCapture = 'Checkout config captured whole';
+  } else if (hasCapturedCheckoutConfig(page)) {
+    configCapture = 'Checkout config captured in part';
+  }
+  const url = URL.parse(result.pageUrl);
+  return {
+    location: url === null ? result.pageUrl : `${url.host}${url.pathname}`,
+    configCapture,
+  };
+}
+
+/**
+The guidance of the SDK presence check when a scan observed no SDK, for the
+views that show it in place of results.
+*/
+export function sdkNotDetectedGuidance(result: ScanResult): IssueRow | undefined {
+  return listIssues(result.checks).find(({ id }) => id === 'sdk-detected');
+}
+
+/**
+A finding whose state changed between two scans.
+*/
+interface ChangedFinding {
+  readonly id: CheckId;
+  readonly title: string;
+}
+
+/**
+How a scan's findings differ from the previous scan of the same page.
+*/
+interface ScanComparison {
+  readonly previousScannedAt: string;
+  /**
+  Findings of the previous scan whose check now passes.
+  */
+  readonly resolved: readonly ChangedFinding[];
+  /**
+  Findings of the previous scan that are no longer reported, but whose check did not pass.
+  */
+  readonly unconfirmed: readonly ChangedFinding[];
+  /**
+  Findings the previous scan did not report.
+  */
+  readonly added: readonly ChangedFinding[];
+  readonly stillOpen: number;
+}
+
+function isSamePage(a: string, b: string): boolean {
+  const first = URL.parse(a);
+  const second = URL.parse(b);
+  return first !== null && first.origin === second?.origin && first.pathname === second.pathname;
+}
+
+/**
+Compares a scan with the previous scan of the same page, by check ID. A
+finding counts as resolved only when its check now passes; one that is merely
+no longer reported, such as a check the scan could not verify this time, is
+listed apart. Returns null for scans of different pages.
+*/
+export function compareScans(previous: ScanResult, current: ScanResult): ScanComparison | null {
+  if (!isSamePage(previous.pageUrl, current.pageUrl)) return null;
+  const before = listIssues(previous.checks);
+  const after = listIssues(current.checks);
+  const open = new Set(after.map(({ id }) => id));
+  const known = new Set(before.map(({ id }) => id));
+  const passing = new Set(
+    current.checks.filter(({ severity }) => severity === 'pass').map(({ id }) => id)
+  );
+  const gone = before.filter(({ id }) => !open.has(id));
+  const added = after.filter(({ id }) => !known.has(id));
+  return {
+    previousScannedAt: previous.scannedAt,
+    resolved: gone.filter(({ id }) => passing.has(id)),
+    unconfirmed: gone.filter(({ id }) => !passing.has(id)),
+    added,
+    stillOpen: after.length - added.length,
+  };
 }
 
 interface RawConfigSection {
   readonly title: string;
   readonly text: string;
+  /**
+  What a field missing from the section means.
+  */
+  readonly note?: string;
 }
 
 function formatConfig(config: object | null, emptyMessage: string): string {
@@ -293,6 +529,11 @@ export function buildRawConfigSections(rawConfig: ExportRawConfigData): RawConfi
     {
       title: 'Captured Checkout Fields',
       text: formatConfig(rawConfig.checkoutConfig, 'No config captured.'),
+      ...(rawConfig.checkoutConfig !== null && {
+        note: rawConfig.checkoutConfigComplete
+          ? 'AdyenCheckout options were captured whole: a field missing here was not set.'
+          : 'Captured in part: a field missing here may still be set.',
+      }),
     },
     {
       title: 'Mounted Component Fields',
@@ -362,7 +603,13 @@ export function implementationRows(summary: ImplementationSummary): Implementati
     },
     ...(summary.region === null
       ? []
-      : [{ key: 'region', label: 'Region', value: summary.region } as const]),
+      : [
+          {
+            key: 'region',
+            label: 'Region',
+            value: summary.region === 'unknown' ? 'Unknown' : summary.region,
+          } as const,
+        ]),
     { key: 'flow', label: 'Integration Flow', value: INTEGRATION_FLOW_LABELS[summary.flow] },
     { key: 'flavor', label: 'Integration Flavor', value: summary.flavor },
     { key: 'importMethod', label: 'Import Method', value: summary.importMethod },
@@ -376,6 +623,7 @@ export function buildFindingProjection(result: ScanResult): FindingProjection {
   return {
     bestPractices: buildFindingSection(result.checks, BEST_PRACTICE_CATEGORIES),
     security: buildFindingSection(result.checks, SECURITY_CATEGORIES),
+    observations: buildObservations(result),
     skippedChecks: buildSkippedChecks(result),
     network: buildNetworkData(result),
     rawConfig: buildRawConfigData(result),
@@ -384,7 +632,7 @@ export function buildFindingProjection(result: ScanResult): FindingProjection {
 
 /**
 Builds the JSON report data from the finding projection, with each issue
-list flattened in impact, severity, then title order.
+list flattened in status, impact, severity, then title order.
 */
 export function buildReportExportData(result: ScanResult): ReportExportData {
   const projection = buildFindingProjection(result);
@@ -392,9 +640,11 @@ export function buildReportExportData(result: ScanResult): ReportExportData {
   return {
     implementationAttributes: summarizeImplementation(result),
     standardCompliance: result.standardCompliance,
-    issues: flattenGroups(groupIssuesByImpact(result.checks)),
+    coverage: summarizeCoverage(result),
+    issues: listIssues(result.checks),
     bestPractices: buildExportSection(projection.bestPractices),
     security: buildExportSection(projection.security),
+    observations: projection.observations,
     skippedChecks: projection.skippedChecks,
     network: projection.network,
     rawConfig: projection.rawConfig,

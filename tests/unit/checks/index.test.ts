@@ -2,9 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { ALL_CHECKS } from '../../../src/checks/index';
 import { getImpactLevel } from '../../../src/shared/results';
 import {
+  makeAdyenMetadata,
   makeAdyenPayload,
   makeCheckoutPage,
   makeScanPayload,
+  UNAVAILABLE_DOCUMENT_HEADERS,
 } from '../../fixtures/makeScanPayload';
 import { requireCheck, runCheck } from './requireCheck';
 
@@ -63,6 +65,48 @@ describe('ALL_CHECKS registry', () => {
     expect(sri).toMatchObject({ severity: 'warn', impact: 'medium' });
     expect(bundle).toMatchObject({ severity: 'notice', impact: 'low' });
     expect(getImpactLevel(risk)).toBe('high');
+  });
+
+  it('marks a skip as unverified when the scan lacked the evidence to decide', () => {
+    const blind = makeScanPayload({
+      page: makeCheckoutPage({ adyenMetadata: makeAdyenMetadata() }),
+      documentHeaders: UNAVAILABLE_DOCUMENT_HEADERS,
+    });
+    const results = ALL_CHECKS.map((check) => runCheck(check, blind));
+    const unverified = results.filter((result) => result.unverified === true);
+
+    expect(unverified.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([
+        'auth-client-key',
+        'auth-client-key-rejected',
+        'callback-on-submit',
+        'callback-on-submit-state-data',
+        'callback-multiple-submissions',
+        'security-csp-present',
+        'security-csp-script-src',
+        'security-referrer-policy',
+        'v6-deprecated-callbacks',
+      ])
+    );
+    expect(unverified.every(({ severity }) => severity === 'skip')).toBe(true);
+  });
+
+  it('leaves a skip unmarked when the check does not apply to the integration', () => {
+    const sessions = makeAdyenPayload({}, { hasSession: true });
+    const notApplicable = [
+      'callback-on-submit',
+      'callback-on-submit-state-data',
+      'callback-multiple-submissions',
+      'security-https',
+      'security-csp-script-src',
+      'wallet-apple-pay-context',
+    ] as const;
+
+    for (const id of notApplicable) {
+      const result = requireCheck(ALL_CHECKS, id).run(sessions);
+      expect(result, id).toMatchObject({ severity: 'skip' });
+      expect(result.unverified, id).toBeUndefined();
+    }
   });
 
   it('serializes issue impact without adding it to non-issues', () => {

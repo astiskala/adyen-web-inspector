@@ -13,10 +13,11 @@ function makeResult(overrides: Partial<ScanResult> = {}): ScanResult {
       failing: 1,
       warnings: 2,
       total: 14,
+      unverified: 0,
       tier: 'issues',
     },
     standardCompliance: {
-      compliant: false,
+      status: 'not-met',
       reasons: ['Web Drop-in 6.30.0 or later is required.'],
     },
     ...overrides,
@@ -43,9 +44,10 @@ describe('buildJsonExport', () => {
   it('includes the PDF report metadata in the JSON export', () => {
     const result = makeResult();
 
-    const exported = buildJsonExport(result, metadata, '2026-03-18T01:23:45.000Z');
+    const exported = buildJsonExport(result, metadata, '2026-03-18T01:23:45.000Z', false);
 
     expect(exported.exportedAt).toBe('2026-03-18T01:23:45.000Z');
+    expect(exported.redacted).toBe(false);
     expect(exported.reportMetadata).toEqual({
       inspectedUrl: 'https://example.com/checkout',
       scannedAt: '2026-03-18T00:00:00.000Z',
@@ -122,7 +124,7 @@ describe('buildJsonExport', () => {
       },
     });
 
-    const exported = buildJsonExport(result, metadata, '2026-03-18T01:23:45.000Z');
+    const exported = buildJsonExport(result, metadata, '2026-03-18T01:23:45.000Z', false);
 
     expect(exported.issues.map((issue) => issue.title)).toEqual([
       'Country code missing.',
@@ -147,12 +149,16 @@ describe('buildJsonExport', () => {
         title: 'Third-party SRI review',
         detail: 'No third-party scripts detected.',
         reason: 'No third-party scripts detected.',
+        unverified: false,
       },
     ]);
     expect(exported.network.capturedRequests.map((request) => request.url)).toEqual([
       'https://checkoutshopper-live-us.adyen.com/checkoutshopper/v71/paymentMethods',
       'https://checkoutshopper-live-us.adyen.com/checkoutshopper/v71/sessions',
     ]);
+    expect(exported.network.documentHeaders).toEqual(result.payload.documentHeaders);
+    expect(exported.coverage).toMatchObject({ run: 5, passed: 2, findings: 2, notApplicable: 1 });
+    expect(exported.observations).toEqual([]);
     expect(exported.rawConfig).toEqual({
       checkoutConfig: null,
       checkoutConfigComplete: false,

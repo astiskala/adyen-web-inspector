@@ -179,6 +179,7 @@ export const STATUS_COLORS = {
   pass: '#188038',
   warn: '#b06000',
   fail: '#d93025',
+  neutral: '#5f6368',
 } as const;
 
 /**
@@ -186,6 +187,7 @@ Colour of each health tier on the Chrome toolbar badge.
 */
 export const HEALTH_TIER_COLORS: Readonly<Record<HealthScore['tier'], string>> = {
   excellent: STATUS_COLORS.pass,
+  incomplete: STATUS_COLORS.neutral,
   issues: STATUS_COLORS.warn,
   critical: STATUS_COLORS.fail,
 };
@@ -195,6 +197,7 @@ Display labels for health tiers, shared by every view.
 */
 export const HEALTH_TIER_LABELS: Readonly<Record<HealthScore['tier'], string>> = {
   excellent: 'Healthy',
+  incomplete: 'Incomplete',
   issues: 'Needs attention',
   critical: 'Critical',
 };

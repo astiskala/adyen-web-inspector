@@ -27,10 +27,10 @@ export const securityCspFrameAncestors = defineCheck({
     'Gives a low-impact notice if there is no effective anti-framing policy. Once enforced CSP declares `frame-ancestors`, `X-Frame-Options` does not override it; an unrestricted value still gives the notice. Without `frame-ancestors`, the rule accepts `DENY` or `SAMEORIGIN`. If repeated, the `X-Frame-Options` values must agree.',
   ],
   outcomes: { pass: true, notice: 'low', skip: true },
-  run: (payload, { pass, notice, skip }) => {
+  run: (payload, { pass, notice, unverified }) => {
     const policy = readPagePolicy(payload);
     if (policy.status === 'unavailable') {
-      return skip('CSP frame-ancestors check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
+      return unverified('CSP frame-ancestors check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
     }
     // Browsers ignore X-Frame-Options once a policy declares frame-ancestors.
     if (policy.status === 'enforced' && policy.declares('frame-ancestors')) {

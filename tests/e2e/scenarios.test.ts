@@ -46,7 +46,7 @@ test('Sessions Drop-in exposes configuration and meets frontend criteria', async
   expect(requireCheck(result, '3p-cookiebot-auto-blocking').severity).toBe('pass');
   expect(requireCheck(result, 'security-csp-present').severity).toBe('warn');
   expect(requireCheck(result, 'security-api-key-exposed').severity).toBe('pass');
-  expect(result.standardCompliance.compliant).toBe(true);
+  expect(result.standardCompliance.status).toBe('met');
 });
 
 test('Advanced Components reports missing callbacks, locale, country and disabled risk', async ({
@@ -69,7 +69,7 @@ test('Advanced Components reports missing callbacks, locale, country and disable
   expect(requireCheck(result, 'auth-locale').severity).toBe('warn');
   expect(requireCheck(result, 'sdk-analytics').severity).toBe('warn');
   expect(requireCheck(result, 'risk-module-not-disabled').severity).toBe('warn');
-  expect(result.standardCompliance.compliant).toBe(false);
+  expect(result.standardCompliance.status).toBe('not-applicable');
 });
 
 test('Live config with test key and test CDN flags independent environment and security issues', async ({
@@ -155,7 +155,7 @@ test('Checkout inside a merchant iframe keeps frame config and warns about embed
     'redirectFromTopWhenInIframe'
   );
   expect(requireCheck(result, 'sdk-detected').severity).toBe('info');
-  expect(result.standardCompliance.compliant).toBe(true);
+  expect(result.standardCompliance.status).toBe('met');
 });
 
 test('Checkout document security headers reach CSP and response-header checks', async ({
@@ -477,7 +477,7 @@ test('Client key rejected by Adyen client-side endpoints fails without exposing 
     )
   ).toBe(true);
   expect(requireCheck(result, 'auth-client-key-rejected').severity).toBe('fail');
-  expect(requireCheck(result, 'auth-client-key-rejected').detail).toContain(
+  expect(requireCheck(result, 'auth-client-key-rejected').observed).toBe(
     'HTTP 401 from https://checkoutshopper-test.adyen.com'
   );
   expect(requireCheck(result, 'auth-client-key-rejected').detail).not.toContain('test_dummy');
@@ -533,7 +533,7 @@ test('Server-created session mounts v6 Drop-in with checkout-level outcome handl
   expect(requireCheck(result, 'callback-on-payment-completed').severity).toBe('pass');
   expect(requireCheck(result, 'callback-on-payment-failed').severity).toBe('pass');
   expect(requireCheck(result, 'sdk-multi-init').severity).toBe('pass');
-  expect(result.standardCompliance.compliant).toBe(true);
+  expect(result.standardCompliance.status).toBe('met');
 });
 
 test('Sessions Drop-in with server-side country but missing outcome handlers reports risks', async ({
@@ -558,7 +558,7 @@ test('Sessions Drop-in with server-side country but missing outcome handlers rep
   expect(requireCheck(result, 'callback-on-payment-failed').severity).toBe('fail');
   expect(requireCheck(result, 'risk-df-iframe').severity).toBe('notice');
   expect(result.health.tier).toBe('critical');
-  expect(result.standardCompliance.compliant).toBe(true);
+  expect(result.standardCompliance.status).toBe('met');
 });
 
 test('Advanced Card uses merchant payment methods and checkout-level v6 callbacks', async ({
@@ -593,7 +593,7 @@ test('Advanced Card uses merchant payment methods and checkout-level v6 callback
   expect(requireCheck(result, 'risk-df-iframe').severity).toBe('pass');
   expect(result.payload.page.hasCardHolderNameDOM).toBe(true);
   expect(requireCheck(result, 'risk-card-holder-name').severity).toBe('pass');
-  expect(result.standardCompliance.compliant).toBe(false);
+  expect(result.standardCompliance.status).toBe('not-applicable');
 });
 
 test('Card-only callback registration warns instead of treating handlers as checkout-level', async ({

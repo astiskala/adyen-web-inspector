@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { describeBrowser } from '../../../src/shared/export-metadata';
+import {
+  describeBrowser,
+  exportFileStem,
+  formatScannedAt,
+  reportTitle,
+} from '../../../src/shared/export-metadata';
 
 interface NavigatorBrand {
   readonly brand: string;
@@ -142,5 +147,34 @@ describe('describeBrowser user-agent fallbacks', () => {
     clearUserAgentData();
 
     expect(describeBrowser()).toBe(browser);
+  });
+});
+
+describe('scan identity', () => {
+  const scan = {
+    pageUrl: 'https://shop.merchant.example:8443/checkout/pay?email=jane.doe%40example.com',
+    scannedAt: '2026-12-03T05:41:23.538Z',
+  };
+
+  it('prints a scan time to the second, where the reader is and in UTC', () => {
+    expect(formatScannedAt(scan.scannedAt, 'Asia/Singapore')).toBe(
+      '3 Dec 2026, 13:41:23 (05:41:23 UTC)'
+    );
+    expect(formatScannedAt('2026-12-03T05:41:25.000Z', 'Asia/Singapore')).not.toBe(
+      formatScannedAt(scan.scannedAt, 'Asia/Singapore')
+    );
+    expect(formatScannedAt(scan.scannedAt)).toMatch(
+      /^\d{1,2} \w{3} 2026, \d{2}:\d{2}:\d{2} \(05:41:23 UTC\)$/
+    );
+  });
+
+  it('names exports after the scanned host and scan time, without the path or query', () => {
+    expect(exportFileStem(scan)).toBe('adyen-inspector-shop.merchant.example-8443-20261203-054123');
+    expect(reportTitle(scan)).toBe(
+      'Adyen Web Inspector report — shop.merchant.example:8443 — 2026-12-03'
+    );
+    expect(exportFileStem({ ...scan, pageUrl: 'not a URL' })).toBe(
+      'adyen-inspector-page-20261203-054123'
+    );
   });
 });

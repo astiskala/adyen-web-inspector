@@ -9,8 +9,10 @@ Adyen Web Inspector is a Chrome Manifest V3 extension that inspects `adyen-web` 
 - Infers SDK version, integration flavor and flow, environment, region, and visible script origin; unavailable signals remain unknown.
 - Runs browser-visible checks across SDK setup, callbacks, auth, risk, security, and third-party scripts.
 - Explains findings with remediation guidance and links to the Inspector rule that produced them.
-- Shows a health score with tiering (`excellent`, `issues`, `critical`); `info`, `notice`, and `skip` results do not affect the score.
-- Exports scan results as JSON and printable PDF reports.
+- Shows a health score with tiering (`excellent`, `incomplete`, `issues`, `critical`); `info`, `notice`, and `skip` results do not affect the score. The views label the tiers Healthy, Incomplete, Needs attention, and Critical.
+- Separates checks that do not apply from checks the scan could not verify, and never shows Healthy while any could not be verified.
+- Stamps every result with its scan time (to the second), page, and how much checkout configuration was captured; the DevTools panel shows what changed since the previous scan of the same page.
+- Exports scan results as JSON and printable PDF reports, redacted for sharing by default.
 
 ## Getting Started
 
@@ -46,12 +48,14 @@ pnpm build
 
 ## Using the extension
 
-1. Open a checkout page and click the extension icon. The passive badge detects mounted Adyen elements; click **Run scan** to inspect the current tab (or **Attempt scan** if detection missed it).
-2. The popup starts in **Essential** view. In **Settings**, choose **Detailed** for expandable fixes, implementation attributes, and scan time. The theme setting applies to the popup, panel, and report.
-3. Choose **Open full report** in the popup to see all findings, successful and skipped checks, network requests, and extracted config. Use **Export JSON** to download the data or **Export PDF** to open the browser's print dialog with the A4 layout.
-4. You can also run a scan, view the same results, and export directly from the **Adyen Inspector** panel in Chrome DevTools.
+1. Open a checkout page and click the extension icon. A neutral `•` badge means a mounted Adyen checkout was found and nothing has been checked yet; click **Run scan** to inspect the current tab (or **Attempt scan** if detection missed it). After a scan the badge shows the health score in the tier's colour, or `?` when the SDK is loaded but no active checkout was inspected.
+2. The popup starts in **Essential** view. In **Settings**, choose **Detailed** for expandable fixes and implementation attributes. Both views show which scan the result belongs to. The theme setting applies to the popup, panel, and report.
+3. Select a finding in the popup to open the full report at that finding, or choose **Open full report** to see all findings, successful checks, observations, checks that could not be verified or do not apply, network requests, response headers, and extracted config. Use **Export JSON** to download the data or **Export PDF** to open the browser's print dialog with the A4 layout.
+4. You can also run a scan, view the same results, and export directly from the **Adyen Inspector** panel in Chrome DevTools. Each finding there links to the tab that shows its evidence, and after a fix the **Overview** tab lists which findings the new scan resolved.
 
-The Inspector supports Adyen Web v6 or later. The Scan itself refuses inspection in both the popup and DevTools panel when a trusted version (metadata, analytics, script URL, or request URL) is earlier than v6. It also refuses when the legacy checkout `create()` API or a v5-shaped mounted tree is observed without a trusted version of v6 or later. Bundle-text versions are hints only and never gate inspection; unknown versions can still be scanned. Unsupported pages show an upgrade message instead of findings or export actions. Scans are snapshots of browser-visible signals, not proof of server-side settings or payment success. Findings marked for manual review require independent verification. Treat exported results as sensitive if the inspected page exposes sensitive URLs or configuration.
+Exports redact URL query values (the keys stay), the client key, analytics session IDs, and captured callback source. Tick **Include raw evidence** in the report or the panel to export the result as scanned.
+
+The Inspector supports Adyen Web v6 or later. The Scan itself refuses inspection in both the popup and DevTools panel when a trusted version (metadata, analytics, script URL, or request URL) is earlier than v6. It also refuses when the legacy checkout `create()` API or a v5-shaped mounted tree is observed without a trusted version of v6 or later. Bundle-text versions are hints only and never gate inspection; unknown versions can still be scanned. Unsupported pages show an upgrade message instead of findings or export actions. Scans are snapshots of browser-visible signals, not proof of server-side settings or payment success. A check that could not be verified is not a pass, and a pass shows only what its detail says. Findings marked for manual review require independent verification. Exports that include raw evidence can contain sensitive URLs, the client key, and merchant callback source; review them before sharing.
 
 ### Why did a check report this?
 

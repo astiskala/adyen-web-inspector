@@ -7,11 +7,11 @@ export const sdkMultiInit = defineCheck({
     'Warns when more than one distinct mounted checkout instance is observed. If the mount count is unavailable and interception recorded more than one initialization, asks for manual verification instead: a lifetime count can include SPA navigation and does not show concurrent mounts.',
   ],
   outcomes: { pass: true, notice: 'manual', warn: 'medium', skip: true },
-  run: (payload, { pass, notice, warn, skip }) => {
+  run: (payload, { pass, notice, warn, unverified }) => {
     const hasMountedCount = payload.page.componentMountCount !== undefined;
     const initCount = payload.page.componentMountCount ?? payload.page.checkoutInitCount;
     if (initCount === undefined || initCount === 0) {
-      return skip(
+      return unverified(
         'Initialization count check skipped.',
         'AdyenCheckout initialization not detected.'
       );

@@ -22,6 +22,12 @@
   font-size: 12px;
 }
 
+.note {
+  margin-bottom: 6px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
 .code {
   padding: 12px;
   border-radius: var(--radius);

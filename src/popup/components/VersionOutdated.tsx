@@ -24,8 +24,8 @@ export function VersionOutdated({ version }: VersionOutdatedProperties): JSX.Ele
       <strong>
         {version === null ? 'an Adyen Web version earlier than v6' : `Adyen Web v${version}`}
       </strong>
-      , which Adyen Web Inspector does not inspect. Version {MIN_SUPPORTED_MAJOR_VERSION} or later
-      is required for new features, security updates, and compliance.
+      . Adyen Web Inspector inspects version {MIN_SUPPORTED_MAJOR_VERSION} or later. See
+      Adyen&apos;s upgrade guide for what version {MIN_SUPPORTED_MAJOR_VERSION} changes.
     </EmptyState>
   );
 }

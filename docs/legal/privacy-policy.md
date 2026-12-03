@@ -18,7 +18,7 @@ When you run a scan, the extension may process:
 
 ## How data is used
 
-Processed data is used locally to generate scan findings, health scores, and reports. JSON exports include the full scan payload (including observed URLs, headers, and captured and inferred configuration fields); the printable report includes captured/inferred fields and observed network data. Review exports before sharing them.
+Processed data is used locally to generate scan findings, health scores, and reports. JSON exports include the full scan payload (including observed URLs, headers, and captured and inferred configuration fields); the printable report includes captured/inferred fields, observed network data, and the checkout document's response headers. By default, exports are redacted: URL query values and fragments, client keys, and analytics session IDs are masked, and captured callback source is left out. Choosing **Include raw evidence** exports those values as scanned. Review exports before sharing them.
 
 ## Network requests made by the extension
 
@@ -38,7 +38,7 @@ During a scan, the inspected tab's response headers and its Adyen checkout analy
 ## Storage and retention
 
 - Per-tab scan results and passive detection state are stored in `chrome.storage.session`; tab state is cleared on tab close or navigation start.
-- Opening a report temporarily places the scan result in `chrome.storage.session` for the report tab to retrieve and remove. If the report tab never loads, that handoff remains until extension session storage is cleared.
+- Opening a report temporarily places the scan result in `chrome.storage.session` for the report tab to retrieve and remove. If the report tab never loads, that handoff remains until extension session storage is cleared. The report tab keeps its own copy in its `sessionStorage`, so that reloading the tab shows the report again; that copy is removed when the tab closes.
 - The theme and popup detail level are saved locally by the extension. These preferences contain no scan data.
 - The latest npm version is cached in `chrome.storage.local` with a 24-hour refresh interval.
 

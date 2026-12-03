@@ -41,12 +41,15 @@ export const v6DeprecatedCallbacks = defineCheck({
     'Warns on observed `onValid`, `onOrderCreated`, `onShippingChange`, or `onShopperDetails` handlers. The finding lists which ones it saw and their replacements where applicable. Skips without usable config evidence.',
   ],
   outcomes: { pass: true, warn: 'medium', skip: true },
-  run: (payload, { pass, skip, warn }) => {
+  run: (payload, { pass, unverified, warn }) => {
     const found = findDeprecated(payload, DEPRECATED_CALLBACKS);
     if (found.length === 0) {
       return canVerifyAbsence(payload, DEPRECATED_CALLBACKS)
         ? pass('No deprecated event handlers detected.')
-        : skip('v6 deprecated callbacks check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+        : unverified(
+            'v6 deprecated callbacks check skipped.',
+            SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED
+          );
     }
 
     const { names, detail } = describeDeprecated(found);

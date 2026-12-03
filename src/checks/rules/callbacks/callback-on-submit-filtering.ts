@@ -1,6 +1,6 @@
 import { readOnSubmitSource } from '../../callback-source.js';
 import { defineCheck } from '../../define-check.js';
-import { callbackDocumentationUrl, SIGNAL_LIST, unavailableSourceReason } from './shared.js';
+import { callbackDocumentationUrl, SIGNAL_LIST, sourceUnavailable } from './shared.js';
 
 const NOTICE_TITLE = 'Verify that onSubmit handles every payment method and action code.';
 const REMEDIATION =
@@ -13,10 +13,11 @@ export const callbackOnSubmitFiltering = defineCheck({
     'Warns when captured source appears to branch by payment method or action code before submission without a clear catch-all. Truncated source or a visible v6 actions pattern without obvious filtering can still require manual verification. Skips when it has no applicable source.',
   ],
   outcomes: { info: true, notice: 'manual', warn: 'medium', skip: true },
-  run: (payload, { attributes, skip, warn, notice, info }) => {
+  run: (payload, context) => {
+    const { attributes, warn, notice, info } = context;
     const onSubmit = readOnSubmitSource(payload, attributes.flow.value);
     if (onSubmit.status === 'unavailable') {
-      return skip('onSubmit filtering check skipped.', unavailableSourceReason(onSubmit));
+      return sourceUnavailable(onSubmit, 'onSubmit filtering check skipped.', context);
     }
     if (onSubmit.truncated) {
       return notice({

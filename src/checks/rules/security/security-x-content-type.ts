@@ -15,10 +15,10 @@ export const securityXContentType = defineCheck({
     'Gives a low-impact notice if the first `X-Content-Type-Options` value is not `nosniff` (case-insensitive), including when the header is absent. Skips if headers are unavailable.',
   ],
   outcomes: { pass: true, notice: 'low', skip: true },
-  run: (payload, { pass, notice, skip }) => {
+  run: (payload, { pass, notice, unverified }) => {
     const header = readDocumentHeader(payload, 'X-Content-Type-Options');
     if (header.state === 'unavailable') {
-      return skip('X-Content-Type-Options check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
+      return unverified('X-Content-Type-Options check skipped.', SKIP_REASONS.HEADERS_UNAVAILABLE);
     }
     return NOSNIFF_FIRST_VALUE.test(headerValue(header) ?? '')
       ? pass('X-Content-Type-Options: nosniff is set.')

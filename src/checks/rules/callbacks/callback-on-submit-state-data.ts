@@ -1,6 +1,6 @@
 import { readOnSubmitSource } from '../../callback-source.js';
 import { defineCheck } from '../../define-check.js';
-import { makePaymentDocumentationUrl, SIGNAL_LIST, unavailableSourceReason } from './shared.js';
+import { makePaymentDocumentationUrl, SIGNAL_LIST, sourceUnavailable } from './shared.js';
 
 const REMEDIATION =
   'On your server, copy only expected state.data fields into /payments and check paymentMethod.type against the methods you offer. Take amount, reference, merchantAccount, and returnUrl from your server’s order record. If clientStateDataIndicator reaches Adyen, review the allowlist; removing the flag alone fixes nothing. In test, add a harmless extra field to state.data, make a test payment, and check the Adyen API logs to see if it arrived.';
@@ -14,10 +14,11 @@ export const callbackOnSubmitStateData = defineCheck({
     'The rule also checks `shopperReference`, `shopperInteraction`, `recurringProcessingModel`, `authenticationData`, `splits`, `additionalData`, `metadata`, `lineItems`, and `captureDelayHours`. It does not flag `channel`, `countryCode`, or `store` beside `state.data`, or nested SDK fields such as `bankAccount.countryCode`.',
   ],
   outcomes: { info: true, notice: 'manual', warn: 'medium', skip: true },
-  run: (payload, { attributes, skip, warn, notice, info }) => {
+  run: (payload, context) => {
+    const { attributes, warn, notice, info } = context;
     const onSubmit = readOnSubmitSource(payload, attributes.flow.value);
     if (onSubmit.status === 'unavailable') {
-      return skip('onSubmit state.data handling check skipped.', unavailableSourceReason(onSubmit));
+      return sourceUnavailable(onSubmit, 'onSubmit state.data handling check skipped.', context);
     }
 
     const { kind, serverFields } = onSubmit.stateData;

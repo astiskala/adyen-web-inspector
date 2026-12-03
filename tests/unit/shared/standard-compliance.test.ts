@@ -18,7 +18,7 @@ function assess(payload: ScanPayload): ReturnType<typeof computeStandardComplian
 }
 
 describe('computeStandardCompliance', () => {
-  it('returns aligned when minimum version, Sessions flow, and Drop-in are detected', () => {
+  it('is met when minimum version, Sessions flow, and Drop-in are detected', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({
         observedConfig: {
@@ -31,8 +31,7 @@ describe('computeStandardCompliance', () => {
 
     const result = assess(payload);
 
-    expect(result.compliant).toBe(true);
-    expect(result.reasons).toEqual([]);
+    expect(result).toEqual({ status: 'met', reasons: [] });
   });
 
   it('accepts a newer version without requiring the exact latest release', () => {
@@ -48,10 +47,10 @@ describe('computeStandardCompliance', () => {
 
     const result = assess(payload);
 
-    expect(result.compliant).toBe(true);
+    expect(result.status).toBe('met');
   });
 
-  it('returns not aligned when the version is below the documented minimum', () => {
+  it('is not met when the version is below the documented minimum', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({
         observedConfig: {
@@ -64,11 +63,13 @@ describe('computeStandardCompliance', () => {
 
     const result = assess(payload);
 
-    expect(result.compliant).toBe(false);
-    expect(result.reasons).toContain('Web Drop-in 6.30.0 or later is required.');
+    expect(result).toEqual({
+      status: 'not-met',
+      reasons: ['Web Drop-in 6.30.0 or later is required.'],
+    });
   });
 
-  it('returns not aligned when not using Sessions flow', () => {
+  it('does not apply to an Advanced flow integration', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({
         observedConfig: { captured: makeCapturedCheckoutConfig() },
@@ -79,11 +80,13 @@ describe('computeStandardCompliance', () => {
 
     const result = assess(payload);
 
-    expect(result.compliant).toBe(false);
-    expect(result.reasons).toContain('Not using Sessions flow.');
+    expect(result).toEqual({
+      status: 'not-applicable',
+      reasons: ['This integration uses Advanced flow, not Sessions flow.'],
+    });
   });
 
-  it('returns not aligned when not using Drop-in', () => {
+  it('does not apply to a Components integration', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({
         observedConfig: {
@@ -96,11 +99,13 @@ describe('computeStandardCompliance', () => {
 
     const result = assess(payload);
 
-    expect(result.compliant).toBe(false);
-    expect(result.reasons).toContain('Not using Drop-in.');
+    expect(result).toEqual({
+      status: 'not-applicable',
+      reasons: ['This integration uses Components, not Drop-in.'],
+    });
   });
 
-  it('returns all three reasons when none of the criteria are met', () => {
+  it('names every difference, not the version, when the integration is another kind', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({
         observedConfig: { captured: makeCapturedCheckoutConfig() },
@@ -111,14 +116,16 @@ describe('computeStandardCompliance', () => {
 
     const result = assess(payload);
 
-    expect(result.compliant).toBe(false);
-    expect(result.reasons).toHaveLength(3);
-    expect(result.reasons).toContain('Web Drop-in 6.30.0 or later is required.');
-    expect(result.reasons).toContain('Not using Sessions flow.');
-    expect(result.reasons).toContain('Not using Drop-in.');
+    expect(result).toEqual({
+      status: 'not-applicable',
+      reasons: [
+        'This integration uses Advanced flow, not Sessions flow.',
+        'This integration uses Components, not Drop-in.',
+      ],
+    });
   });
 
-  it('returns not aligned when the SDK version cannot be verified', () => {
+  it('is unknown, not unmet, when the SDK version cannot be verified', () => {
     const payload = makeScanPayload({
       page: makeCheckoutPage({
         observedConfig: {
@@ -131,8 +138,10 @@ describe('computeStandardCompliance', () => {
 
     const result = assess(payload);
 
-    expect(result.compliant).toBe(false);
-    expect(result.reasons).toContain('Web Drop-in 6.30.0 or later could not be verified.');
+    expect(result).toEqual({
+      status: 'unknown',
+      reasons: ['Web Drop-in 6.30.0 or later could not be verified.'],
+    });
   });
 
   it('detects Drop-in from DOM presence when analytics not available', () => {
@@ -148,6 +157,32 @@ describe('computeStandardCompliance', () => {
 
     const result = assess(payload);
 
-    expect(result.compliant).toBe(true);
+    expect(result.status).toBe('met');
+  });
+
+  it('is unknown when neither the flow nor the flavor could be confirmed', () => {
+    const result = assess(
+      makeScanPayload({ versionInfo: makeVersionInfo({ detected: '6.30.0' }) })
+    );
+
+    expect(result).toEqual({
+      status: 'unknown',
+      reasons: ['Sessions flow could not be confirmed.', 'Drop-in could not be confirmed.'],
+    });
+  });
+
+  it('is not met below the minimum version, and still names what could not be confirmed', () => {
+    const result = assess(
+      makeScanPayload({ versionInfo: makeVersionInfo({ detected: '6.29.0' }) })
+    );
+
+    expect(result).toEqual({
+      status: 'not-met',
+      reasons: [
+        'Web Drop-in 6.30.0 or later is required.',
+        'Sessions flow could not be confirmed.',
+        'Drop-in could not be confirmed.',
+      ],
+    });
   });
 });

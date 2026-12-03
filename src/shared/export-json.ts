@@ -4,6 +4,10 @@ import type { ScanResult } from './types.js';
 
 interface JsonExportData extends ReportExportData {
   readonly exportedAt: string;
+  /**
+  True when the result was redacted for sharing before it was exported.
+  */
+  readonly redacted: boolean;
   readonly reportMetadata: {
     readonly inspectedUrl: string;
     readonly scannedAt: string;
@@ -19,17 +23,20 @@ interface JsonExportData extends ReportExportData {
 }
 
 /**
-Builds the JSON export payload from the same report sections used by the PDF export.
+Builds the JSON export payload from the same report sections used by the PDF
+export. `isRedacted` records whether the caller passed a result redacted for sharing.
 */
 export function buildJsonExport(
   result: ScanResult,
   metadata: ReportMetadata,
-  exportedAt: string
+  exportedAt: string,
+  isRedacted: boolean
 ): JsonExportData {
   const reportData = buildReportExportData(result);
 
   return {
     exportedAt,
+    redacted: isRedacted,
     reportMetadata: {
       inspectedUrl: result.pageUrl,
       scannedAt: result.scannedAt,

@@ -16,10 +16,13 @@ export const callbackOnPaymentFailed = defineCheck({
   ],
   outcomes: { pass: true, notice: 'low', warn: 'medium', fail: true, skip: true },
   run: (payload, context) => {
-    const { attributes, fail, skip, warn } = context;
+    const { attributes, fail, unverified, warn } = context;
     const evidence = readCallback(payload, 'onPaymentFailed');
     if (isConfigMissing(evidence)) {
-      return skip('onPaymentFailed check skipped.', SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED);
+      return unverified(
+        'onPaymentFailed check skipped.',
+        SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED
+      );
     }
 
     const flow = attributes.flow.value === 'sessions' ? 'sessions' : 'advanced';

@@ -10,7 +10,7 @@ export const walletGooglePayScript = defineCheck({
     'Fails on an observed CSP block of `pay.js` in a Google Pay frame. Other observed load errors need manual review. Passes only if all observed Google Pay frames report it loaded; an unobserved load is not a failure.',
   ],
   outcomes: { pass: true, notice: 'manual', fail: true, skip: true },
-  run: (payload, { pass, fail, skip, notice }) => {
+  run: (payload, { pass, fail, skip, unverified, notice }) => {
     const frames = walletFrames(payload, 'googlepay');
     if (frames.length === 0) return skip(SKIPPED, WALLET_NOT_OBSERVED);
     if (frames.some(({ googlePayScript }) => googlePayScript === 'blocked')) {
@@ -33,6 +33,9 @@ export const walletGooglePayScript = defineCheck({
     }
     return frames.every(({ googlePayScript }) => googlePayScript === 'loaded')
       ? pass('Google Pay script loaded.')
-      : skip(SKIPPED, 'No result was observed for the Google Pay script load in a wallet frame.');
+      : unverified(
+          SKIPPED,
+          'No result was observed for the Google Pay script load in a wallet frame.'
+        );
   },
 });

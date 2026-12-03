@@ -3,6 +3,8 @@ import { SKIP_REASONS } from '../../constants.js';
 import { defineCheck } from '../../define-check.js';
 import { hasOnlyBuiltInPayButtons } from '../../pay-button.js';
 
+const SKIPPED = 'Multiple submissions check skipped.';
+
 export const callbackMultipleSubmissions = defineCheck({
   id: 'callback-multiple-submissions',
   category: 'callbacks',
@@ -10,15 +12,12 @@ export const callbackMultipleSubmissions = defineCheck({
     'Asks for manual verification if the scan sees no possible guard in applicable `onSubmit` or Sessions `beforeSubmit` source and cannot confirm that all rendered components show their own pay buttons. A possible guard or built-in buttons only is informational. If you also submit from a custom button, verify it stays disabled during submission.',
   ],
   outcomes: { info: true, notice: 'manual', skip: true },
-  run: (payload, { attributes, skip, info, notice }) => {
+  run: (payload, { attributes, skip, unverified, info, notice }) => {
     const guard = readSubmissionGuard(payload, attributes.flow.value);
     if (guard.status === 'unavailable') {
-      return skip(
-        'Multiple submissions check skipped.',
-        guard.reason === 'no-config'
-          ? SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED
-          : 'Callback source not available.'
-      );
+      return guard.reason === 'no-config'
+        ? unverified(SKIPPED, SKIP_REASONS.CHECKOUT_CONFIG_NOT_DETECTED)
+        : skip(SKIPPED, 'Callback source not available.');
     }
 
     if (guard.guarded) {

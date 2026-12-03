@@ -103,15 +103,18 @@ describe('repository documentation', () => {
       .matchAll(/`([^`]+)`/g)
       .map((match) => match[1])
       .toArray();
-    const actual = (['pass', 'warn', 'fail'] as const).map((severity) => {
-      const check: CheckResult = {
-        id: 'sdk-detected',
-        category: 'sdk-identity',
-        severity,
-        title: 'Example',
-      };
-      return calculateHealthScore([check]).tier;
-    });
+    const example: CheckResult = {
+      id: 'sdk-detected',
+      category: 'sdk-identity',
+      severity: 'pass',
+      title: 'Example',
+    };
+    const actual = [
+      example,
+      { ...example, severity: 'skip' as const, unverified: true as const },
+      { ...example, severity: 'warn' as const },
+      { ...example, severity: 'fail' as const },
+    ].map((check) => calculateHealthScore([check]).tier);
 
     expect(documented).toEqual(actual);
   });

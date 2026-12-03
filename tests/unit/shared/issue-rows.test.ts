@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { groupIssuesByImpact, type IssueRow } from '../../../src/shared/export-report';
+import { groupIssues, listIssues, type IssueRow } from '../../../src/shared/export-report';
 import type { CheckId, CheckResult, Severity } from '../../../src/shared/types';
 
 /**
-Issue rows in the order every flat view lists them: impact, severity, then title.
+Issue rows in the order every flat view lists them: status, impact, severity, then title.
 */
 function buildIssueRows(checks: readonly CheckResult[]): IssueRow[] {
-  return groupIssuesByImpact(checks).flatMap((group) => group.issues);
+  return listIssues(checks);
 }
 
 const ADYEN_WEB_BEST_PRACTICES_DOC = 'https://docs.adyen.com/online-payments/web-best-practices/';
@@ -85,14 +85,51 @@ describe('issue rows', () => {
       id: 'auth-country-code',
       category: 'auth',
       severity: 'fail',
+      status: 'fail',
       title: 'Country code missing',
       impact: 'High impact',
       impactLevel: 'high',
       detail: 'No countryCode in config',
+      observed: null,
       remediation:
         'Update your AdyenCheckout configuration. Example: AdyenCheckout({ countryCode: "US" })',
       docsUrl: 'https://docs.adyen.com/country-code',
+      owner: 'Frontend developers, with an Adyen Customer Area admin for credentials',
     });
+  });
+
+  it('carries the observed value and names an owner from the category', () => {
+    const row = first(
+      buildIssueRows([
+        makeCheck('security-https', 'fail', {
+          category: 'security',
+          observed: 'Page protocol "http:"',
+        }),
+      ])
+    );
+
+    expect(row.observed).toBe('Page protocol "http:"');
+    expect(row.owner).toBe('Web platform or infrastructure team');
+  });
+
+  it('groups by status, splitting notices into what to verify and what to improve', () => {
+    const groups = groupIssues([
+      makeCheck('styling-css-custom-props', 'notice', { impact: 'low' }),
+      makeCheck('callback-multiple-submissions', 'notice', { category: 'callbacks' }),
+      makeCheck('auth-locale', 'warn'),
+      makeCheck('auth-country-code', 'fail'),
+      makeCheck('sdk-detected', 'pass'),
+    ]);
+
+    expect(groups.map(({ status, label, issues }) => [status, label, issues.length])).toEqual([
+      ['fail', 'Fail', 1],
+      ['warn', 'Warning', 1],
+      ['verify', 'Verify manually', 1],
+      ['improve', 'Improve', 1],
+    ]);
+    expect(groupIssues([makeCheck('auth-locale', 'warn')]).map(({ status }) => status)).toEqual([
+      'warn',
+    ]);
   });
 
   it('sets detail to null when check has no detail', () => {
@@ -177,7 +214,7 @@ describe('issue rows', () => {
   });
 
   describe('sorting', () => {
-    it('sorts by impact rank: high before medium before low before manual', () => {
+    it('lists fails, then warnings, then what to verify, then what to improve', () => {
       const checks = [
         makeCheck('callback-multiple-submissions', 'notice', {
           category: 'callbacks',
@@ -193,7 +230,7 @@ describe('issue rows', () => {
 
       const rows = buildIssueRows(checks);
 
-      expect(rows.map((r) => r.impactLevel)).toEqual(['high', 'medium', 'low', 'manual']);
+      expect(rows.map((r) => r.impactLevel)).toEqual(['high', 'medium', 'manual', 'low']);
     });
 
     it('sorts by severity within the same impact level', () => {
@@ -277,10 +314,10 @@ describe('issue rows', () => {
         // medium: warns (alphabetical)
         'Completed callback warn',
         'Locale warn',
-        // low: notices
-        'Styling notice',
-        // manual: notices
+        // verify manually
         'Manual notice',
+        // improve
+        'Styling notice',
       ]);
     });
   });

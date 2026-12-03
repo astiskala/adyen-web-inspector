@@ -15,6 +15,8 @@ See [AGENTS.md](./AGENTS.md) for full project conventions, architecture, and cod
 - Read Adyen URLs through `readAdyenEndpoint()` (`shared/adyen-endpoint.ts`) and checkout activity through `shared/checkout-signals.ts`; don't match Adyen hosts or checkout selectors elsewhere.
 - The Scan runs through the `ScanBrowser` port, which reports raw network traffic; test it with `createFakeScanBrowser()`, not Chrome mocks. Per-tab state, the badge, and the Scan lifecycle live in `tab-state.ts` behind its own port (`createFakeTabStateBrowser()` in tests), and every change publishes the tab's snapshot; the popup and panel follow it through a `TabStateClient` (`connectTabStateClient()` in tests).
 - Views render issue rows from the finding projection (`shared/export-report.ts`) and read `ScanResult.attributes`; they may not import `shared/results.ts`, the implementation-attribute rules, or storage keys (lint-enforced).
+- A rule skips with `skip()` when it does not apply and with `unverified()` when the scan lacked the evidence; views count unverified checks and never show Healthy or green for them. Pass titles state only what the evidence shows.
+- Exports go through `shared/report-export.ts` and are redacted by `redactScanResult()` unless the user includes raw evidence. Every view of a result shows `ScanStamp`.
 - New captured checkout options go in `readCheckoutOptions()` (`src/shared/checkout-config-schema.ts`).
 - Module boundaries and the seams in AGENTS.md → Key Seams are enforced by dependency-cruiser. `shared/` imports nothing outside `shared/`.
 - `knip` enforces no unused exports (including exports used only by tests, via `knip --production`) — remove dead code, don't suppress.

@@ -18,12 +18,12 @@ export const securityCspImgSource = defineCheck({
   ],
   outcomes: { pass: true, warn: 'low', skip: true },
   run: (payload, context) => {
-    const { attributes, pass, skip, warn } = context;
+    const { attributes, pass, unverified, warn } = context;
     const policy = readPagePolicy(payload);
     if (policy.status !== 'enforced') return skipUnenforced(policy, SKIPPED, context);
 
     const blocked = blockedAdyenWebRequests('img-src', policy, payload, attributes);
-    if (blocked === null) return skip(SKIPPED, ADYEN_WEB_ENVIRONMENT_UNKNOWN);
+    if (blocked === null) return unverified(SKIPPED, ADYEN_WEB_ENVIRONMENT_UNKNOWN);
     return blocked.length === 0
       ? pass('CSP img-src allows Adyen payment method logos.')
       : warn({

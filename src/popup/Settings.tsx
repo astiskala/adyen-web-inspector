@@ -12,11 +12,11 @@ const THEMES = [
 ] as const;
 
 const DETAIL_LEVELS = [
-  { detailed: false, label: 'Essential', description: 'Score and checks only.' },
+  { detailed: false, label: 'Essential', description: 'Health and findings only.' },
   {
     detailed: true,
     label: 'Detailed',
-    description: 'Adds scan time, fixes, implementation details and the criteria explainer.',
+    description: 'Adds fixes, implementation details and the criteria explainer.',
   },
 ] as const;
 
