@@ -250,11 +250,16 @@ function PanelToolbar({
   const [isRaw, setIsRaw] = useState(false);
   const scanIcon = result === null ? 'scan' : 'retry';
 
-  function printReport(scanResult: ScanResult): void {
-    onReportFailed(false);
-    void openReport(scanResult, chromeReportBrowser, { print: true, raw: isRaw }).catch(() => {
-      onReportFailed(true);
-    });
+  function reportAction(mode: 'view' | 'print'): (() => void) | undefined {
+    if (result === null) return undefined;
+    return () => {
+      onReportFailed(false);
+      void openReport(result, chromeReportBrowser, { print: mode === 'print', raw: isRaw }).catch(
+        () => {
+          onReportFailed(true);
+        }
+      );
+    };
   }
 
   return (
@@ -263,6 +268,9 @@ function PanelToolbar({
         <button class="btn btnPrimary" onClick={onScan} disabled={scanning}>
           <InspectorIcon name={scanning ? 'spinner' : scanIcon} />
           {scanButtonLabel({ scanning, result })}
+        </button>
+        <button class="btn" onClick={reportAction('view')} disabled={result === null}>
+          Open full report <InspectorIcon name="external" />
         </button>
         <button
           class="btn"
@@ -277,17 +285,7 @@ function PanelToolbar({
         >
           <InspectorIcon name="download" /> Export JSON
         </button>
-        <button
-          class="btn"
-          onClick={
-            result === null
-              ? undefined
-              : (): void => {
-                  printReport(result);
-                }
-          }
-          disabled={result === null}
-        >
+        <button class="btn" onClick={reportAction('print')} disabled={result === null}>
           <InspectorIcon name="download" /> Export PDF
         </button>
         <label class={s('rawToggle')}>
@@ -389,6 +387,7 @@ export function Panel(): JSX.Element {
         })}
       </div>
       <div
+        key={activeTab}
         class={s('tabPanel')}
         role="tabpanel"
         id="tab-panel"
