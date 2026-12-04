@@ -78,9 +78,13 @@ The [check catalog](docs/architecture/check-catalog.md) explains the evidence an
 If you have a JSON export, look up its `id` in the same catalog.
 For remediation guidance, select **Read Adyen documentation** in a finding (**Read documentation** when the guidance is not from Adyen).
 
-**Wallet diagnostics.** The scan checks for browser blockers only where it observes Apple Pay or Google Pay component creation or a wallet-specific Adyen analytics event in the same frame. An unused wallet in the API payment methods response does not count. If no wallet is observed, those checks do not affect the health score. Missing buttons, shopper eligibility, and merchant registration are not automatically graded.
+**Errors Adyen Web reports.** The scan lists what Adyen Web itself reported going wrong since the page loaded: an Adyen Web error (such as `IMPLEMENTATION_ERROR`) that the page left uncaught or that a call into the SDK threw, error events in its analytics requests, and payment method scripts it gave up loading. The extension does not read the console: an error the page catches from a bundled SDK, or handles in `onError` without Adyen Web reporting it in analytics, is not seen, and neither are console warnings.
 
-Open **Wallets** in the DevTools panel to check an Apple Pay association file without running a scan. Enter the exact registered hostname (which can be the checkout iframe's hostname) and choose the certificate setup. The check makes a credential-free HTTPS request without following redirects; for Adyen's live certificate it also compares bytes with Adyen's reference. This does not test reachability from Apple, TLS cipher support, registration, or payment success. No merchant hostname is sent to a TLS testing service.
+**Wallet diagnostics.** The scan checks for browser blockers only where it observes Apple Pay or Google Pay component creation or a wallet-specific Adyen analytics event in the same frame. An unused wallet in the API payment methods response does not count. If no wallet is observed, those checks do not affect the health score. Besides the browser context and the wallet's script, it reports any Content Security Policy directive that blocked a request to the wallet's own host. A wallet the page created that is not shown is reported as an observation, with what the scan saw that can explain it; it is not graded, and neither are shopper eligibility and merchant registration.
+
+Where a scan observes Apple Pay that needs the Apple Pay domain association file (on live, or in any environment when Apple Pay sets `onValidateMerchant` for the merchant's own certificate), it also requests the file from the hostname Apple Pay most likely validates with (Apple Pay's `domainName` option, else the hostname of the frame that runs Apple Pay), without credentials and without following redirects, and warns when the file is not served as the certificate requires. Adyen's file is compared with Adyen's public reference file. Which hostnames are registered is not visible to a browser, so the warning is a suspicion to check, not a verdict.
+
+**Wallets** in the DevTools panel shows what the last scan observed of each wallet, frame by frame (browser context, script, button, policy blocks, errors, and the Apple Pay domain file), with the results of the wallet checks. It also checks the Apple Pay association file of another hostname, or of one without running a scan. Enter the exact registered hostname (which can be the checkout iframe's hostname) and choose the certificate setup. After a scan, the hostname is filled in with the scan's best guess, which you can change: Apple Pay's `domainName` option, else the hostname of the frame where the scan observed Apple Pay (the one Adyen Web sends when it requests the Apple Pay session), else the scanned page's. The merchant's own certificate is preselected when Apple Pay sets `onValidateMerchant`. Registration itself is not visible to a browser, so the suggestion can be wrong. The check makes a credential-free HTTPS request without following redirects; for Adyen's live certificate it also compares bytes with Adyen's reference. This does not test reachability from Apple, TLS cipher support, registration, or payment success. No merchant hostname is sent to a TLS testing service.
 
 ### Known limitations
 
@@ -146,9 +150,11 @@ The scan runs every browser operation through the `ScanBrowser` port, so steps 1
 
 ## Additional Docs
 
+- Architecture reference, with every runtime component and seam: [docs/architecture/architecture.md](docs/architecture/architecture.md)
 - Check catalog and rule logic: [docs/architecture/check-catalog.md](docs/architecture/check-catalog.md)
 - How to read a rule's source: [src/checks/README.md](src/checks/README.md)
 - Contributor workflow: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Guidance for coding agents: [AGENTS.md](AGENTS.md), with the domain terms in [CONTEXT.md](CONTEXT.md)
 - Security policy: [SECURITY.md](SECURITY.md)
 - Privacy policy: [docs/legal/privacy-policy.md](docs/legal/privacy-policy.md)
 

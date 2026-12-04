@@ -99,7 +99,7 @@ Husky + lint-staged automatically run:
 
 ## Architecture Rules
 
-Module boundaries are enforced by [dependency-cruiser](https://github.com/sverweij/dependency-cruiser):
+The [architecture reference](docs/architecture/architecture.md) describes every runtime component and seam, with the gate that enforces each. Module boundaries are enforced by [dependency-cruiser](https://github.com/sverweij/dependency-cruiser):
 
 - `popup/` cannot import from `background/` or `devtools/`
 - `devtools/` cannot import from `background/` or `content/`

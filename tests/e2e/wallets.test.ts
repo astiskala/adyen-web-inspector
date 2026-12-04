@@ -45,7 +45,9 @@ test('unused wallets in the API response: even a blocked Google script adds no i
   );
   const result = await scanFixture(context, extensionId, 'wallets-no-wallets.html');
   const walletChecks = result.checks.filter(({ id }) => id.startsWith('wallet-'));
-  expect(walletChecks.map(({ severity }) => severity)).toEqual(['skip', 'skip', 'skip']);
+  expect(walletChecks.map(({ severity }) => severity)).toEqual(
+    Array.from({ length: 8 }, () => 'skip')
+  );
   expect(result.health).toEqual(
     calculateHealthScore(result.checks.filter(({ id }) => !id.startsWith('wallet-')))
   );
@@ -103,6 +105,117 @@ test('an authorized iframe can load Google Pay without requiring Apple Pay', asy
   expect(requireCheck(result, 'wallet-apple-pay-context').severity).toBe('skip');
   expect(requireCheck(result, 'wallet-google-pay-context').severity).toBe('pass');
   expect(requireCheck(result, 'wallet-google-pay-script').severity).toBe('pass');
+});
+
+test('a scan reports an uncaught Adyen Web error, a blocked wallet frame, and a wallet that is not shown', async ({
+  context,
+  extensionId,
+}) => {
+  await context.route('**/wallets-errors.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html>
+        <meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
+        <div class="adyen-checkout__dropin"></div>
+        <div class="adyen-checkout__paywithgoogle"><button></button></div>
+        <script>
+          globalThis.AdyenWebMetadata = {version: '6.31.0', bundleType: 'umd', variants: ['dropin']};
+          globalThis.AdyenCheckout = () => ({});
+          globalThis.AdyenWeb = {ApplePay: class {}, GooglePay: class {}};
+          const checkout = globalThis.AdyenCheckout({environment: 'test'});
+          new globalThis.AdyenWeb.ApplePay(checkout);
+          new globalThis.AdyenWeb.GooglePay(checkout);
+          const frame = document.createElement('iframe');
+          frame.src = 'https://pay.google.com/gp/p/ui/payframe';
+          document.body.append(frame);
+          const error = new Error('Apple Pay - Missing configuration.merchantId');
+          error.name = 'IMPLEMENTATION_ERROR';
+          throw error;
+        </script>`,
+    })
+  );
+  const result = await scanFixture(context, extensionId, 'wallets-errors.html');
+  expect(requireCheck(result, 'sdk-errors')).toMatchObject({
+    severity: 'warn',
+    observed: 'IMPLEMENTATION_ERROR: Apple Pay - Missing configuration.merchantId',
+  });
+  expect(requireCheck(result, 'wallet-csp-blocked')).toMatchObject({
+    severity: 'fail',
+    observed: 'Google Pay: frame-src',
+  });
+  expect(requireCheck(result, 'wallet-button-shown')).toMatchObject({
+    severity: 'info',
+    title: 'Apple Pay was created but is not shown in the page.',
+  });
+});
+
+test('a live scan checks the Apple Pay association file on the hostname of the frame that runs Apple Pay', async ({
+  context,
+  extensionId,
+}) => {
+  const requests: string[] = [];
+  await context.route(`https://*.example.com${ASSOCIATION}`, (route) => {
+    requests.push(route.request().url());
+    return route.fulfill({ contentType: 'text/plain', body: 'association\n' });
+  });
+  await context.route(REFERENCE, (route) => {
+    requests.push(route.request().url());
+    return route.fulfill({ contentType: 'text/plain', body: 'association\n' });
+  });
+  await context.route(CHILD, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: checkout(['applepay'], false, ['ApplePay']).replace(
+        "environment: 'test'",
+        "environment: 'live'"
+      ),
+    })
+  );
+  await context.route('**/wallets-live.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<iframe src="${CHILD}" allow="payment"></iframe>`,
+    })
+  );
+
+  const result = await scanFixture(context, extensionId, 'wallets-live.html');
+  expect(requireCheck(result, 'wallet-apple-pay-domain')).toMatchObject({
+    severity: 'pass',
+    title: 'Apple Pay domain association file is served on payments.example.com.',
+  });
+  expect(requests).toEqual([`https://payments.example.com${ASSOCIATION}`, REFERENCE]);
+});
+
+test('Wallets tab suggests the hostname of the frame where a scan observes Apple Pay, without a request', async ({
+  context,
+  extensionId,
+}) => {
+  const requests: string[] = [];
+  await context.route(`https://*.example.com${ASSOCIATION}`, (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await context.route(CHILD, (route) =>
+    route.fulfill({ contentType: 'text/html', body: checkout(['applepay'], false, ['ApplePay']) })
+  );
+  await context.route('**/wallets-suggested.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<iframe src="${CHILD}" allow="payment"></iframe>`,
+    })
+  );
+
+  const page = await openFixture(context, 'wallets-suggested.html');
+  const panel = await openDevtoolsPanelFor(context, extensionId, page);
+  await panel.getByRole('tab', { name: 'Wallets' }).click();
+  const hostname = panel.getByRole('textbox', { name: 'Registered hostname' });
+  await expect(hostname).toHaveValue('');
+  await panel.getByRole('button', { name: 'Run scan' }).click();
+  await expect(hostname).toHaveValue('payments.example.com');
+  await expect(panel.getByRole('tabpanel')).toContainText(
+    'a best guess from the last scan, taken from the checkout iframe that runs Apple Pay'
+  );
+  expect(requests).toEqual([]);
 });
 
 test('Wallets tab probes only on submit and does not follow an Apple Pay file redirect', async ({

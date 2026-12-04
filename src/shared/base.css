@@ -211,6 +211,12 @@ pre,
   font-weight: 600;
 }
 
+.dataGrid caption {
+  padding: 8px 0 4px;
+  font-weight: 600;
+  text-align: left;
+}
+
 .dataGrid tr:last-child td {
   border-bottom: 0;
 }

@@ -4,7 +4,7 @@ import type {
   ObservedNetwork,
   ScanBrowser,
 } from '../../src/background/scan-browser';
-import type { CapturedHeader, PageExtractResult } from '../../src/shared/types';
+import type { CapturedHeader, FileProbe, PageExtractResult } from '../../src/shared/types';
 
 export interface FakeScanBrowserOptions {
   /**
@@ -20,6 +20,10 @@ export interface FakeScanBrowserOptions {
   Script text served by URL; other scripts are unavailable.
   */
   readonly scriptTexts?: Readonly<Record<string, string>>;
+  /**
+  What a probe of each file URL returns; other files are unavailable.
+  */
+  readonly files?: Readonly<Record<string, FileProbe>>;
   readonly release?: AdyenWebReleaseInfo | null;
   readonly tabLoadError?: Error;
   readonly startTime?: number;
@@ -80,6 +84,10 @@ export function createFakeScanBrowser(options: FakeScanBrowserOptions = {}): Fak
     fetchScriptText: async (url) => {
       browser.calls.push(`fetchScriptText:${url}`);
       return options.scriptTexts?.[url] ?? null;
+    },
+    probeFile: async (url) => {
+      browser.calls.push(`probeFile:${url}`);
+      return options.files?.[url] ?? { status: 'unavailable' };
     },
     getReleaseInfo: async () => {
       browser.calls.push('getReleaseInfo');

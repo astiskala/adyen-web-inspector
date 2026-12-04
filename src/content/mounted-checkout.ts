@@ -145,6 +145,8 @@ const MERCHANT_COMPONENT_KEYS = [
   ...CALLBACK_KEYS,
   ...DEPRECATED_CALLBACK_KEYS,
   'installmentOptions',
+  'domainName',
+  'onValidateMerchant',
 ] as const;
 
 /**

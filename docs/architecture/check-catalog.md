@@ -49,7 +49,8 @@ opens this catalog on `main`; for a specific release, switch to its `vX.Y.Z` tag
 - [Auth](#auth): client keys, country, and locale.
 - [Callbacks](#callbacks): flow, payment handlers, submitted data, and pay buttons.
 - [Risk](#risk): device fingerprinting and cardholder name.
-- [Security](#security): HTTPS, integrity attributes, headers, CSP, and wallets.
+- [Security](#security): HTTPS, integrity attributes, headers, and CSP.
+- [Wallets](#wallets): Apple Pay and Google Pay browser context, scripts, CSP, domain file, and buttons.
 - [Third-party](#third-party): external scripts and consent loading.
 
 ## How to read a result
@@ -124,6 +125,14 @@ Warns when an active Adyen checkout explicitly sets `analytics.enabled: false`. 
 Warns when more than one distinct mounted checkout instance is observed. If the mount count is unavailable and interception recorded more than one initialization, asks for manual verification instead: a lifetime count can include SPA navigation and does not show concurrent mounts.
 
 **Outcomes:** `pass`, `notice` (manual), `warn` (confirmed), `skip` · [Source](../../src/checks/rules/sdk-identity/sdk-multi-init.ts) · [Tests](../../tests/unit/checks/rules/sdk-identity/sdk-multi-init.test.ts)
+
+### sdk-errors
+
+Warns when Adyen Web itself reported that something went wrong on the page, and lists each report: an Adyen Web error (such as `IMPLEMENTATION_ERROR`) that the page left uncaught or that a call into the SDK threw, an error event in its analytics requests (such as `ApiError` with its code), or a payment method script it gave up loading.
+
+The scan records these from the moment the page loads, without reading the console. An error a bundled SDK throws is seen only when the page leaves it uncaught; an error the page handles in `onError` is seen only when Adyen Web also reports it in analytics; and analytics events are seen once Adyen Web has sent them, which it does not do when analytics are disabled. Console warnings are not read. A pass means only that no error was observed.
+
+**Outcomes:** `pass`, `warn` (confirmed) · [Source](../../src/checks/rules/sdk-identity/sdk-errors.ts) · [Tests](../../tests/unit/checks/rules/sdk-identity/sdk-errors.test.ts)
 
 ### styling-css-custom-props
 
@@ -358,7 +367,6 @@ Asks for manual review if a rendered new-card form lacks a cardholder name field
 ## Security
 
 For checks that need response headers, see [how the scan reads headers and CSP](#header-and-content-security-policy-reading).
-Wallet checks have [their own evidence requirements](#wallet-scope).
 
 <!-- generated-rules: security -->
 
@@ -458,23 +466,82 @@ Warns when enforced CSP declares `report-to` but no response header names its en
 
 **Outcomes:** `pass`, `info`, `notice` (low), `warn` (confirmed), `skip` · [Source](../../src/checks/rules/security/security-csp-reporting.ts) · [Tests](../../tests/unit/checks/rules/security/security-csp-reporting.test.ts)
 
+<!-- /generated-rules -->
+
+## Wallets
+
+The wallet checks apply only where the scan observes wallet component creation
+or wallet-specific Adyen analytics in the same frame. An offered method in an API
+response or a standalone script does not qualify. The checks do not grade shopper
+eligibility, merchant registration, or whether a button is visible.
+
+Where the scan observes Apple Pay that needs it, it also requests the Apple Pay domain
+association file from the hostname Apple Pay most likely validates with, and Adyen's public
+reference file to compare it with ([wallet-apple-pay-domain](#wallet-apple-pay-domain)).
+The Apple Pay domain checker in the Wallets tab of the DevTools panel checks a hostname
+you enter; it runs separately and never affects the health score.
+
+<!-- generated-rules: wallets -->
+
 ### wallet-apple-pay-context
 
 Fails when any observed Apple Pay frame is not a secure context in Chrome. An embedded frame with denied payment permission is a request to verify in Safari, not an Apple Pay failure verdict. Unknown secure context also needs manual review.
 
-**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/security/wallet-apple-pay-context.ts) · [Tests](../../tests/unit/checks/rules/security/wallet-apple-pay-context.test.ts)
+**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/wallets/wallet-apple-pay-context.ts) · [Tests](../../tests/unit/checks/rules/wallets/wallet-apple-pay-context.test.ts)
+
+### wallet-apple-pay-script
+
+Fails on an observed CSP block of Apple's `apple-pay-sdk.js` in an Apple Pay frame: Adyen Web loads the script before it offers Apple Pay, and removes its script element after three failed attempts, so [security-csp-script-src](#security-csp-script-src) can miss the block. Other observed load errors need manual review. Passes only if all observed Apple Pay frames report it loaded.
+
+An unobserved load is not a failure: Adyen Web before 6.10.0 does not load the script, and the check does not apply there.
+
+**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/wallets/wallet-apple-pay-script.ts) · [Tests](../../tests/unit/checks/rules/wallets/wallet-apple-pay-script.test.ts)
+
+### wallet-apple-pay-domain
+
+Where the scan observes Apple Pay that needs it, it requests the Apple Pay domain association file from the hostname Apple Pay most likely validates with: the Apple Pay `domainName` option, else the hostname of the frame that runs Apple Pay, which Adyen Web sends when it requests the Apple Pay session. The request carries no credentials and follows no redirects ([how the file is read](../../src/shared/apple-pay-domain.ts)).
+
+Adyen's Apple Pay certificate needs the file on live only: it must be served as `text/plain` and match Adyen's reference file byte for byte. The merchant's own certificate, which Apple Pay's `onValidateMerchant` shows, needs its `.txt` file in every environment, and the check passes when that file is served and is not an HTML page; on live, the `.txt` file also counts when Adyen's file is not served. Skips otherwise, without a request. Warns when the file is missing, redirected, refused, or altered.
+
+A browser cannot see which hostnames are registered with Apple or Adyen, whether Apple verified the domain, or whether Apple can reach the file, so a warning is suspected and a pass shows only that the file is served. Check another hostname in the Wallets tab of the DevTools panel.
+
+**Outcomes:** `pass`, `warn` (suspected), `skip` · [Source](../../src/checks/rules/wallets/wallet-apple-pay-domain.ts) · [Tests](../../tests/unit/checks/rules/wallets/wallet-apple-pay-domain.test.ts)
 
 ### wallet-google-pay-context
 
 Fails if any observed Google Pay frame is insecure or the browser reports that payment permission is denied. Unknown context or permission needs manual verification. Check the checkout document and its embedding permissions, not just the top-level URL.
 
-**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/security/wallet-google-pay-context.ts) · [Tests](../../tests/unit/checks/rules/security/wallet-google-pay-context.test.ts)
+**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/wallets/wallet-google-pay-context.ts) · [Tests](../../tests/unit/checks/rules/wallets/wallet-google-pay-context.test.ts)
 
 ### wallet-google-pay-script
 
 Fails on an observed CSP block of `pay.js` in a Google Pay frame. Other observed load errors need manual review. Passes only if all observed Google Pay frames report it loaded; an unobserved load is not a failure.
 
-**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/security/wallet-google-pay-script.ts) · [Tests](../../tests/unit/checks/rules/security/wallet-google-pay-script.test.ts)
+**Outcomes:** `pass`, `notice` (manual), `fail`, `skip` · [Source](../../src/checks/rules/wallets/wallet-google-pay-script.ts) · [Tests](../../tests/unit/checks/rules/wallets/wallet-google-pay-script.test.ts)
+
+### wallet-google-pay-opener-policy
+
+Warns when a page that runs Google Pay is served with `Cross-Origin-Opener-Policy: same-origin`. A browser that shows the Google Pay payment sheet in a pop-up then cuts the pop-up off from the page, which Google reports as `OR_BIBED_15`. Google sees this mostly outside Chromium browsers, so a test in Chrome may not show it. Passes for any other policy, or none.
+
+The policy of the top-level page applies. When checkout runs in an iframe, the scan has the headers of the iframe’s document only, so the check is not verified.
+
+**Outcomes:** `pass`, `warn` (confirmed), `skip` · [Source](../../src/checks/rules/wallets/wallet-google-pay-opener-policy.ts) · [Tests](../../tests/unit/checks/rules/wallets/wallet-google-pay-opener-policy.test.ts)
+
+### wallet-csp-blocked
+
+Fails when an enforced Content Security Policy blocked a request to a wallet's own host (`pay.google.com` or `applepay.cdn-apple.com`) in a frame where the scan observed that wallet, under any directive: a frame, a connection, an image. It names each directive. A blocked wallet script is left to [wallet-google-pay-script](#wallet-google-pay-script) and [wallet-apple-pay-script](#wallet-apple-pay-script).
+
+The scan records a block when the browser reports it, from the moment the page loads, so it sees only the requests the wallet has made so far; the payment sheet makes more once the shopper opens it. A pass means only that no block was observed.
+
+**Outcomes:** `pass`, `fail`, `skip` · [Source](../../src/checks/rules/wallets/wallet-csp-blocked.ts) · [Tests](../../tests/unit/checks/rules/wallets/wallet-csp-blocked.test.ts)
+
+### wallet-button-shown
+
+Reports, without grading it, a wallet the page created that is not shown: neither its button nor its entry in Drop-in’s list is in the frame that runs it, and Adyen Web did not report rendering it. It adds what the scan observed that can explain it: Drop-in reporting that it did not render the wallet (Adyen Web 6.42.0 and later), an error Adyen Web reported for the wallet, or Adyen Web before 6.10.0, which offers Apple Pay in Safari only.
+
+Adyen Web shows a wallet only when the wallet says it can pay in this browser, and a standalone component only once the page mounts it, so a wallet that is not shown in Chrome can still show for a shopper in another browser. The scan reads the page as it is when scanned; a wallet inside a shadow root next to other checkout elements can be missed.
+
+**Outcomes:** `pass`, `info`, `skip` · [Source](../../src/checks/rules/wallets/wallet-button-shown.ts) · [Tests](../../tests/unit/checks/rules/wallets/wallet-button-shown.test.ts)
 
 <!-- /generated-rules -->
 
@@ -537,14 +604,6 @@ scripts by their tags even when the browser blocked loading and for npm integrat
 Adyen Web inserts those scripts, so the check treats them as trusted insertions
 under `'strict-dynamic'`. See [supported payment-method scripts](../../src/shared/adyen-endpoint.ts)
 and [policy interpretation](../../src/checks/page-policy.ts).
-
-## Wallet Scope
-
-The three wallet checks apply only where the scan observes wallet component creation
-or wallet-specific Adyen analytics in the same frame. An offered method in an API
-response or a standalone script does not qualify. The checks do not grade shopper
-eligibility, merchant registration, or whether a button is visible. The manual Apple Pay
-domain checker in DevTools runs separately and never affects the health score.
 
 ## Working on checks
 

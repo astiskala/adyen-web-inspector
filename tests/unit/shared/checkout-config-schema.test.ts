@@ -37,6 +37,26 @@ describe('readCheckoutOptions', () => {
     expect(readCheckoutOptions({ hasHolderName: 'yes' }, 'component')).toEqual({});
   });
 
+  it('reads the Apple Pay domain and merchant validation from Apple Pay or Drop-in component options only', () => {
+    const applepay = { domainName: 'shop.example.com', onValidateMerchant: submitHandler };
+    const observed = { applePayDomainName: 'shop.example.com', applePayValidatesMerchant: true };
+    expect(readCheckoutOptions(applepay, 'component')).toEqual(observed);
+    expect(readCheckoutOptions({ paymentMethodsConfiguration: { applepay } }, 'component')).toEqual(
+      observed
+    );
+    expect(readCheckoutOptions(applepay, 'checkout')).toEqual({});
+    expect(
+      readCheckoutOptions(
+        {
+          domainName: 42,
+          onValidateMerchant: 'server',
+          paymentMethodsConfiguration: { applepay: null },
+        },
+        'component'
+      )
+    ).toEqual({});
+  });
+
   it('returns null for values that are not options objects', () => {
     expect(readCheckoutOptions(null, 'checkout')).toBeNull();
     expect(readCheckoutOptions('options', 'checkout')).toBeNull();

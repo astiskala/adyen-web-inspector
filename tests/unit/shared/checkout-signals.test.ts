@@ -90,7 +90,23 @@ describe('readCheckoutDom', () => {
       cardHolderName: true,
       anyElement: true,
       adyenIframe: false,
+      applePay: false,
+      googlePay: false,
     });
+  });
+
+  it.each([
+    ['<apple-pay-button></apple-pay-button>', { applePay: true, googlePay: false }],
+    ['<button class="adyen-checkout__applepay__button"></button>', { applePay: true }],
+    ['<li class="adyen-checkout__payment-method--applepay"></li>', { applePay: true }],
+    ['<div class="adyen-checkout__paywithgoogle"><button></button></div>', { googlePay: true }],
+    ['<li class="adyen-checkout__payment-method--paywithgoogle"></li>', { googlePay: true }],
+    ['<li class="adyen-checkout__payment-method--googlepay"></li>', { googlePay: true }],
+    // Adyen Web renders the container before Google's button is in it.
+    ['<div class="adyen-checkout__paywithgoogle"></div>', { applePay: false, googlePay: false }],
+  ])('reads a wallet button or Drop-in entry in %s', (markup, shown) => {
+    document.body.innerHTML = markup;
+    expect(readCheckoutDom(document)).toMatchObject(shown);
   });
 
   it('does not count a stored-card form, and finds Adyen iframes by name or host', () => {

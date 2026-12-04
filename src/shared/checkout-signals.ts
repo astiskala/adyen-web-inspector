@@ -29,6 +29,11 @@ const SELECTORS = {
   nonBancontactForm: `${NEW_CARD_FORM}:not(.adyen-checkout__payment-method--bcmc *)`,
   cardHolderName: '.adyen-checkout__card__holderName',
   anyElement: '[class*="adyen-checkout"]',
+  // A wallet's own button, or its entry in Drop-in's list, where its button renders once selected.
+  applePay:
+    'apple-pay-button, .adyen-checkout__applepay__button, .adyen-checkout__payment-method--applepay',
+  googlePay:
+    '.adyen-checkout__paywithgoogle > *, .adyen-checkout__payment-method--googlepay, .adyen-checkout__payment-method--paywithgoogle',
 } as const;
 
 /**
@@ -45,6 +50,14 @@ export interface CheckoutDom {
   */
   readonly anyElement: boolean;
   readonly adyenIframe: boolean;
+  /**
+  The Apple Pay button, or Apple Pay's entry in Drop-in's list.
+  */
+  readonly applePay: boolean;
+  /**
+  The Google Pay button, or Google Pay's entry in Drop-in's list.
+  */
+  readonly googlePay: boolean;
 }
 
 /**
@@ -139,6 +152,8 @@ function readDom(roots: readonly ParentNode[]): CheckoutDom {
     bancontactOnlyForm: hasNewCardForm && !hasElement(SELECTORS.nonBancontactForm),
     cardHolderName: hasElement(SELECTORS.cardHolderName),
     anyElement: hasElement(SELECTORS.anyElement),
+    applePay: hasElement(SELECTORS.applePay),
+    googlePay: hasElement(SELECTORS.googlePay),
     adyenIframe: roots.some((root) =>
       [...root.querySelectorAll('iframe')].some((frame) =>
         isAdyenIframe({ name: frame.name, src: frame.src })

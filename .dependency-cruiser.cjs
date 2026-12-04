@@ -56,7 +56,7 @@ const LAYER_BOUNDARY_RULES = [
   },
 ];
 
-// Seams introduced by the architecture deepening (see AGENTS.md → Key Seams).
+// Seams introduced by the architecture deepening (see docs/architecture/architecture.md → Seams).
 const SEAM_RULES = [
   {
     name: 'scan-through-browser-port',

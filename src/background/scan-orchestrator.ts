@@ -43,7 +43,8 @@ export async function runScan(tabId: number, browser: ScanBrowser): Promise<Scan
         ...(release !== null && { releaseDates: release.releaseDates }),
         scannedAt: new Date(browser.now()).toISOString(),
       },
-      (url) => browser.fetchScriptText(url)
+      (url) => browser.fetchScriptText(url),
+      (url) => browser.probeFile(url)
     );
   } finally {
     capture.stop();

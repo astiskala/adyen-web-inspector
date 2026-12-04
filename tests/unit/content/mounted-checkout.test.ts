@@ -90,6 +90,10 @@ describe('readMountedCheckout', () => {
         session: { configuration: { installmentOptions: sessionInstallments } },
         installmentOptions: sessionInstallments,
       }),
+      {
+        type: 'applepay',
+        props: { domainName: 'shop.example.com', onValidateMerchant: sdkDetails },
+      },
       { props: { originalAction: { type: 'redirect' }, onAdditionalDetails: sdkDetails } },
       { type: 'threeDS2Challenge', props: { onAdditionalDetails: sdkDetails } },
       { props: { session: { configuration: null }, onPaymentFailed: 'not a function' } },
@@ -106,6 +110,8 @@ describe('readMountedCheckout', () => {
       onSubmitSources: [globalSubmit.toString(), cardSubmit.toString()],
       onPaymentCompleted: 'component',
       stateDataOptions: { installments: true },
+      applePayDomainName: 'shop.example.com',
+      applePayValidatesMerchant: true,
     });
   });
 

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { Panel } from '../../../src/devtools/panel/Panel';
 import { Popup } from '../../../src/popup/PopupApp';
 import type { CheckoutActivity, TabScanStatus, TabSnapshot } from '../../../src/shared/messages';
-import type { ScanResult } from '../../../src/shared/types';
+import type { ScanPayload, ScanResult } from '../../../src/shared/types';
 import { makeAdyenPayload, makeScanPayload, makeScanResult } from '../../fixtures/makeScanPayload';
 
 interface Message {
@@ -551,6 +551,77 @@ describe('scan views', () => {
     });
     expect(fetch).toHaveBeenCalledOnce();
     expect(form.querySelector('fieldset')?.disabled).toBe(false);
+  });
+
+  it('suggests the Apple Pay hostname and certificate from the scan without overwriting an edit', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    await mount(Panel);
+    await clickButton('Wallets');
+    const input = harness.host.querySelector('input');
+    const select = harness.host.querySelector('select');
+    if (input === null || select === null) throw new Error('Missing wallet form fields');
+    const help = harness.host.querySelector('#apple-pay-domain-help');
+    expect(input.value).toBe('');
+    expect(select.value).toBe('');
+    expect(help?.textContent).toContain('After a scan');
+
+    const scanned = makeAdyenPayload({}, { applePayValidatesMerchant: true });
+    const payload: ScanPayload = {
+      ...scanned,
+      page: {
+        ...scanned.page,
+        walletFrames: [{ methods: ['applepay'], hostname: 'pay.example.com', embedded: true }],
+      },
+    };
+    expect(harness.host.textContent).not.toContain('Wallets in the last scan');
+    const walletCheck = {
+      id: 'wallet-apple-pay-context',
+      category: 'wallets',
+      title: 'Verify payment permission for Apple Pay.',
+    } as const;
+    await publish(
+      snapshot(
+        makeResult({
+          payload,
+          checks: [
+            { ...walletCheck, severity: 'notice', impact: 'manual' },
+            {
+              id: 'wallet-csp-blocked',
+              category: 'wallets',
+              severity: 'pass',
+              title: 'No Content Security Policy block of a wallet request was observed.',
+            },
+          ],
+        })
+      )
+    );
+    expect(harness.host.querySelector('caption')?.textContent).toBe(
+      'Apple Pay in the checkout iframe on pay.example.com'
+    );
+    expect(harness.host.textContent).toContain('Shown in the pageNo');
+    expect(harness.host.textContent).toContain('Verify payment permission for Apple Pay.');
+    expect(harness.host.textContent).toContain(
+      'No Content Security Policy block of a wallet request was observed.'
+    );
+    expect(input.value).toBe('pay.example.com');
+    expect(select.value).toBe('own');
+    expect(help?.textContent).toContain(
+      'a best guess from the last scan, taken from the checkout iframe that runs Apple Pay'
+    );
+    expect(help?.textContent).toContain('Other hostnames in that scan: example.com.');
+
+    input.value = 'registered.example.com';
+    await publish(snapshot(makeResult()));
+    expect(harness.host.textContent).toContain(
+      'The last scan observed no Apple Pay or Google Pay on this page.'
+    );
+    expect(harness.host.textContent).not.toContain('No wallet findings');
+    await publish(snapshot(makeResult({ payload })));
+    expect(harness.host.textContent).toContain('No wallet findings in the checks that ran.');
+    await publish(snapshot(null));
+    expect(input.value).toBe('registered.example.com');
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('preserves DevTools context-invalidation wording after a rejected scan request', async () => {

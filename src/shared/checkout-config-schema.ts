@@ -195,6 +195,26 @@ function copyStateDataOptions(
 }
 
 /**
+Apple Pay options that decide which domain and certificate validate the merchant, set on the
+component or in Drop-in's `paymentMethodsConfiguration.applepay`.
+*/
+function copyApplePayOptions(
+  options: PlainRecord,
+  placement: CallbackSource,
+  target: MutableConfig
+): void {
+  if (placement !== 'component') return;
+  const methods = options['paymentMethodsConfiguration'];
+  const applePay = isPlainRecord(methods) ? methods['applepay'] : undefined;
+  const dropin = isPlainRecord(applePay) ? applePay : {};
+  const domainName = options['domainName'] ?? dropin['domainName'];
+  if (typeof domainName === 'string') target.applePayDomainName = domainName;
+  if (typeof (options['onValidateMerchant'] ?? dropin['onValidateMerchant']) === 'function') {
+    target.applePayValidatesMerchant = true;
+  }
+}
+
+/**
 Keeps the locale keys of AdyenCheckout's custom translations, never their text.
 */
 function copyTranslationLocales(
@@ -284,6 +304,7 @@ export function readCheckoutOptions(
 
   copyOfferedPaymentMethods(raw, placement, config);
   copyStateDataOptions(raw, placement, config);
+  copyApplePayOptions(raw, placement, config);
   copyCallbacks(raw, placement, config);
   return config;
 }

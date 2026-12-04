@@ -37,6 +37,7 @@ import { riskModuleNotDisabled } from './rules/risk/risk-module-not-disabled.js'
 import { sdkAnalytics } from './rules/sdk-identity/sdk-analytics.js';
 import { sdkBundleType } from './rules/sdk-identity/sdk-bundle-type.js';
 import { sdkDetected } from './rules/sdk-identity/sdk-detected.js';
+import { sdkErrors } from './rules/sdk-identity/sdk-errors.js';
 import { sdkFlavor } from './rules/sdk-identity/sdk-flavor.js';
 import { sdkImportMethod } from './rules/sdk-identity/sdk-import-method.js';
 import { sdkMultiInit } from './rules/sdk-identity/sdk-multi-init.js';
@@ -57,9 +58,14 @@ import { securitySriCss } from './rules/security/security-sri-css.js';
 import { securitySriScript } from './rules/security/security-sri-script.js';
 import { securityXContentType } from './rules/security/security-x-content-type.js';
 import { securityXssProtection } from './rules/security/security-xss-protection.js';
-import { walletApplePayContext } from './rules/security/wallet-apple-pay-context.js';
-import { walletGooglePayContext } from './rules/security/wallet-google-pay-context.js';
-import { walletGooglePayScript } from './rules/security/wallet-google-pay-script.js';
+import { walletApplePayContext } from './rules/wallets/wallet-apple-pay-context.js';
+import { walletApplePayDomain } from './rules/wallets/wallet-apple-pay-domain.js';
+import { walletApplePayScript } from './rules/wallets/wallet-apple-pay-script.js';
+import { walletButtonShown } from './rules/wallets/wallet-button-shown.js';
+import { walletCspBlocked } from './rules/wallets/wallet-csp-blocked.js';
+import { walletGooglePayContext } from './rules/wallets/wallet-google-pay-context.js';
+import { walletGooglePayOpenerPolicy } from './rules/wallets/wallet-google-pay-opener-policy.js';
+import { walletGooglePayScript } from './rules/wallets/wallet-google-pay-script.js';
 import { thirdPartyAdPixels } from './rules/third-party/3p-ad-pixels.js';
 import { thirdPartyCookiebotAutoBlocking } from './rules/third-party/3p-cookiebot-auto-blocking.js';
 import { thirdPartyNoSri } from './rules/third-party/3p-no-sri.js';
@@ -81,6 +87,7 @@ export const ALL_CHECKS: readonly DefinedCheck[] = [
   sdkBundleType,
   sdkAnalytics,
   sdkMultiInit,
+  sdkErrors,
   versionDetected,
   versionLatest,
   upliftCobadgedVersion,
@@ -126,8 +133,13 @@ export const ALL_CHECKS: readonly DefinedCheck[] = [
   securityCspFrameAncestors,
   securityCspReporting,
   walletApplePayContext,
+  walletApplePayScript,
+  walletApplePayDomain,
   walletGooglePayContext,
   walletGooglePayScript,
+  walletGooglePayOpenerPolicy,
+  walletCspBlocked,
+  walletButtonShown,
   thirdPartyTagManager,
   thirdPartySessionReplay,
   thirdPartyAdPixels,

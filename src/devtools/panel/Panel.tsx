@@ -377,7 +377,7 @@ export function Panel(): JSX.Element {
         tabIndex={0}
         aria-labelledby={tabId(activeTab)}
       >
-        {activeTab === 'Wallets' && <WalletsTab />}
+        {activeTab === 'Wallets' && <WalletsTab result={result} />}
         {activeTab !== 'Wallets' &&
           (shown === null ? (
             <PanelState session={session} />

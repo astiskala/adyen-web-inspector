@@ -90,7 +90,7 @@ function isObserved<V>(value: V | '' | undefined): value is V {
 Returns every observation of a field, strongest source first.
 */
 export function listCheckoutFieldObservations<K extends ConfigKey>(
-  payload: ScanPayload,
+  payload: Pick<ScanPayload, 'page'>,
   key: K
 ): ConfigObservation<K>[] {
   const observations: ConfigObservation<K>[] = [];
@@ -164,7 +164,7 @@ export function mergeObservedConfigs(pages: readonly ConfiguredPage[]): Observed
 Reads the strongest observation of a field and whether its absence is proven.
 */
 export function readCheckoutField<K extends ConfigKey>(
-  payload: ScanPayload,
+  payload: Pick<ScanPayload, 'page'>,
   key: K,
   options: ReadCheckoutFieldOptions = {}
 ): CheckoutFieldEvidence<K> {

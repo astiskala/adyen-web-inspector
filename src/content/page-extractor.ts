@@ -7,7 +7,7 @@ serialises a plain result onto a page global for the background scan to read.
 import { readAdyenEndpoint } from '../shared/adyen-endpoint.js';
 import { reportedAnalytics } from '../shared/checkout-analytics.js';
 import { readCheckoutCapture } from '../shared/checkout-capture.js';
-import { readCheckoutDom } from '../shared/checkout-signals.js';
+import { readCheckoutDom, type CheckoutDom } from '../shared/checkout-signals.js';
 import { PAGE_GLOBALS, type PageGlobalValues } from '../shared/constants.js';
 import { readObservedRequest } from '../shared/observed-requests.js';
 import { readShadowRootRecord } from '../shared/shadow-root-record.js';
@@ -251,12 +251,21 @@ function isParentSameOrigin(): boolean {
   }
 }
 
-function extractWalletEvidence({
-  walletComponents,
-}: CheckoutCapture): Pick<PageExtractResult, 'walletBrowser' | 'walletComponents'> {
+/**
+What the config interceptor observed besides configuration: the wallets the page created, with
+what the browser and the DOM show for them, and the Adyen Web errors it threw.
+*/
+function extractObservations(
+  { walletComponents, thrownErrors }: CheckoutCapture,
+  dom: CheckoutDom
+): Pick<PageExtractResult, 'walletBrowser' | 'walletComponents' | 'thrownErrors'> {
+  const shown = (['applepay', 'googlepay'] as const).filter((method) =>
+    method === 'applepay' ? dom.applePay : dom.googlePay
+  );
   return {
-    walletBrowser: readWalletBrowser(),
+    walletBrowser: { ...readWalletBrowser(), ...(shown.length > 0 && { shown }) },
     ...(walletComponents !== undefined && { walletComponents }),
+    ...(thrownErrors !== undefined && { thrownErrors }),
   };
 }
 
@@ -296,7 +305,7 @@ function extract(): PageExtractResult {
     ...(capture.initCount > 0 && { checkoutInitCount: capture.initCount }),
     ...(mountCount > 0 && { componentMountCount: mountCount }),
     ...(analytics !== undefined && { analytics }),
-    ...extractWalletEvidence(capture),
+    ...extractObservations(capture, dom),
     ...(dom.dropin && { hasDropinDOM: true }),
     ...(dom.card && { hasCardDOM: true }),
     ...(dom.newCardForm && { hasNewCardFormDOM: true }),

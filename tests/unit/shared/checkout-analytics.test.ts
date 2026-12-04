@@ -150,3 +150,95 @@ describe('readCheckoutAnalytics', () => {
     );
   });
 });
+
+/**
+An analytics body in which Drop-in reports the payment methods it did not render.
+*/
+function listed(types: unknown[]): unknown {
+  return {
+    info: [
+      {
+        type: 'paymentListDisplayed',
+        component: 'dropin',
+        unavailablePaymentMethods: types.map((paymentMethodType) => ({ paymentMethodType })),
+      },
+    ],
+  };
+}
+
+describe('errors and unavailable payment methods', () => {
+  const apiError = { component: 'applepay', errorType: 'ApiError', code: 422, id: '1' };
+  const abandoned = {
+    type: 'sdkDownloadAborted',
+    component: 'googlepay',
+    cdnUrl: 'https://pay.google.com/gp/p/js/pay.js',
+  };
+
+  it('keeps each error event and abandoned script download once, and nothing else of them', () => {
+    const body = {
+      info: [abandoned, abandoned, { type: 'sdkDownloadFailed', component: 'googlepay' }],
+      errors: [
+        apiError,
+        { ...apiError, id: '2' },
+        { component: 'scheme', errorType: 'ThreeDS2', code: '700', message: 'm'.repeat(400) },
+        { component: 'scheme', errorType: 7 },
+        { errorType: 'Network' },
+        'not an event',
+      ],
+    };
+    const recorded = recordAnalyticsBody(EMPTY_CHECKOUT_ANALYTICS, body);
+
+    expect(recorded.errors).toEqual([
+      {
+        component: 'googlepay',
+        type: 'sdkDownloadAborted',
+        message: 'https://pay.google.com/gp/p/js/pay.js',
+      },
+      { component: 'applepay', type: 'ApiError', code: '422' },
+      { component: 'scheme', type: 'ThreeDS2', code: '700', message: 'm'.repeat(300) },
+    ]);
+    expect(recordAnalyticsBody(recorded, { errors: [apiError], info: 'none' })).toBe(recorded);
+    expect(reportedAnalytics({ ...EMPTY_CHECKOUT_ANALYTICS, errors: [] })).toBeDefined();
+  });
+
+  it('keeps at most twenty errors', () => {
+    const errors = Array.from({ length: 25 }, (_, code) => ({ ...apiError, code }));
+    expect(recordAnalyticsBody(EMPTY_CHECKOUT_ANALYTICS, { errors }).errors).toHaveLength(20);
+  });
+
+  it('keeps the payment methods Drop-in last reported it did not render', () => {
+    const first = recordAnalyticsBody(
+      EMPTY_CHECKOUT_ANALYTICS,
+      listed(['applepay', 'applepay', 7, ''])
+    );
+    expect(first.unavailable).toEqual(['applepay']);
+    expect(recordAnalyticsBody(first, listed([])).unavailable).toEqual([]);
+    const malformed = { type: 'paymentListDisplayed', component: 'dropin' };
+    expect(recordAnalyticsBody(first, { info: [malformed, 'x'] }).unavailable).toEqual([
+      'applepay',
+    ]);
+    expect(
+      recordAnalyticsBody(first, {
+        info: [{ ...malformed, unavailablePaymentMethods: ['googlepay'] }],
+      }).unavailable
+    ).toEqual([]);
+    expect(reportedAnalytics({ ...EMPTY_CHECKOUT_ANALYTICS, unavailable: [] })).toBeDefined();
+  });
+
+  it('combines the errors and unavailable methods of several frames, and reads them back', () => {
+    const top = recordAnalyticsBody(EMPTY_CHECKOUT_ANALYTICS, { errors: [apiError] });
+    const frame = recordAnalyticsBody(
+      { ...EMPTY_CHECKOUT_ANALYTICS, unavailable: ['googlepay'] },
+      { info: [abandoned], errors: [apiError] }
+    );
+    const merged = mergeCheckoutAnalytics([top, undefined, frame, top]);
+
+    expect(merged?.errors?.map(({ component }) => component)).toEqual(['applepay', 'googlepay']);
+    expect(merged?.unavailable).toEqual(['googlepay']);
+    expect(mergeCheckoutAnalytics([EMPTY_CHECKOUT_ANALYTICS])).toEqual(EMPTY_CHECKOUT_ANALYTICS);
+    expect(readCheckoutAnalytics(structuredClone(merged))).toEqual(merged);
+    expect(
+      readCheckoutAnalytics({ errors: [{ component: 'x' }, 7], unavailable: ['applepay', 7] })
+    ).toEqual({ ...EMPTY_CHECKOUT_ANALYTICS, unavailable: ['applepay'] });
+  });
+});

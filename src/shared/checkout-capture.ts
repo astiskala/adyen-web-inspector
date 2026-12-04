@@ -23,6 +23,7 @@ import type {
   CheckoutCapture,
   CheckoutConfig,
   InferenceSignal,
+  ThrownError,
   WalletMethod,
 } from './types.js';
 
@@ -136,6 +137,45 @@ export function recordWalletComponent(
 }
 
 /**
+The names Adyen Web gives its errors (`AdyenCheckoutError`), except a shopper's cancellation.
+*/
+const ADYEN_ERROR_NAMES: ReadonlySet<unknown> = new Set([
+  'IMPLEMENTATION_ERROR',
+  'NETWORK_ERROR',
+  'API_ERROR',
+  'SCRIPT_ERROR',
+  'SDK_ERROR',
+  'ERROR',
+]);
+const THROWN_ERROR_LIMIT = 20;
+const ERROR_MESSAGE_LIMIT = 300;
+
+/**
+Reads a thrown or published value as an Adyen Web error; other errors are the page's own.
+*/
+function readThrownError(value: unknown): ThrownError | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { name, message } = value as Partial<Record<'name' | 'message', unknown>>;
+  return typeof name === 'string' && typeof message === 'string' && ADYEN_ERROR_NAMES.has(name)
+    ? { name, message: message.slice(0, ERROR_MESSAGE_LIMIT) }
+    : null;
+}
+
+/**
+Records an Adyen Web error the frame left uncaught or a call into the SDK threw. Returns the
+same record for any other value, and for an error already recorded.
+*/
+export function recordThrownError(capture: CheckoutCapture, thrown: unknown): CheckoutCapture {
+  const error = readThrownError(thrown);
+  const known = capture.thrownErrors ?? [];
+  const isKnown =
+    error === null ||
+    known.length >= THROWN_ERROR_LIMIT ||
+    known.some(({ name, message }) => name === error.name && message === error.message);
+  return isKnown ? capture : { ...capture, thrownErrors: [...known, error] };
+}
+
+/**
 Reads option values from an Adyen request URL: the environment its host
 names, clientKey, locale, and countryCode parameters, and the locale of a
 translation file. Returns null for URLs that are not Adyen requests.
@@ -186,7 +226,10 @@ export function readCheckoutCapture(value: unknown): CheckoutCapture {
     const config = isPlainRecord(inferredValue) ? readConfig(inferredValue[signal]) : undefined;
     if (config !== undefined && !isEmpty(config)) inferred[signal] = config;
   }
-  const { initCount, walletComponents } = value;
+  const { initCount, walletComponents, thrownErrors } = value;
+  const errors = (Array.isArray(thrownErrors) ? thrownErrors : []).flatMap(
+    (error: unknown) => readThrownError(error) ?? []
+  );
   const wallets = Array.isArray(walletComponents)
     ? (['applepay', 'googlepay'] as const).filter((method) => walletComponents.includes(method))
     : [];
@@ -195,6 +238,7 @@ export function readCheckoutCapture(value: unknown): CheckoutCapture {
     ...(value['deviceFingerprintObserved'] === true && { deviceFingerprintObserved: true }),
     ...(value['legacyCheckoutApi'] === true && { legacyCheckoutApi: true }),
     ...(wallets.length > 0 && { walletComponents: wallets }),
+    ...(errors.length > 0 && { thrownErrors: errors }),
     inferred,
     initCount: typeof initCount === 'number' && initCount > 0 ? initCount : 0,
     analytics: readCheckoutAnalytics(value['analytics']),

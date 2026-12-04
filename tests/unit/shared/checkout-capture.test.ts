@@ -8,6 +8,7 @@ import {
   recordCheckoutOptions,
   recordInference,
   recordLegacyCheckoutApi,
+  recordThrownError,
   recordWalletComponent,
 } from '../../../src/shared/checkout-capture';
 
@@ -22,6 +23,32 @@ it('records actual wallet component attempts once and normalizes SDK names and a
   }
   expect(readCheckoutCapture(both).walletComponents).toEqual(['applepay', 'googlepay']);
   expect(readCheckoutCapture({ walletComponents: ['other'] }).walletComponents).toBeUndefined();
+});
+
+it('records each Adyen Web error once, cut to 300 characters, and no other thrown value', () => {
+  const implementation = { name: 'IMPLEMENTATION_ERROR', message: 'm'.repeat(400) };
+  const first = recordThrownError(EMPTY_CHECKOUT_CAPTURE, implementation);
+  expect(first.thrownErrors).toEqual([{ name: 'IMPLEMENTATION_ERROR', message: 'm'.repeat(300) }]);
+  const thrown = [
+    implementation,
+    new Error('the page’s own error'),
+    { name: 'CANCEL', message: 'cancelled' },
+    { name: 'NETWORK_ERROR', message: 404 },
+    'NETWORK_ERROR',
+    null,
+  ];
+  for (const value of thrown) expect(recordThrownError(first, value)).toBe(first);
+
+  let full = first;
+  for (let index = 0; index < 30; index += 1) {
+    full = recordThrownError(full, { name: 'ERROR', message: `error ${index}` });
+  }
+  expect(full.thrownErrors).toHaveLength(20);
+  expect(readCheckoutCapture(structuredClone(full)).thrownErrors).toEqual(full.thrownErrors);
+  expect(
+    readCheckoutCapture({ thrownErrors: [{ name: 'TypeError', message: 'x' }] }).thrownErrors
+  ).toBeUndefined();
+  expect(readCheckoutCapture({ thrownErrors: 'overwritten' }).thrownErrors).toBeUndefined();
 });
 
 describe('recordCheckoutOptions', () => {

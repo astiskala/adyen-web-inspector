@@ -25,6 +25,7 @@ import {
   recordCheckoutOptions,
   recordInference,
   recordLegacyCheckoutApi,
+  recordThrownError,
   recordWalletComponent,
 } from '../shared/checkout-capture.js';
 import { readCheckoutOptions } from '../shared/checkout-config-schema.js';
@@ -41,7 +42,7 @@ import {
   recordElementInternals,
 } from '../shared/shadow-root-record.js';
 import type { CallbackSource, CheckoutCapture } from '../shared/types.js';
-import { observeGooglePayScript } from './wallet-browser.js';
+import { observeWalletScripts } from './wallet-browser.js';
 
 (function configInterceptor(): void {
   type PlainRecord = Record<string, unknown>;
@@ -68,7 +69,7 @@ import { observeGooglePayScript } from './wallet-browser.js';
     }
   }
 
-  attempt(observeGooglePayScript);
+  attempt(observeWalletScripts);
 
   // ---------------------------------------------------------------------------
   // Capture record
@@ -88,6 +89,25 @@ import { observeGooglePayScript } from './wallet-browser.js';
   function captureConfig(raw: unknown, source: CallbackSource): void {
     commit(recordCheckoutOptions(capture, raw, source));
   }
+
+  /**
+  Keeps an Adyen Web error; errors of the page's own code are not recorded.
+  */
+  function observeError(error: unknown): void {
+    attempt(() => {
+      commit(recordThrownError(capture, error));
+    });
+  }
+
+  // Errors the page leaves uncaught reach these events, whichever build of Adyen Web threw them.
+  attempt(() => {
+    globalThis.addEventListener('error', (event) => {
+      observeError(event.error);
+    });
+    globalThis.addEventListener('unhandledrejection', (event) => {
+      observeError(event.reason);
+    });
+  });
 
   /**
   Keeps iframe creation evidence after the risk module removes its DOM.
@@ -149,7 +169,14 @@ import { observeGooglePayScript } from './wallet-browser.js';
           before(arguments_);
         });
       }
-      const result = call();
+      let result: unknown;
+      try {
+        result = call();
+      } catch (error) {
+        // The page still gets the error; an Adyen Web error is recorded on its way out.
+        observeError(error);
+        throw error;
+      }
       if (after !== undefined) {
         attempt(() => {
           after(result);
@@ -253,7 +280,7 @@ import { observeGooglePayScript } from './wallet-browser.js';
       },
       after: (result) => {
         if (result instanceof Promise) {
-          void result.then(captureInstance).catch(() => {});
+          void result.then(captureInstance).catch(observeError);
         } else {
           captureInstance(result);
         }

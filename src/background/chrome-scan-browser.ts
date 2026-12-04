@@ -2,6 +2,7 @@
 Chrome adapter for the Scan browser port.
 */
 
+import { probeFile } from '../shared/apple-pay-domain.js';
 import { PAGE_GLOBALS } from '../shared/constants.js';
 import { EXTRACTION_BLOCKED_ERROR } from '../shared/messages.js';
 import type { CapturedHeader, PageExtractResult } from '../shared/types.js';
@@ -186,6 +187,7 @@ export const chromeScanBrowser: ScanBrowser = {
   captureNetwork,
   fetchDocumentHeaders,
   fetchScriptText,
+  probeFile,
   getReleaseInfo: getAdyenWebReleaseInfo,
   sleep: (ms) =>
     new Promise((resolve) => {

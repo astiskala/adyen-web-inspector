@@ -9,7 +9,7 @@ import {
 
 export const walletGooglePayContext = defineCheck({
   id: 'wallet-google-pay-context',
-  category: 'security',
+  category: 'wallets',
   description: [
     'Fails if any observed Google Pay frame is insecure or the browser reports that payment permission is denied. Unknown context or permission needs manual verification. Check the checkout document and its embedding permissions, not just the top-level URL.',
   ],

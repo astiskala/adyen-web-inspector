@@ -437,3 +437,109 @@ describe('compareScans', () => {
     expect(compareScans(makeResult(), { ...makeResult(), pageUrl })).toBeNull();
   });
 });
+
+describe('wallets projection', () => {
+  const warning = makeCheck({
+    id: 'wallet-apple-pay-domain',
+    category: 'wallets',
+    severity: 'warn',
+    title: 'Apple Pay domain association file check failed on pay.example.com.',
+  });
+
+  it('sets the wallet checks apart and summarizes each wallet in each frame it runs in', () => {
+    const page = makeCheckoutPage({
+      walletFrames: [
+        {
+          methods: ['applepay', 'googlepay'],
+          hostname: 'pay.example.com',
+          embedded: true,
+          secureContext: true,
+          paymentAllowed: false,
+          googlePayScript: 'blocked',
+          shown: ['googlepay'],
+          cspBlocks: [
+            { method: 'googlepay', directive: 'frame-src' },
+            { method: 'googlepay', directive: 'connect-src' },
+          ],
+        },
+        { methods: ['applepay'], hostname: '', embedded: false, secureContext: false },
+      ],
+    });
+    const payload = makeScanPayload({
+      page,
+      analytics: {
+        sdk: {},
+        rendered: [],
+        paymentMethods: [],
+        errors: [
+          { component: 'paywithgoogle', type: 'sdkDownloadAborted' },
+          { component: 'applepay', type: 'ApiError', code: '422' },
+        ],
+      },
+      applePayDomain: {
+        hostname: 'pay.example.com',
+        basis: 'the checkout iframe that runs Apple Pay',
+        certificate: 'adyen',
+        status: 'fail',
+        message: 'The file URL redirected.',
+      },
+    });
+    const pass = makeCheck({ id: 'wallet-csp-blocked', category: 'wallets', severity: 'pass' });
+    const other = makeCheck({ id: 'security-https', category: 'security', severity: 'pass' });
+    const { wallets, bestPractices, security } = buildFindingProjection(
+      makeScanResult({ payload, checks: [warning, pass, other] })
+    );
+
+    expect(wallets.issueGroups.flatMap(({ issues }) => issues.map(({ id }) => id))).toEqual([
+      'wallet-apple-pay-domain',
+    ]);
+    expect(wallets.issueGroups[0]?.issues[0]?.owner).toContain('Adyen Customer Area admin');
+    expect(wallets.successfulChecks).toEqual([pass]);
+    expect(bestPractices.successfulChecks).toEqual([pass]);
+    expect(security.successfulChecks).toEqual([other]);
+    expect(wallets.summaries).toEqual([
+      {
+        title: 'Apple Pay in the checkout iframe on pay.example.com',
+        facts: [
+          { label: 'Secure context', value: 'Yes' },
+          { label: 'Payment permission', value: 'Denied' },
+          { label: 'Wallet script', value: 'No load observed' },
+          { label: 'Shown in the page', value: 'No' },
+          { label: 'Blocked by CSP', value: 'No block observed' },
+          { label: 'Errors Adyen Web reported', value: 'ApiError 422' },
+          { label: 'Domain association file', value: 'pay.example.com: The file URL redirected.' },
+        ],
+      },
+      {
+        title: 'Google Pay in the checkout iframe on pay.example.com',
+        facts: [
+          { label: 'Secure context', value: 'Yes' },
+          { label: 'Payment permission', value: 'Denied' },
+          { label: 'Wallet script', value: 'Blocked by CSP' },
+          { label: 'Shown in the page', value: 'Yes' },
+          { label: 'Blocked by CSP', value: 'frame-src, connect-src' },
+          { label: 'Errors Adyen Web reported', value: 'sdkDownloadAborted' },
+        ],
+      },
+      expect.objectContaining({ title: 'Apple Pay in the top-level page' }) as unknown,
+    ]);
+  });
+
+  it('says what a scan did not report or check', () => {
+    const page = makeCheckoutPage({
+      walletFrames: [{ methods: ['applepay'], hostname: 'shop.example.com', embedded: false }],
+    });
+    const { summaries } = buildFindingProjection(
+      makeScanResult({ payload: makeScanPayload({ page }) })
+    ).wallets;
+    expect(summaries[0]?.facts).toEqual(
+      expect.arrayContaining([
+        { label: 'Secure context', value: 'Not reported' },
+        { label: 'Payment permission', value: 'Not reported' },
+        { label: 'Errors Adyen Web reported', value: 'None observed' },
+        { label: 'Domain association file', value: 'Not checked' },
+      ])
+    );
+    expect(buildFindingProjection(makeScanResult()).wallets.summaries).toEqual([]);
+  });
+});

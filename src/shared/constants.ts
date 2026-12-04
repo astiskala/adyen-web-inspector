@@ -5,9 +5,10 @@ Shared constants used across all extension components.
 import type { ShadowRootRecord } from './shadow-root-record.js';
 import type {
   CheckoutCapture,
-  GooglePayScriptState,
+  WalletScriptState,
   HealthScore,
   IntegrationFlow,
+  WalletCspBlock,
 } from './types.js';
 
 // ─── Client Key Prefixes ──────────────────────────────────────────────────────
@@ -130,6 +131,8 @@ export const PAGE_GLOBALS = {
   shadowRoots: '__adyenWebInspectorShadowRoots',
   observedResources: '__adyenWebInspectorObservedResources',
   googlePayScript: '__adyenWebInspectorGooglePayScript',
+  applePayScript: '__adyenWebInspectorApplePayScript',
+  walletCspBlocks: '__adyenWebInspectorWalletCspBlocks',
 } as const;
 
 /**
@@ -156,7 +159,12 @@ export interface PageGlobalValues {
   Checkout-related Resource Timing entries recorded from the start of the page, past the browser's buffer limit.
   */
   [PAGE_GLOBALS.observedResources]?: PerformanceEntry[];
-  [PAGE_GLOBALS.googlePayScript]?: GooglePayScriptState;
+  [PAGE_GLOBALS.googlePayScript]?: WalletScriptState;
+  [PAGE_GLOBALS.applePayScript]?: WalletScriptState;
+  /**
+  Requests to a wallet's host that an enforced Content Security Policy blocked.
+  */
+  [PAGE_GLOBALS.walletCspBlocks]?: WalletCspBlock[];
 }
 
 // ─── Version Gates ────────────────────────────────────────────────────────────

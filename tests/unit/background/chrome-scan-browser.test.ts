@@ -288,3 +288,19 @@ describe('chromeScanBrowser.fetchScriptText', () => {
     await expect(text).resolves.toBeNull();
   });
 });
+
+describe('chromeScanBrowser.probeFile', () => {
+  it('requests a file without credentials or following a redirect', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('missing', { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(chromeScanBrowser.probeFile('https://shop.merchant.com/file')).resolves.toEqual({
+      status: 'http',
+      code: 404,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://shop.merchant.com/file',
+      expect.objectContaining({ credentials: 'omit', redirect: 'manual' })
+    );
+  });
+});

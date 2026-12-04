@@ -47,7 +47,7 @@ const BASE_RESTRICTED_IMPORT_PATHS = [
   { name: 'path', message: 'Use node:path instead.' },
 ];
 
-// ─── Architecture seams (see AGENTS.md → Key Seams) ─────────────────────────
+// ─── Architecture seams (see docs/architecture/architecture.md → Seams) ─────
 
 const RAW_CONFIG_MESSAGE =
   'Read checkout configuration through shared/scan-evidence.ts (readCheckoutField(), checkoutConfigSources(), mergeObservedConfigs()); it owns source precedence, the absence rule, and what page JSON may show.';

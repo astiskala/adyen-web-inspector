@@ -42,7 +42,8 @@ async function runPipeline(payload: ScanPayload): Promise<{
       latestVersion: payload.versionInfo.latest,
       scannedAt: payload.scannedAt,
     },
-    async () => null
+    async () => null,
+    async () => ({ status: 'unavailable' })
   );
   return { checks: result.checks, health: result.health, compliance: result.standardCompliance };
 }

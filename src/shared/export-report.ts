@@ -36,6 +36,7 @@ import type {
   IntegrationFlow,
   ScanResult,
   StandardCompliance,
+  WalletMethod,
 } from './types.js';
 
 /**
@@ -51,8 +52,10 @@ const BEST_PRACTICE_CATEGORIES: ReadonlySet<CheckCategory> = new Set([
   'auth',
   'callbacks',
   'risk',
+  'wallets',
 ]);
 const SECURITY_CATEGORIES: ReadonlySet<CheckCategory> = new Set(['security', 'third-party']);
+const WALLET_CATEGORIES: ReadonlySet<CheckCategory> = new Set(['wallets']);
 
 /**
 Display values of the implementation attributes, shared by the popup, panel, and reports.
@@ -86,6 +89,8 @@ const CATEGORY_OWNERS: Readonly<Record<CheckCategory, string>> = {
   callbacks: 'Frontend developers',
   risk: 'Frontend developers',
   security: 'Web platform or infrastructure team',
+  wallets:
+    'Frontend developers, with an Adyen Customer Area admin for wallet registration and whoever hosts the site',
   'third-party': 'Owners of tags and marketing scripts',
 };
 
@@ -258,9 +263,24 @@ interface FindingSection {
   readonly unverified: number;
 }
 
+/**
+What a scan observed of one wallet in one frame.
+*/
+interface WalletSummary {
+  /**
+  The wallet and where it runs, such as `Apple Pay in the checkout iframe on pay.example.com`.
+  */
+  readonly title: string;
+  readonly facts: readonly { readonly label: string; readonly value: string }[];
+}
+
 interface FindingProjection {
   readonly bestPractices: FindingSection;
   readonly security: FindingSection;
+  /**
+  The wallet checks on their own, and what the scan observed of each wallet, for the Wallets tab.
+  */
+  readonly wallets: FindingSection & { readonly summaries: readonly WalletSummary[] };
   readonly observations: readonly Observation[];
   /**
   Skipped checks, the unverified ones first.
@@ -628,12 +648,109 @@ export function implementationRows(summary: ImplementationSummary): Implementati
 }
 
 /**
+How each wallet is named, the component types Adyen Web reports it under, and where its script's load result is kept.
+*/
+const WALLETS: Readonly<
+  Record<
+    WalletMethod,
+    {
+      readonly label: string;
+      readonly types: readonly string[];
+      readonly script: 'applePayScript' | 'googlePayScript';
+    }
+  >
+> = {
+  applepay: { label: 'Apple Pay', types: ['applepay'], script: 'applePayScript' },
+  googlepay: {
+    label: 'Google Pay',
+    types: ['googlepay', 'paywithgoogle'],
+    script: 'googlePayScript',
+  },
+};
+const SCRIPT_LABELS = { loaded: 'Loaded', blocked: 'Blocked by CSP', failed: 'Failed to load' };
+
+function describeFlag(value: boolean | undefined, yes: string, no: string): string {
+  if (value === undefined) return 'Not reported';
+  return value ? yes : no;
+}
+
+function describeList(values: readonly string[], none: string): string {
+  return values.length === 0 ? none : values.join(', ');
+}
+
+/**
+Summarizes each wallet in each frame where the scan observed it: the browser context, the
+wallet's script and button, what a policy blocked, the errors Adyen Web reported for it, and,
+for Apple Pay, the domain association file check.
+*/
+function buildWalletSummaries({ payload }: ScanResult): WalletSummary[] {
+  const { applePayDomain, analytics } = payload;
+  return (payload.page.walletFrames ?? []).flatMap((frame) =>
+    frame.methods.map((method) => {
+      const { label, types, script } = WALLETS[method];
+      const scriptState = frame[script];
+      const blocks = (frame.cspBlocks ?? []).filter((block) => block.method === method);
+      const errors = (analytics?.errors ?? []).filter(({ component }) => types.includes(component));
+      const where = frame.embedded ? 'checkout iframe' : 'top-level page';
+      const host = frame.hostname === '' ? '' : ` on ${frame.hostname}`;
+      return {
+        title: `${label} in the ${where}${host}`,
+        facts: [
+          { label: 'Secure context', value: describeFlag(frame.secureContext, 'Yes', 'No') },
+          {
+            label: 'Payment permission',
+            value: describeFlag(frame.paymentAllowed, 'Allowed', 'Denied'),
+          },
+          {
+            label: 'Wallet script',
+            value: scriptState === undefined ? 'No load observed' : SCRIPT_LABELS[scriptState],
+          },
+          {
+            label: 'Shown in the page',
+            value: frame.shown?.includes(method) === true ? 'Yes' : 'No',
+          },
+          {
+            label: 'Blocked by CSP',
+            value: describeList(
+              blocks.map(({ directive }) => directive),
+              'No block observed'
+            ),
+          },
+          {
+            label: 'Errors Adyen Web reported',
+            value: describeList(
+              errors.map(({ type, code = '' }) => `${type} ${code}`.trim()),
+              'None observed'
+            ),
+          },
+          ...(method === 'applepay'
+            ? [
+                {
+                  label: 'Domain association file',
+                  value:
+                    applePayDomain === undefined
+                      ? 'Not checked'
+                      : `${applePayDomain.hostname}: ${applePayDomain.message}`,
+                },
+              ]
+            : []),
+        ],
+      };
+    })
+  );
+}
+
+/**
 Projects a scan result into the sections shared by the DevTools panel and reports.
 */
 export function buildFindingProjection(result: ScanResult): FindingProjection {
   return {
     bestPractices: buildFindingSection(result.checks, BEST_PRACTICE_CATEGORIES),
     security: buildFindingSection(result.checks, SECURITY_CATEGORIES),
+    wallets: {
+      ...buildFindingSection(result.checks, WALLET_CATEGORIES),
+      summaries: buildWalletSummaries(result),
+    },
     observations: buildObservations(result),
     skippedChecks: buildSkippedChecks(result),
     network: buildNetworkData(result),

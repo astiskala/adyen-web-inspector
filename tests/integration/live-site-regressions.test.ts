@@ -45,7 +45,8 @@ async function scanMyStore(): Promise<ScanResult> {
       latestVersion: '6.45.2',
       scannedAt: '2026-09-29T00:00:00.000Z',
     },
-    async () => null
+    async () => null,
+    async () => ({ status: 'unavailable' })
   );
 }
 
@@ -96,7 +97,8 @@ describe('Payment Checkout live-site controls', () => {
         latestVersion: '6.45.2',
         scannedAt: '2026-09-29T00:00:00.000Z',
       },
-      async () => null
+      async () => null,
+      async () => ({ status: 'unavailable' })
     );
     expect(result.sdkPresence.detected).toBe(true);
     expect(result.attributes.flavor.value).toBe(hasDropinDOM ? 'Drop-in' : 'Components');

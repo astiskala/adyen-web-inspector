@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assessScan } from '../../../src/background/scan-assessment';
+import { assessScan as assessScanWithFiles } from '../../../src/background/scan-assessment';
 import { ALL_CHECKS } from '../../../src/checks/index';
 import {
   makeAdyenMetadata,
@@ -12,7 +12,22 @@ import {
   UNAVAILABLE_DOCUMENT_HEADERS,
 } from '../../fixtures/makeScanPayload';
 
-type Evidence = Parameters<typeof assessScan>[0];
+type Evidence = Parameters<typeof assessScanWithFiles>[0];
+type FetchScriptText = Parameters<typeof assessScanWithFiles>[1];
+
+const probeFile = vi.fn<Parameters<typeof assessScanWithFiles>[2]>(async () => ({
+  status: 'unavailable',
+}));
+
+/**
+Assesses evidence of a page whose files cannot be read.
+*/
+function assessScan(
+  evidence: Evidence,
+  fetchScriptText: FetchScriptText
+): ReturnType<typeof assessScanWithFiles> {
+  return assessScanWithFiles(evidence, fetchScriptText, probeFile);
+}
 
 function makeEvidence(overrides: Partial<Evidence> = {}): Evidence {
   return {
@@ -198,5 +213,31 @@ describe('assessScan', () => {
       expect(conclusions?.sdkPresence).toBe(result.sdkPresence);
     }
     vi.restoreAllMocks();
+  });
+
+  it('requests the Apple Pay association file only for a supported checkout that needs it', async () => {
+    const live = makeCapturedCheckoutConfig({ clientKey: 'live_XXXX', environment: 'live' });
+    const applePay = {
+      observedConfig: { captured: live },
+      walletFrames: [{ methods: ['applepay'], hostname: 'shop.merchant.com', embedded: false }],
+    } as const;
+    probeFile.mockClear();
+
+    const legacy = makeCheckoutPage({
+      ...applePay,
+      adyenMetadata: makeAdyenMetadata({ version: '5.72.0' }),
+    });
+    const unsupported = await assessScan(makeEvidence({ page: legacy }), vi.fn());
+    expect(unsupported.payload.applePayDomain).toBeUndefined();
+    expect(probeFile).not.toHaveBeenCalled();
+
+    const supported = await assessScan(makeEvidence({ page: makeCheckoutPage(applePay) }), vi.fn());
+    expect(supported.payload.applePayDomain).toMatchObject({
+      hostname: 'shop.merchant.com',
+      status: 'inconclusive',
+    });
+    expect(probeFile).toHaveBeenCalledExactlyOnceWith(
+      'https://shop.merchant.com/.well-known/apple-developer-merchantid-domain-association'
+    );
   });
 });

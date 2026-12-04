@@ -5,7 +5,7 @@ The port is I/O only: it reports what the browser observed, and the Scan
 decides what it means.
 */
 
-import type { CapturedHeader, PageExtractResult } from '../shared/types.js';
+import type { CapturedHeader, FileProbe, PageExtractResult } from '../shared/types.js';
 
 /**
 One frame's page extraction; null when the frame produced no result.
@@ -92,6 +92,10 @@ export interface ScanBrowser {
   Fetches a script's text without credentials; resolves null on failure.
   */
   fetchScriptText: (url: string) => Promise<string | null>;
+  /**
+  Requests a file without credentials or following a redirect, and reports what came back.
+  */
+  probeFile: (url: string) => Promise<FileProbe>;
   /**
   Resolves the latest adyen-web release; resolves null on failure.
   */

@@ -5,7 +5,7 @@ const SKIPPED = 'Google Pay script check skipped.';
 
 export const walletGooglePayScript = defineCheck({
   id: 'wallet-google-pay-script',
-  category: 'security',
+  category: 'wallets',
   description: [
     'Fails on an observed CSP block of `pay.js` in a Google Pay frame. Other observed load errors need manual review. Passes only if all observed Google Pay frames report it loaded; an unobserved load is not a failure.',
   ],

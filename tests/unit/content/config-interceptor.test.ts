@@ -69,6 +69,7 @@ async function loadInterceptor(): Promise<void> {
   XMLHttpRequest.prototype.open = nativeOpen;
 
   const addListener = vi.spyOn(document, 'addEventListener');
+  const addGlobalListener = vi.spyOn(globalThis, 'addEventListener');
   const observe = vi.spyOn(MutationObserver.prototype, 'observe');
   await import('../../../src/content/config-interceptor.js');
   for (const [type, listener, options] of addListener.mock.calls) {
@@ -81,7 +82,13 @@ async function loadInterceptor(): Promise<void> {
       (observer as MutationObserver).disconnect();
     });
   }
+  for (const [type, listener] of addGlobalListener.mock.calls) {
+    cleanups.push(() => {
+      globalThis.removeEventListener(type, listener);
+    });
+  }
   addListener.mockRestore();
+  addGlobalListener.mockRestore();
   observe.mockRestore();
 }
 
@@ -105,6 +112,21 @@ class Card {
 
 function Dropin(_checkout: unknown, options: unknown): { options: unknown } {
   return { options };
+}
+
+/**
+An error named as Adyen Web names its own (`AdyenCheckoutError`).
+*/
+class AdyenError extends Error {
+  override readonly name: string;
+  constructor(name: string, message: string) {
+    super(message);
+    this.name = name;
+  }
+}
+
+function adyenError(name: string, message: string): Error {
+  return new AdyenError(name, message);
 }
 
 function installAdyenCheckoutFactory(factory: CheckoutFactory): void {
@@ -1057,5 +1079,51 @@ describe('config-interceptor installation and edge cases', () => {
     (instance['create'] as (type: string) => unknown)('card');
 
     expect(getCapture()).toBe(before);
+  });
+
+  describe('Adyen Web errors', () => {
+    it('records an error the page leaves uncaught, and none of the page’s own', () => {
+      const uncaught = adyenError('IMPLEMENTATION_ERROR', 'GooglePay - Missing merchantId');
+      globalThis.dispatchEvent(Object.assign(new Event('error'), { error: new Error('own') }));
+      globalThis.dispatchEvent(Object.assign(new Event('error'), { error: uncaught }));
+      globalThis.dispatchEvent(
+        Object.assign(new Event('unhandledrejection'), {
+          reason: adyenError('NETWORK_ERROR', 'Invalid session'),
+        })
+      );
+
+      expect(getCapture()?.thrownErrors).toEqual([
+        { name: 'IMPLEMENTATION_ERROR', message: 'GooglePay - Missing merchantId' },
+        { name: 'NETWORK_ERROR', message: 'Invalid session' },
+      ]);
+    });
+
+    it('records an error a call into the SDK throws, and still throws it to the page', () => {
+      const thrown = adyenError('IMPLEMENTATION_ERROR', 'GooglePay - Missing merchantId');
+      loadSdkScript('AdyenWeb', {
+        GooglePay: function GooglePay(): void {
+          throw thrown;
+        },
+      });
+      const namespace = Reflect.get(globalThis, 'AdyenWeb') as { GooglePay: new () => unknown };
+
+      expect(() => new namespace.GooglePay()).toThrow(thrown);
+      expect(getCapture()?.thrownErrors).toEqual([
+        { name: 'IMPLEMENTATION_ERROR', message: 'GooglePay - Missing merchantId' },
+      ]);
+    });
+
+    it('records the error AdyenCheckout rejects with, which its caller still receives', async () => {
+      const rejected = adyenError('IMPLEMENTATION_ERROR', 'You must specify a countryCode');
+      installAdyenCheckoutFactory(async () => {
+        throw rejected;
+      });
+
+      await expect(callAdyenCheckout({})).rejects.toBe(rejected);
+      await Promise.resolve();
+      expect(getCapture()?.thrownErrors).toEqual([
+        { name: 'IMPLEMENTATION_ERROR', message: 'You must specify a countryCode' },
+      ]);
+    });
   });
 });

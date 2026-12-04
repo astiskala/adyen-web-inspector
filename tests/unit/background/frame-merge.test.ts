@@ -331,3 +331,16 @@ describe('mergeFrames field scope', () => {
     expect(uncaptured.observedConfig.captured).toBeNull();
   });
 });
+
+describe('mergeFrames Adyen Web errors', () => {
+  it('lists the errors of every frame once', () => {
+    const missing = { name: 'IMPLEMENTATION_ERROR', message: 'Missing merchantId' };
+    const invalid = { name: 'NETWORK_ERROR', message: 'Invalid session' };
+    const page = merge(
+      makePageExtract({ thrownErrors: [missing] }),
+      makePageExtract({ thrownErrors: [invalid, missing], isInsideIframe: true })
+    );
+    expect(page.thrownErrors).toEqual([missing, invalid]);
+    expect(merge(makePageExtract())).not.toHaveProperty('thrownErrors');
+  });
+});

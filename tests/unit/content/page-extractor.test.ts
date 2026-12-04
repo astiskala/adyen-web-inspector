@@ -108,6 +108,20 @@ describe('page extractor', () => {
       iframes: [],
     });
   });
+  it('publishes the wallets shown in the DOM and the Adyen Web errors of the capture record', async () => {
+    const thrownErrors = [{ name: 'IMPLEMENTATION_ERROR', message: 'Missing merchantId' }];
+    pageGlobals[PAGE_GLOBALS.checkoutCapture] = { thrownErrors };
+    document.body.innerHTML = `
+      <apple-pay-button></apple-pay-button>
+      <div class="adyen-checkout__paywithgoogle"><button></button></div>`;
+    await expect(extractPage()).resolves.toMatchObject({
+      thrownErrors,
+      walletBrowser: { shown: ['applepay', 'googlepay'] },
+    });
+    document.body.innerHTML = '<div class="adyen-checkout__payment-method--googlepay"></div>';
+    await expect(extractPage()).resolves.toMatchObject({ walletBrowser: { shown: ['googlepay'] } });
+  });
+
   it('publishes legacy API evidence from the capture record', async () => {
     pageGlobals[PAGE_GLOBALS.checkoutCapture] = { legacyCheckoutApi: true };
     await expect(extractPage()).resolves.toMatchObject({ legacyCheckoutApi: true });

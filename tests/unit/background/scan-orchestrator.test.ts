@@ -376,3 +376,64 @@ describe('runScan frames', () => {
     expect(browser.networkStops).toBeGreaterThan(0);
   });
 });
+
+describe('runScan Apple Pay domain', () => {
+  const FILE = 'https://pay.merchant.com/.well-known/apple-developer-merchantid-domain-association';
+  const live = makeCapturedCheckoutConfig({ clientKey: 'live_XXXX', environment: 'live' });
+
+  it('checks the association file where a frame runs Apple Pay, and the checks read the result', async () => {
+    const browser = createFakeScanBrowser({
+      extractions: [
+        framesOf(
+          makePageExtract({
+            pageUrl: 'https://shop.merchant.com/',
+            observedConfig: { captured: live },
+          }),
+          makePageExtract({
+            pageUrl: 'https://pay.merchant.com/checkout',
+            isInsideIframe: true,
+            walletComponents: ['applepay'],
+          })
+        ),
+      ],
+      files: { [FILE]: { status: 'redirected' } },
+    });
+
+    const { payload, checks } = await runScan(TAB_ID, browser);
+
+    expect(browser.calls.filter((call) => call.startsWith('probeFile:'))).toEqual([
+      `probeFile:${FILE}`,
+      `probeFile:${FILE}.txt`,
+    ]);
+    expect(payload.applePayDomain).toEqual({
+      hostname: 'pay.merchant.com',
+      basis: 'the checkout iframe that runs Apple Pay',
+      certificate: 'adyen',
+      status: 'fail',
+      message: 'The file URL redirected. Serve the file directly at the exact URL.',
+    });
+    expect(checks.find(({ id }) => id === 'wallet-apple-pay-domain')).toMatchObject({
+      severity: 'warn',
+      title: 'Apple Pay domain association file check failed on pay.merchant.com.',
+    });
+  });
+
+  it('requests no file where no frame runs Apple Pay', async () => {
+    const browser = createFakeScanBrowser({
+      extractions: [
+        framesOf(
+          makePageExtract({
+            pageUrl: 'https://shop.merchant.com/',
+            observedConfig: { captured: live },
+            walletComponents: ['googlepay'],
+          })
+        ),
+      ],
+    });
+
+    const { payload } = await runScan(TAB_ID, browser);
+
+    expect(browser.calls.some((call) => call.startsWith('probeFile:'))).toBe(false);
+    expect(payload.applePayDomain).toBeUndefined();
+  });
+});

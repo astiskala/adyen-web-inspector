@@ -25,6 +25,7 @@ export interface CheckIdsByCategory {
     | 'sdk-bundle-type'
     | 'sdk-analytics'
     | 'sdk-multi-init'
+    | 'sdk-errors'
     | 'styling-css-custom-props';
   readonly 'version-lifecycle':
     | 'version-detected'
@@ -71,10 +72,16 @@ export interface CheckIdsByCategory {
     | 'security-x-content-type'
     | 'security-xss-protection'
     | 'security-hsts'
-    | 'security-api-key-exposed'
+    | 'security-api-key-exposed';
+  readonly wallets:
     | 'wallet-apple-pay-context'
+    | 'wallet-apple-pay-script'
+    | 'wallet-apple-pay-domain'
     | 'wallet-google-pay-context'
-    | 'wallet-google-pay-script';
+    | 'wallet-google-pay-script'
+    | 'wallet-google-pay-opener-policy'
+    | 'wallet-csp-blocked'
+    | 'wallet-button-shown';
   readonly 'third-party':
     | '3p-tag-manager'
     | '3p-session-replay'
@@ -268,6 +275,40 @@ export interface RenderedComponent {
 }
 
 /**
+Something Adyen Web reported going wrong in its analytics: an error event, or a payment
+method script it gave up loading.
+*/
+export interface ReportedError {
+  /**
+  Component type that reported it, such as `googlepay`.
+  */
+  readonly component: string;
+  /**
+  Adyen Web's error type, such as `ApiError`, or `sdkDownloadAborted` for a script.
+  */
+  readonly type: string;
+  readonly code?: string;
+  /**
+  Adyen Web's message, or the address of the script, cut to 300 characters.
+  */
+  readonly message?: string;
+}
+
+/**
+An Adyen Web error the page left uncaught or a call into the SDK threw.
+*/
+export interface ThrownError {
+  /**
+  Adyen Web's error name, such as `IMPLEMENTATION_ERROR`.
+  */
+  readonly name: string;
+  /**
+  The error's message, cut to 300 characters.
+  */
+  readonly message: string;
+}
+
+/**
 Checkout analytics: what Adyen Web's own analytics request bodies reported,
 read the same way whether the page or the Scan's network capture saw them.
 */
@@ -281,9 +322,17 @@ export interface CheckoutAnalytics {
   */
   readonly rendered: readonly RenderedComponent[];
   /**
-  Component types any info event named, and the payment methods Drop-in listed as available.
+  Component types any info event named.
   */
   readonly paymentMethods: readonly string[];
+  /**
+  Error events and abandoned script downloads, oldest first, each once; at most 20.
+  */
+  readonly errors?: readonly ReportedError[];
+  /**
+  Payment method types Drop-in last reported it did not render (`paymentListDisplayed`, since 6.42.0).
+  */
+  readonly unavailable?: readonly string[];
 }
 
 /**
@@ -303,6 +352,10 @@ export interface CheckoutCapture {
   Wallet components the merchant attempted to create through the exposed Adyen Web SDK.
   */
   readonly walletComponents?: readonly WalletMethod[];
+  /**
+  Adyen Web errors left uncaught in the frame or thrown by a call into the SDK, each once; at most 20.
+  */
+  readonly thrownErrors?: readonly ThrownError[];
   readonly captured: CapturedCheckoutOptions | null;
   /**
   Values inferred from partial signals, per signal; newer values win within a signal.
@@ -340,12 +393,74 @@ export interface ObservedCheckoutConfig {
 }
 
 export type WalletMethod = 'applepay' | 'googlepay';
-export type GooglePayScriptState = 'loaded' | 'blocked' | 'failed';
+/**
+What the browser reported for the script a wallet loads: `blocked` by an enforced CSP, or
+`failed` for any other load error.
+*/
+export type WalletScriptState = 'loaded' | 'blocked' | 'failed';
+
+/**
+A request to a wallet's host that an enforced Content Security Policy blocked.
+*/
+export interface WalletCspBlock {
+  readonly method: WalletMethod;
+  /**
+  The directive that blocked it, such as `frame-src`.
+  */
+  readonly directive: string;
+}
 
 export interface WalletBrowserEvidence {
   readonly secureContext?: boolean;
   readonly paymentAllowed?: boolean;
-  readonly googlePayScript?: GooglePayScriptState;
+  readonly googlePayScript?: WalletScriptState;
+  readonly applePayScript?: WalletScriptState;
+  /**
+  Requests to Google Pay's or Apple Pay's host that an enforced CSP blocked, each once; at most 20.
+  */
+  readonly cspBlocks?: readonly WalletCspBlock[];
+  /**
+  Wallets whose button, or entry in Drop-in's list, is in the frame's DOM.
+  */
+  readonly shown?: readonly WalletMethod[];
+}
+
+/**
+What a request for a file returned, made without credentials and without following a redirect.
+*/
+export type FileProbe =
+  | { readonly status: 'redirected' | 'unavailable' | 'too-large' }
+  | { readonly status: 'http'; readonly code: number }
+  | { readonly status: 'read'; readonly bytes: Uint8Array; readonly contentType: string };
+
+/**
+Whose Apple Pay certificate validates the merchant: Adyen's, or the merchant's own.
+*/
+export type ApplePayCertificate = 'adyen' | 'own';
+
+/**
+The Scan's check of the Apple Pay domain association file on the hostname Apple Pay most likely
+validates with. Which hostnames are registered is not visible to a browser.
+*/
+export interface ApplePayDomainEvidence {
+  readonly hostname: string;
+  /**
+  The scan evidence the hostname was taken from, such as `the Apple Pay domainName option`.
+  */
+  readonly basis: string;
+  /**
+  The certificate whose file was checked: the merchant's own when Apple Pay sets
+  `onValidateMerchant` or only that file is served, else Adyen's.
+  */
+  readonly certificate: ApplePayCertificate;
+  /**
+  `inconclusive` when the file or Adyen's reference could not be read.
+  */
+  readonly status: 'pass' | 'fail' | 'inconclusive';
+  /**
+  What Chrome found at the file's URL.
+  */
+  readonly message: string;
 }
 
 export interface WalletFrameEvidence extends WalletBrowserEvidence {
@@ -379,6 +494,10 @@ export interface PageExtractResult {
   readonly analytics?: CheckoutAnalytics;
   readonly walletBrowser?: WalletBrowserEvidence;
   readonly walletComponents?: readonly WalletMethod[];
+  /**
+  Adyen Web errors left uncaught in the frame or thrown by a call into the SDK.
+  */
+  readonly thrownErrors?: readonly ThrownError[];
   /**
   True when a `.adyen-checkout__dropin` element is present in the DOM.
   */
@@ -444,6 +563,7 @@ type MergedFrameField =
   | 'analytics'
   | 'walletBrowser'
   | 'walletComponents'
+  | 'thrownErrors'
   | 'hasDropinDOM'
   | 'hasCardDOM'
   | 'hasNewCardFormDOM'
@@ -475,6 +595,10 @@ export interface CheckoutPage extends Omit<PageExtractResult, MergedFrameField> 
   Browser observations from the same frames where a wallet component was observed.
   */
   readonly walletFrames?: readonly WalletFrameEvidence[];
+  /**
+  All frames: Adyen Web errors left uncaught or thrown by a call into the SDK, each once.
+  */
+  readonly thrownErrors?: readonly ThrownError[];
   /**
   Selected frame or any merchant frame: a `.adyen-checkout__dropin` element is present.
   */
@@ -584,6 +708,14 @@ export interface CheckoutConfig {
   readonly stateDataOptions?: StateDataOptions;
   readonly stateDataOptionsByMethod?: Readonly<Record<string, StateDataOptions>>;
   readonly hasPaymentOrder?: true;
+  /**
+  Apple Pay's `domainName` option, which Adyen Web sends instead of the frame's hostname when it requests the Apple Pay session.
+  */
+  readonly applePayDomainName?: string;
+  /**
+  True when Apple Pay sets `onValidateMerchant`, so the merchant's server requests the Apple Pay session with its own certificate.
+  */
+  readonly applePayValidatesMerchant?: true;
   // ─── v6 Deprecated Properties ───────────────────────────────────────────────
   /**
   Deprecated in v6: use disableFinalAnimation instead.
@@ -689,6 +821,11 @@ export interface ScanPayload {
   when no body reported anything.
   */
   readonly analytics: CheckoutAnalytics | null;
+  /**
+  The Apple Pay domain association file check; absent when the Scan observed no Apple Pay or had
+  no public hostname to check.
+  */
+  readonly applePayDomain?: ApplePayDomainEvidence;
   readonly scannedAt: string; // ISO 8601
 }
 

@@ -11,7 +11,12 @@ import {
 } from '../shared/checkout-signals.js';
 import { mergeCheckoutAnalytics } from '../shared/checkout-analytics.js';
 import { mergeObservedConfigs } from '../shared/scan-evidence.js';
-import type { CheckoutPage, PageExtractResult, WalletFrameEvidence } from '../shared/types.js';
+import type {
+  CheckoutPage,
+  PageExtractResult,
+  ThrownError,
+  WalletFrameEvidence,
+} from '../shared/types.js';
 import type { FrameExtraction } from './scan-browser.js';
 
 const TOP_FRAME_ID = 0;
@@ -29,6 +34,7 @@ const FIELD_SCOPE = {
   analytics: 'all-frames',
   walletBrowser: 'all-frames',
   walletComponents: 'all-frames',
+  thrownErrors: 'all-frames',
   componentMountCount: 'selected',
   deviceFingerprintObserved: 'selected',
   hasDropinDOM: 'selected-or-merchant',
@@ -134,6 +140,17 @@ function readWalletFrames(frames: readonly ExtractedFrame[]): WalletFrameEvidenc
 }
 
 /**
+The Adyen Web errors of every frame, each once.
+*/
+function readThrownErrors(results: readonly PageExtractResult[]): ThrownError[] {
+  const errors = results.flatMap((result) => result.thrownErrors ?? []);
+  return errors.filter(
+    ({ name, message }, index) =>
+      errors.findIndex((other) => other.name === name && other.message === message) === index
+  );
+}
+
+/**
 Merges frame extractions into the Checkout page, or returns null when no
 frame produced a result. Configuration merges across all frames with the
 selected frame first, so its values win and other frames only fill gaps;
@@ -150,6 +167,7 @@ export function mergeFrames(frames: readonly FrameExtraction[]): CheckoutPage | 
   const merchantFrames = extracted.filter(isMerchantFrame);
   const analytics = mergeCheckoutAnalytics(results.map((result) => result.analytics));
   const walletFrames = readWalletFrames(extracted);
+  const thrownErrors = readThrownErrors(results);
   const isCheckoutInChildFrame = merchantFrames.some(
     (frame) => frame.frameId !== TOP_FRAME_ID && isRenderingCheckout(frame.result)
   );
@@ -166,6 +184,7 @@ export function mergeFrames(frames: readonly FrameExtraction[]): CheckoutPage | 
     ]),
     ...(analytics !== undefined && { analytics }),
     ...(walletFrames.length > 0 && { walletFrames }),
+    ...(thrownErrors.length > 0 && { thrownErrors }),
     ...mergeMerchantFlags(
       selected.result,
       merchantFrames.map((frame) => frame.result)
