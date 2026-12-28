@@ -38,8 +38,8 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@adyen/bento-design-tokens": "2.13.0",
-    "preact": "^11.2.0"
+    "@adyen/bento-design-tokens": "2.14.0",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
